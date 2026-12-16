@@ -1,4 +1,6 @@
-{
+// App original (etapa 1), ahora como módulo empaquetado por Next.
+// Las partes que pasan a src/core/ se importan desde ahí.
+export function iniciar() {
 const $=i=>document.getElementById(i),OPEN=[64,59,55,50,45,40];
 const pick=a=>a[Math.random()*a.length|0],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* ---------- música: notas, tonos y acordes ---------- */

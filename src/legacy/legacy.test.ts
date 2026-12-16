@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { legacyMarkup } from "./markup";
 
 const script = readFileSync(
-  fileURLToPath(new URL("../../public/legacy/zapada.js", import.meta.url)),
+  fileURLToPath(new URL("./app.js", import.meta.url)),
   "utf8",
 );
 

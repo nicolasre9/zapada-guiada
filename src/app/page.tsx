@@ -1,13 +1,12 @@
-import Script from "next/script";
-
 import { legacyMarkup } from "@/legacy/markup";
+import { ZapadaLegacy } from "@/legacy/ZapadaLegacy";
 
 /*
- * Etapa 1: la app original montada tal cual dentro de Next.
+ * La app original montada dentro de Next, mientras se migra por partes.
  * - Marcado: src/legacy/markup.ts
  * - Estilos: public/legacy/zapada.css
- * - Lógica:  public/legacy/zapada.js (se ejecuta una vez que el marcado está en el DOM)
- * En las etapas siguientes esto se reemplaza, de a partes, por módulos y componentes.
+ * - Lógica:  src/legacy/app.js (arranca en el cliente cuando el marcado ya está
+ *            en el DOM) y usa el núcleo tipado de src/core/ para lo ya migrado.
  */
 export default function Home() {
   return (
@@ -25,7 +24,7 @@ export default function Home() {
         style={{ display: "contents" }}
         dangerouslySetInnerHTML={{ __html: legacyMarkup }}
       />
-      <Script src="/legacy/zapada.js" strategy="afterInteractive" />
+      <ZapadaLegacy />
     </>
   );
 }

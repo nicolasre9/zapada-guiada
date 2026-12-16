@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Código original montado tal cual en la etapa 1; se migra por módulos.
     "public/legacy/**",
+    "src/legacy/app.js",
     "src/legacy/markup.ts",
   ]),
 ]);
