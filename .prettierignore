@@ -7,3 +7,6 @@ package-lock.json
 .next/
 AGENTS.md
 src/legacy/app.js
+
+# Fixtures generados (scripts/fixtures-generacion.ts)
+src/core/__fixtures__/generacion.json
