@@ -15,8 +15,9 @@ const idsEnMarcado = new Set(
 );
 
 describe("app original montada en Next", () => {
-  it("el script es JavaScript válido", () => {
-    expect(() => new Function(script)).not.toThrow();
+  it("el módulo carga y exporta iniciar()", async () => {
+    const app = await import("./app.js");
+    expect(typeof app.iniciar).toBe("function");
   });
 
   it("cada elemento que el script busca con $('id') existe en el marcado", () => {
