@@ -1,0 +1,132 @@
+/*
+ * Textos y opciones del panel de Ajustes. Salen del estado y del núcleo
+ * (src/core), igual que los armaba la app original.
+ */
+import {
+  CANCIONES,
+  GENEROS,
+  MODOS,
+  NIVELES_DIFICULTAD,
+  NOMBRES_DIFICULTAD,
+  PARAMETROS_DIFICULTAD,
+  acorde,
+  md,
+  notacionDe,
+  type Dificultad,
+  type Tema,
+} from "@/core";
+import type { EstadoZapada } from "@/estado/zapada";
+
+/** "a, b y c". */
+export const enLista = (l: readonly string[]) =>
+  l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " y " + l.at(-1);
+
+export const NIVELES = [
+  "3 notas",
+  "5 notas",
+  "Pentatónica",
+  "Escala completa",
+] as const;
+
+/** Qué notas trae cada nivel, con los nombres del tono de la canción. */
+export function textoDelNivel(lvl: number, song: Tema) {
+  const { r, mo } = song.k;
+  const M = MODOS[mo];
+  const N = notacionDe(song.k).notas;
+  const nombres = (l: readonly number[]) => enLista(l.map((x) => N[md(x + r)]));
+  const mas = nombres(M.p.filter((x) => !M.t.includes(x)));
+  const color = nombres(M.f.filter((x) => !M.p.includes(x)));
+  const base = [
+    `${nombres(M.t)}, en todo el mástil. Con estas tres alcanza para hacer frases: lo que cambia es el ritmo y dónde terminás.`,
+    `Sumás ${mas}. Las frases usan solo las cuerdas del medio, que son las más cómodas.`,
+    "Las mismas cinco notas, pero las frases ya usan todas las cuerdas.",
+    mo == "blues"
+      ? `Aparece ${color}, la nota del blues: va de paso, entre dos vecinas.`
+      : `Aparecen ${color}, que son las que más color y tensión traen.`,
+  ][lvl];
+  const deAfuera = song.c.some((c) => {
+    const a = acorde(c);
+    return a.t.some((x) => !M.f.includes(md(a.r + x - r)));
+  });
+  return (
+    base +
+    (deAfuera
+      ? " Cuando un acorde trae una nota de afuera del tono, el mapa la suma solo mientras dura ese acorde."
+      : "")
+  );
+}
+
+/** "La menor". */
+export const nombreDelTono = (song: Tema) =>
+  `${notacionDe(song.k).notas[song.k.r]} ${MODOS[song.k.mo].n}`;
+
+/** La descripción de la canción, o cuántos compases tiene y en qué tono. */
+export const textoDelTema = (song: Tema) =>
+  song.t || `${song.c.length} compases en ${nombreDelTono(song)}.`;
+
+export interface GrupoDeTemas {
+  nombre: string;
+  temas: { valor: string; nombre: string }[];
+}
+
+/** Las canciones para elegir: las propias y las incluidas, por género. */
+export function gruposDeTemas(mis: readonly Tema[]): GrupoDeTemas[] {
+  const g: GrupoDeTemas[] = [];
+  if (mis.length)
+    g.push({
+      nombre: "Mis canciones",
+      temas: mis.map((m, i) => ({ valor: "m" + i, nombre: m.n })),
+    });
+  for (const [id, gen] of Object.entries(GENEROS))
+    g.push({
+      nombre: gen.n,
+      temas: CANCIONES.flatMap((t, i) =>
+        t[1] == id ? [{ valor: "t" + i, nombre: t[0] }] : [],
+      ),
+    });
+  return g;
+}
+
+export const ZONAS_TEXTO: Record<string, string> = {
+  todo: "Las frases arrancan en distintos lugares y cambian de zona con un slide. El solo sube por el mástil hasta el clímax.",
+  0: "Junto a la cejuela, mezclando cuerdas al aire. La mano casi no se mueve.",
+  1: "La zona de abajo, pegada a los acordes abiertos.",
+  2: "La zona más cómoda para la mano. Buena para empezar.",
+  3: "La zona del medio. Enseguida encontrás bends cómodos.",
+  4: "La zona alta, para momentos intensos.",
+  5: "Lo mismo que al aire hasta el 3, una octava más arriba.",
+  6: "Bien agudo. Los trastes son más angostos: conviene tocar pocas notas y sostenerlas.",
+};
+
+export const ENLACES_TEXTO = {
+  renovados:
+    "El recorrido se dibuja al tocar, las tensiones fluyen hacia donde resuelven y de la última nota salen hilos hacia las que conviene tocar después.",
+  clasicos: "Flechas rectas de tensión y arcos que siguen lo que tocaste.",
+} as const;
+
+/** Si los ajustes finos coinciden con un nivel de dificultad. */
+export const esNivel = (dif: number, df: Dificultad) =>
+  NIVELES_DIFICULTAD[dif - 1].join() ==
+  PARAMETROS_DIFICULTAD.map(([k]) => df[k]).join();
+
+/** "4 de 10, fácil" o "A medida". */
+export function textoDificultad(s: Pick<EstadoZapada, "dif" | "df">) {
+  if (!esNivel(s.dif, s.df)) return "A medida";
+  return `${s.dif} de 10, ${NOMBRES_DIFICULTAD[s.dif].toLowerCase()}`;
+}
+
+export const TECNICAS = [
+  ["h", "Hammer-on"],
+  ["p", "Pull-off"],
+  ["s", "Slide"],
+  ["b", "Bend"],
+  ["v", "Vibrato"],
+] as const;
+
+export const VOLUMENES = [
+  ["l", "Guitarra guía"],
+  ["c", "Guitarra de la banda"],
+  ["a", "Atmósfera"],
+  ["b", "Bajo"],
+  ["d", "Batería"],
+] as const;
