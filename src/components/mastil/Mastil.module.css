@@ -1,0 +1,181 @@
+/* Discos de las notas. Variables que pone Mastil.tsx en cada disco:
+   --d diámetro, --a cuánto está acostado (1 círculo, 0.5 elipse chata),
+   --c canto en px. */
+
+.raiz {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.disco {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
+  outline: none;
+  transition: opacity 0.4s;
+  --cara: #2f5557;
+  --borde: #7fa9a9;
+  --texto: #f2efe8;
+  --lado: #1d3a3c;
+}
+
+.disco[data-tipo="r"] {
+  --cara: #f7dfc2;
+  --borde: #f7dfc2;
+  --texto: #132628;
+  --lado: #b89a7a;
+}
+
+.disco[data-tipo="t"] {
+  --cara: #1a2426;
+  --borde: #f0826a;
+  --texto: #ffd0c4;
+  --lado: #8a3f31;
+}
+
+/* la pieza es lo que salta al tocar; adentro, sombra, canto y cara */
+.pieza {
+  position: absolute;
+  inset: 0;
+}
+
+.sombra,
+.canto,
+.cara {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: calc(var(--d) * var(--a));
+  margin-top: calc(var(--d) * var(--a) / -2);
+  border-radius: 50%;
+}
+
+.sombra {
+  transform: translateY(calc(var(--c) + 3px)) scale(1.04);
+  background: rgb(4 12 13 / 0.55);
+  filter: blur(4px);
+  opacity: calc(1 - var(--a) * 0.6);
+}
+
+.canto {
+  transform: translateY(var(--c));
+  background: var(--lado);
+  border: 2px solid var(--borde);
+  opacity: 0.9;
+}
+
+.cara {
+  background:
+    radial-gradient(
+      120% 90% at 35% 25%,
+      rgb(255 255 255 / 0.22),
+      transparent 55%
+    ),
+    var(--cara);
+  border: 2.5px solid var(--borde);
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+
+.disco[data-fantasma] .cara {
+  background: transparent;
+  border-style: dashed;
+  border-color: #f2efe8;
+}
+.disco[data-fantasma] .canto,
+.disco[data-fantasma] .sombra {
+  display: none;
+}
+
+.etiqueta {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--texto);
+  font-weight: 700;
+  font-size: calc(var(--d) * 0.38);
+  line-height: 1;
+  /* acostada, la letra se inclina un poco con el disco pero sigue legible */
+  transform: scaleY(calc(0.55 + var(--a) * 0.45));
+  pointer-events: none;
+}
+
+.disco[data-fantasma] .etiqueta {
+  color: #f2efe8;
+}
+
+.disco:focus-visible .cara {
+  box-shadow:
+    0 0 0 3px #132628,
+    0 0 0 5px #fff;
+}
+
+/* sugeridas: un halo que respira */
+.halo {
+  position: absolute;
+  left: -30%;
+  top: 50%;
+  width: 160%;
+  height: calc(var(--d) * var(--a) * 1.6);
+  margin-top: calc(var(--d) * var(--a) * -0.8);
+  border-radius: 50%;
+  border: 2px solid #8fc0bf;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.disco[data-sugerida] .halo {
+  animation: respira 1.8s ease-in-out infinite;
+}
+
+.disco[data-sugerida][data-enlaces="clasicos"] .halo {
+  animation: none;
+  opacity: 1;
+  left: -12%;
+  width: 124%;
+  height: calc(var(--d) * var(--a) * 1.24);
+  margin-top: calc(var(--d) * var(--a) * -0.62);
+  border: 2px dashed #fff;
+}
+
+@keyframes respira {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disco[data-sugerida] .halo {
+    animation: none;
+    opacity: 0.8;
+    transform: none;
+  }
+}
