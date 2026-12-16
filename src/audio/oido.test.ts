@@ -1,4 +1,4 @@
-import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
@@ -12,22 +12,18 @@ const sr = 48000;
 const onda = (n: number, f: (i: number) => number) =>
   Float32Array.from({ length: n }, (_, i) => f(i));
 
-// el YIN de la app original (commit 21540dd), para comparar
-const yinOriginal = (() => {
-  const app = execSync("git show 21540dd:src/legacy/app.js", {
-    encoding: "utf8",
-  });
-  const fn = app.split("\n").filter((l, i, L) => {
-    const a = L.findIndex((x) => x.startsWith("function yin("));
-    return i >= a && i < a + 5;
-  });
-  return new Function(fn.join("\n") + "\nreturn yin;")() as (
-    x: Float32Array,
-    sr: number,
-    lo?: number,
-    hi?: number,
-  ) => { f: number; c: number };
-})();
+// el YIN de la app original, guardado como fixture para comparar
+const yinOriginal = new Function(
+  readFileSync(
+    new URL("./__fixtures__/yin-original.txt", import.meta.url),
+    "utf8",
+  ) + "\nreturn yin;",
+)() as (
+  x: Float32Array,
+  sr: number,
+  lo?: number,
+  hi?: number,
+) => { f: number; c: number };
 
 describe("yin", () => {
   it("encuentra la frecuencia de una onda pura", () => {
