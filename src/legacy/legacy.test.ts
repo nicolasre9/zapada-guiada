@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { legacyMarkup } from "./markup";
 
 const script = readFileSync(
-  fileURLToPath(new URL("../../public/legacy/zapada.js", import.meta.url)),
+  fileURLToPath(new URL("./app.js", import.meta.url)),
   "utf8",
 );
 
@@ -15,8 +15,9 @@ const idsEnMarcado = new Set(
 );
 
 describe("app original montada en Next", () => {
-  it("el script es JavaScript válido", () => {
-    expect(() => new Function(script)).not.toThrow();
+  it("el módulo carga y exporta iniciar()", async () => {
+    const app = await import("./app.js");
+    expect(typeof app.iniciar).toBe("function");
   });
 
   it("cada elemento que el script busca con $('id') existe en el marcado", () => {
