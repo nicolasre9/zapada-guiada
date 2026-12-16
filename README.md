@@ -53,7 +53,7 @@ public/legacy/        CSS de la app original
 
 1. **Base** ✅ Next.js, TypeScript, Tailwind, shadcn, CI y deploy en Vercel. La app original corre sin cambios en `/`.
 2. **Núcleo** ✅ teoría, guitarra y generación a `src/core/` en TypeScript puro, con tests.
-3. **Audio**: motor con Tone.js y muestras de guitarra y bajo (hecho); falta el AudioWorklet para el micrófono.
+3. **Audio** ✅ motor con Tone.js, muestras de guitarra y bajo, y el micrófono analizado en un AudioWorklet.
 4. **Interfaz**: los modos rearmados con componentes, estado en Zustand, mejoras visuales.
 5. **Guardado**: capa de repositorio con esquemas Zod, PWA y modo offline.
 6. **Cuentas**: Clerk + Postgres (Railway) y migración de lo guardado localmente.

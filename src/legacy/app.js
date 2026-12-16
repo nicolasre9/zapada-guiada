@@ -11,7 +11,7 @@ import {
   SECCIONES_SOLO, TODAS_LAS_NOTAS, TOQUES, VUELTAS_POR_SECCION, ZONAS, armar as armarRiff, nuevoRiff,
   plano as planoRiff, porAltura, semilla,
 } from "@/core";
-import { MotorAudio, Reloj, conSwing, hz as hzAudio } from "@/audio";
+import { MotorAudio, Reloj, abrirOido, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
 
 export function iniciar() {
 const $=i=>document.getElementById(i),OPEN=[64,59,55,50,45,40];
@@ -246,13 +246,8 @@ $('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();l
  $('s2').textContent=`${NOM[m%12]} sobre ${c.n}: ${IV[iv(m,c)]}${T?', y baja a '+NOM[(m-1)%12]:''}.`;if(n){tap=n.i;note(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},900)}};
 
 /* ---------- oído: detecta qué nota suena ---------- */
-/* YIN: busca el período en que la onda se repite; c es la confianza de 0 a 1 */
-function yin(x,sr,lo=72,hi=1500){const W=x.length>>1,a=Math.max(2,sr/hi|0),b=Math.min(W-2,Math.ceil(sr/lo)),D=yin.d&&yin.d.length>b+1?yin.d:(yin.d=new Float32Array(b+4));let sum=0,best=-1;D[0]=1;
- for(let t=1;t<=b+1;t++){let s=0;for(let i=0;i<W;i++){const d=x[i]-x[i+t];s+=d*d}sum+=s;D[t]=sum?s*t/sum:1}
- for(let t=a;t<=b;t++)if(D[t]<.14){while(t<b&&D[t+1]<D[t])t++;best=t;break}
- if(best<0){let m=1;for(let t=a;t<=b;t++)if(D[t]<m){m=D[t];best=t}if(m>.32)return{f:0,c:1-m}}
- const p=D[best-1],q=D[best],r=D[best+1],k=p-2*q+r;return{f:sr/(best+(k?(p-r)/(2*k):0)),c:1-q}}
-const toM=f=>69+12*Math.log2(f/440);
+/* la altura se detecta en un AudioWorklet (src/audio/oido-worklet.ts) */
+const toM=midiDeHz;
 /* convierte alturas sueltas en notas: ataque, ligado, bend y vibrato */
 function tracker(on){let n=null,c=null,cN=0,off=0,sil=0,slow=0,hs=0,att=-9,H=[],Q=[];
  const start=(m,t,leg)=>{n={m,s:m,t,v:false};H=[];off=0;c=null;cN=0;on({k:'nota',m,leg})};
@@ -269,7 +264,7 @@ function tracker(on){let n=null,c=null,cN=0,off=0,sil=0,slow=0,hs=0,att=-9,H=[],
 
 /* ---------- entrada de la guitarra ---------- */
 let top1=false;try{top1=window.top===window}catch(e){}const PUEDE=top1&&!!navigator.mediaDevices?.getUserMedia;
-let mst=null,msrc,anA,anB,mtm=null,mon=false,afi=false,hear=-9,bajo=0;const bA=new Float32Array(2048),bB=new Float32Array(4096),reloj=()=>performance.now()/1000;
+let mst=null,msrc,oido=null,mon=false,afi=false,hear=-9,bajo=0;const reloj=()=>performance.now()/1000;
 const TR=tracker(e=>{if(!mon||afi)return;if(e.k=='nota')oi(e);else if(e.k=='bend')oiBend(e);else if(lastMic&&reloj()-lastMic<2)$('pos').textContent+=$('pos').textContent.includes('vibrato')?'':', vibrato'});let lastMic=0;
 /* la misma altura está en varios lugares del mástil: elige el más cercano a donde venías tocando */
 const donde=m=>{const l=ALL.filter(n=>n.m==m&&ok60(n)),r=last&&T-lastT<6?last:{s:3,f:7};const w=n=>Math.abs(n.f-r.f)+Math.abs(n.s-r.s)*.9+Math.max(0,n.f-11)*(n.s-1)*.35;return l.sort((a,b)=>w(a)-w(b))[0]};
@@ -280,15 +275,16 @@ function oiBend(e){if(sorda()||!last)return;lastMic=reloj();const k=kind(e.m,ch(
 function micUI(x){$('bm').setAttribute('aria-pressed',mon);$('mb').textContent=mon?'Dejar de escuchar':'Escuchar mi guitarra';$('ms').textContent=x||(mon?'Escuchando. Tocá una nota por vez.':'El audio se analiza en tu computadora y no se guarda ni se envía.')}
 async function micOpen(){audio();const q=id=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:S.parl,noiseSuppression:false,autoGainControl:false,...(id?{deviceId:{exact:id}}:{})}});
  try{try{mst=await q(S.dev)}catch(e){if(!S.dev)throw e;S.dev='';mst=await q('')}}catch(e){return e.name=='NotAllowedError'?'El navegador no dio permiso para usar el micrófono. Habilitalo en el ícono al lado de la dirección y probá de nuevo.':e.name=='NotFoundError'?'No encontré ningún micrófono ni placa conectada.':'No pude abrir la entrada de audio. Fijate si la está usando otro programa.'}
- msrc=C.createMediaStreamSource(mst);anA=C.createAnalyser();anB=C.createAnalyser();anA.fftSize=2048;anB.fftSize=4096;msrc.connect(anA);msrc.connect(anB);TR.reset();clearInterval(mtm);mtm=setInterval(escucha,15);
+ msrc=C.createMediaStreamSource(mst);TR.reset();oido?.cerrar();try{oido=await abrirOido(msrc,escucha);oido.configurar(10**(S.gate/20),afi)}catch(e){mst.getTracks().forEach(t=>t.stop());mst=null;return'Este navegador no puede analizar el audio de la entrada. Probá con Chrome, Edge, Firefox o Safari actualizados.'}
  const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'),cur=mst.getAudioTracks()[0]?.getSettings?.().deviceId;$('dev').replaceChildren(...l.map((d,i)=>new Option(d.label||'Entrada '+(i+1),d.deviceId,false,d.deviceId==cur)));mst.getAudioTracks()[0].onended=()=>{mon=false;micClose();micUI('La entrada se desconectó.')};return''}
-function micClose(){if(mon||afi)return;clearInterval(mtm);mtm=null;mst?.getTracks().forEach(t=>{t.onended=null;t.stop()});msrc?.disconnect();mst=null;$('ml').style.width='0'}
+function micClose(){if(mon||afi)return;oido?.cerrar();oido=null;mst?.getTracks().forEach(t=>{t.onended=null;t.stop()});msrc?.disconnect();mst=null;$('ml').style.width='0'}
 let abre=null;const micOn=()=>mst?Promise.resolve(''):(abre??=micOpen().finally(()=>abre=null));
 async function micToggle(){if(!PUEDE){S.aj='guitarra';segs();tabsP();if($('ps1').hidden)panel('ps1');return}if(mon){mon=false;micClose();micUI();return}$('ms').textContent='Pidiendo permiso…';const e=await micOn();mon=!e;micUI(e);if(e&&$('ps1').hidden){S.aj='guitarra';segs();tabsP();panel('ps1')}}
 const pct=d=>clamp((d+72)/66*100,0,100)+'%';
-function escucha(){if(!mst)return;anA.getFloatTimeDomainData(bA);let a=0,q=0,h=0;for(let k=1024;k<2048;k++){a+=bA[k]**2;if(k>1535){q+=bA[k]**2;h+=(bA[k]-bA[k-1])**2}}const rms=Math.sqrt(a/1024),thr=10**(S.gate/20),db=20*Math.log10(rms+1e-6);bajo+=(db-bajo)*(db>bajo?.6:.12);if(!$('ps1').hidden)$('ml').style.width=pct(bajo);
- if(afi){anB.getFloatTimeDomainData(bB);afStep(rms>Math.min(thr,.004)?yin(bB,C.sampleRate,58,1200):{f:0,c:0});return}
- const y=rms>thr?yin(bA,C.sampleRate):{f:0,c:0};TR.step(y.f,y.c,rms,reloj(),thr,Math.sqrt(q/512),Math.sqrt(h/512))}
+/* cada medida del oído (15 ms): niveles de la entrada y altura detectada */
+function escucha(z){if(!mst)return;const rms=z.rms,thr=10**(S.gate/20),db=20*Math.log10(rms+1e-6);bajo+=(db-bajo)*(db>bajo?.6:.12);if(!$('ps1').hidden)$('ml').style.width=pct(bajo);oido?.configurar(thr,afi);
+ if(afi){afStep({f:z.f,c:z.c});return}
+ TR.step(z.f,z.c,rms,reloj(),thr,z.ahora,z.agudos)}
 $('bm').onclick=$('mb').onclick=micToggle;$('gw').hidden=PUEDE;$('gl').hidden=!PUEDE;
 const gUI=()=>{$('gate').value=S.gate;$('gv').textContent=S.gate+' dB';$('mg').style.left=pct(S.gate)};gUI();$('gate').oninput=e=>{S.gate=+e.target.value;gUI();save()};
 const reabre=async()=>{save();if(!mst)return;const m=mon,a=afi;mon=afi=false;micClose();const e=await micOn();mon=m&&!e;afi=a;micUI(e)};
