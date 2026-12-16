@@ -1,0 +1,108 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Tokens de diseño de Zapada guiada.
+ * La paleta sale de la app original (public/legacy/zapada.css): mar de noche,
+ * luna, coral y agua. Los nombres de shadcn (background, primary, ...) apuntan
+ * a esos colores, así cualquier componente nuevo ya nace con la estética.
+ * La app es oscura por diseño: no hay tema claro.
+ */
+
+@theme inline {
+  /* marca */
+  --color-sea: var(--sea);
+  --color-deep: var(--deep);
+  --color-field: var(--field);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-moon: var(--moon);
+  --color-aqua: var(--aqua);
+  --color-coral: var(--coral);
+  --color-line: var(--line);
+
+  /* tipografía */
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-marcellus), Georgia, serif;
+
+  /* shadcn */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: dark;
+
+  --sea: #152a2c;
+  --deep: #0c1719;
+  --field: #26474a;
+  --ink: #f2efe8;
+  --soft: #a9bcbb;
+  --moon: #f7dfc2;
+  --aqua: #8fc0bf;
+  --coral: #f0826a;
+  --line: #2c4547;
+
+  --radius: 0.875rem;
+
+  --background: var(--sea);
+  --foreground: var(--ink);
+  --card: var(--deep);
+  --card-foreground: var(--ink);
+  --popover: var(--deep);
+  --popover-foreground: var(--ink);
+  --primary: var(--moon);
+  --primary-foreground: #132628;
+  --secondary: var(--field);
+  --secondary-foreground: var(--ink);
+  --muted: var(--field);
+  --muted-foreground: var(--soft);
+  --accent: var(--field);
+  --accent-foreground: var(--ink);
+  --destructive: var(--coral);
+  --border: var(--line);
+  --input: #7fa9a9;
+  --ring: #ffffff;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Código original montado tal cual (etapa 1)
+public/legacy/
+src/legacy/markup.ts
+index.html
+
+package-lock.json
+.next/
+AGENTS.md
