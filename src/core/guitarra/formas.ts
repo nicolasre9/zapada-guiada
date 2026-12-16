@@ -69,6 +69,26 @@ export class SinDigitacion extends Error {
 }
 
 /**
+ * Acorde base que se toca cuando una calidad no tiene digitación en alguna
+ * fundamental (por ejemplo Cmaj7#11 se toca como Cmaj7). El original fallaba
+ * con estos acordes y, como la canción quedaba guardada, la app no volvía a cargar.
+ */
+const RESPALDO: Partial<Record<CalidadId, CalidadId>> = {
+  jl: "j",
+  ma9: "m",
+  a9: "M",
+};
+
+/** Digitación del acorde o, si no tiene, la de su acorde base. */
+export function formaORespaldo(id: AcordeId): Digitacion | null {
+  const f = forma(id);
+  if (f) return f;
+  const c = acorde(id);
+  const base = RESPALDO[c.q];
+  return base ? forma(c.r + ":" + base) : null;
+}
+
+/**
  * Formas de tocar un acorde: la simple y, si hay una que no choque con el
  * tono (escala `full`), otra con más atmósfera.
  * `cifrado` son los nombres de las notas según el tono (ver notacionDe).
@@ -79,8 +99,7 @@ export function versiones(
   cifrado: readonly string[],
 ): Version[] {
   const c = acorde(id);
-  const simple = forma(id);
-  // El original fallaba acá con un TypeError; se conserva el comportamiento con un error claro.
+  const simple = formaORespaldo(id);
   if (!simple) throw new SinDigitacion(id);
   const o: Version[] = [[nombreAcorde(c, cifrado), ...simple]];
   const cabe = (q: CalidadId) =>

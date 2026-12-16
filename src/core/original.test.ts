@@ -16,7 +16,7 @@ import {
   GOLPES,
   MODOS,
   PATRONES,
-  SinDigitacion,
+  formaORespaldo,
   acorde,
   adapta,
   forma,
@@ -114,14 +114,22 @@ describe("núcleo vs. código original", () => {
   });
 
   it("versiones de cada acorde en cada tono", () => {
+    let corregidos = 0;
     for (const { k, full, v } of fx.versiones) {
       const { cifrado } = notacionDe(k as Tono);
       for (const [id, esperado] of v as [string, unknown][]) {
-        if (esperado === null)
-          expect(() => versiones(id, full, cifrado), id).toThrow(SinDigitacion);
-        else expect(versiones(id, full, cifrado), id).toEqual(esperado);
+        const r = versiones(id, full, cifrado);
+        if (esperado !== null) {
+          expect(r, id).toEqual(esperado);
+          continue;
+        }
+        // Diferencia intencional: el original fallaba; ahora usa la forma del acorde base.
+        corregidos++;
+        expect(r[0][0], id).toBe(nombreAcorde(acorde(id), cifrado));
+        expect([r[0][1], r[0][2]], id).toEqual(formaORespaldo(id));
       }
     }
+    expect(corregidos).toBeGreaterThan(0);
   });
 
   it("canciones incluidas", () => {
