@@ -1,0 +1,114 @@
+/*
+ * Geometría del mástil en perspectiva: un plano visto desde arriba y de
+ * frente, con la 6ª cuerda cerca (abajo) y la 1ª lejos (arriba).
+ *
+ * - u: posición a lo largo del mástil, de 0 (primer traste visible) a 1.
+ * - z: profundidad, de 0 (6ª cuerda) a 1 (1ª cuerda).
+ */
+
+export interface Vista {
+  ancho: number;
+  alto: number;
+  primerTraste: number;
+  ultimoTraste: number;
+  /** Cuánto se achica lo lejano: 0 sin perspectiva, 0.5 muy marcada. */
+  profundidad: number;
+  zurdo?: boolean;
+}
+
+export interface Punto {
+  x: number;
+  y: number;
+  /** Escala de lo que está en ese punto (1 en la 6ª cuerda). */
+  escala: number;
+}
+
+/** Variantes de cómo se ven el mástil y sus discos. */
+export const VARIANTES = {
+  plana: {
+    nombre: "Plana",
+    detalle: "Como hoy: discos de frente, perspectiva leve.",
+    profundidad: 0.05,
+    /** Alto de la elipse del disco respecto de su ancho (1 = círculo). */
+    acostado: 1,
+    /** Canto del disco en píxeles (a escala 1). */
+    canto: 0,
+  },
+  acostada: {
+    nombre: "Acostada",
+    detalle: "Discos apoyados sobre el mástil, con canto y sombra.",
+    profundidad: 0.22,
+    acostado: 0.62,
+    canto: 4,
+  },
+  profunda: {
+    nombre: "Profunda",
+    detalle: "Más perspectiva: el mástil se aleja hacia la 1ª cuerda.",
+    profundidad: 0.42,
+    acostado: 0.48,
+    canto: 6,
+  },
+} as const;
+export type VarianteId = keyof typeof VARIANTES;
+
+const ARRIBA = 0.15;
+const ABAJO = 0.86;
+
+/** u de un traste (el centro del espacio entre dos trastes). */
+export const uDeTraste = (f: number, v: Vista) =>
+  (f - v.primerTraste + 0.5) / (v.ultimoTraste - v.primerTraste + 1);
+
+/** z de una cuerda (1 a 6). */
+export const zDeCuerda = (s: number) => (6 - s) / 5;
+
+/** Escala de lo que está a profundidad z. */
+export const escalaEn = (z: number, profundidad: number) =>
+  1 / (1 + profundidad * z * 2);
+
+/** Altura relativa (0 abajo, 1 arriba) de la profundidad z: lo lejano se comprime. */
+export function alturaEn(z: number, k: number) {
+  if (k < 1e-4) return z;
+  return Math.log1p(k * 2 * z) / Math.log1p(k * 2);
+}
+
+/** Pasa un punto del mástil (u, z) a la pantalla. */
+export function proyectar(u: number, z: number, v: Vista): Punto {
+  const escala = escalaEn(z, v.profundidad);
+  const uu = v.zurdo ? 1 - u : u;
+  return {
+    x: v.ancho * (0.5 + (uu - 0.5) * 0.92 * escala),
+    y: v.alto * (ABAJO - (ABAJO - ARRIBA) * alturaEn(z, v.profundidad)),
+    escala,
+  };
+}
+
+/** Dónde va una nota (cuerda s, traste f). */
+export const posicionDeNota = (n: { s: number; f: number }, v: Vista) =>
+  proyectar(uDeTraste(n.f, v), zDeCuerda(n.s), v);
+
+/**
+ * Punto de control de un arco entre dos notas: sube más cuanto más lejos
+ * están, como un salto.
+ */
+type XY = { x: number; y: number };
+
+export function controlDeArco(p: XY, q: XY, altura = 1) {
+  const d = Math.hypot(q.x - p.x, q.y - p.y);
+  return {
+    x: (p.x + q.x) / 2,
+    y: Math.min(p.y, q.y) - (14 + d * 0.28) * altura,
+  };
+}
+
+/** Punto en una curva cuadrática (p, c, q) en t de 0 a 1. */
+export function enCurva(
+  p: { x: number; y: number },
+  c: { x: number; y: number },
+  q: { x: number; y: number },
+  t: number,
+) {
+  const a = (1 - t) * (1 - t);
+  const b = 2 * (1 - t) * t;
+  const e = t * t;
+  return { x: a * p.x + b * c.x + e * q.x, y: a * p.y + b * c.y + e * q.y };
+}

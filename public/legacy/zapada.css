@@ -84,3 +84,17 @@ button:disabled{opacity:.4;cursor:default}#play{background:var(--coral);color:#2
 .pn select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid #7fa9a9;background:#152a2c;color:var(--ink);font:inherit}.pn select:focus-visible{outline:3px solid #fff}
 #tu{text-align:center}#tnn{font:400 92px/1 Marcellus,Georgia,serif}#tnn small{font-size:30px;margin-left:6px;color:var(--soft)}#tmsg{margin:6px auto 0;font-size:19px;font-weight:600;min-height:29px}#thz{margin:2px auto 0;font-size:15px;color:var(--soft);min-height:23px}#tg{width:100%;height:auto;display:block}
 #tg text{font:600 14px Figtree,system-ui,sans-serif;fill:var(--soft);text-anchor:middle}#tcs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#tcs button{padding:8px 0;border-radius:12px;min-height:68px;line-height:1.2}#tcs b{display:block;font-size:20px}#tcs span{font-size:13px;font-weight:500}#tcs .ok{box-shadow:inset 0 0 0 2.5px var(--aqua)}#tcs .ok span::after{content:" lista"}#tcs .ok span{font-size:13px}
+
+/* Mástil en 2.5D (Ajustes > Notas > Cómo se ve el mástil). --a: cuánto se achata el disco; --c: su canto. */
+#nt i{--lado:#1d3a3c}
+#nt .r i{--lado:#b89a7a}
+#nt .t i{--lado:#8a3f31}
+#nt[data-mv=acostada]{--a:.62;--c:4px}
+#nt[data-mv=profunda]{--a:.5;--c:6px}
+#nt:is([data-mv=acostada],[data-mv=profunda]) i{height:calc(40px*var(--a));margin:calc(4px + 20px*(1 - var(--a))) 4px;background-image:radial-gradient(120% 90% at 35% 25%,#ffffff38,transparent 55%);box-shadow:0 var(--c) 0 -1px var(--lado),0 calc(var(--c) + 4px) 7px 1px #040c0d99;font-size:15px}
+#nt:is([data-mv=acostada],[data-mv=profunda]) :is(.g,.on) i{background-image:none}
+#nt:is([data-mv=acostada],[data-mv=profunda]) .g i{box-shadow:none}
+/* sugeridas para seguir: un halo que respira */
+#nt .sg::before{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:calc(60px*var(--a,1));margin-top:calc(-30px*var(--a,1));border:2px solid #8fc0bf;border-radius:50%;pointer-events:none;animation:respira 1.8s ease-in-out infinite}
+@keyframes respira{0%,100%{opacity:.25;scale:.82}50%{opacity:.9;scale:1}}
+@media (prefers-reduced-motion:reduce){#nt .sg::before{animation:none;opacity:.8}}
