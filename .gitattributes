@@ -1,0 +1,3 @@
+# Finales de línea LF en todas las plataformas (Prettier y la CI esperan LF).
+* text=auto eol=lf
+*.ico binary
