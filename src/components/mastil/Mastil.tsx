@@ -1,108 +1,102 @@
 "use client";
 
 /*
- * Mástil en 2.5D: el mar y las cuerdas se dibujan en un canvas; las notas
- * son botones (accesibles con teclado y lector de pantalla) con forma de
- * disco apoyado sobre el mástil.
+ * El mástil como un mar, en 2.5D. El cielo, el agua y las cuerdas se dibujan
+ * en un canvas; las notas son botones (accesibles con teclado y lector de
+ * pantalla) con forma de disco apoyado sobre el mástil, que flotan con el
+ * agua. Lo usan la app y el laboratorio.
  */
 import { cn } from "cn";
 import {
   useEffect,
-  useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
 } from "react";
 
-import {
-  dibujarToques,
-  enlacesClasicos,
-  enlacesRenovados,
-  vibracion,
-  type DatosEnlaces,
-} from "./dibujo";
-import { resoluciones, type NotaVisible, type Toque } from "./enlaces";
+import type { Toque } from "./enlaces";
 import {
   VARIANTES,
   posicionDeNota,
   proyectar,
-  uDeTraste,
   zDeCuerda,
   type VarianteId,
   type Vista,
 } from "./geometria";
+import {
+  Superficie,
+  cuerdaYTraste,
+  dibujarEscena,
+  escalaDeDiscos,
+  zonaQueSigue,
+} from "./mar";
+import type { Efectos, EstiloEnlaces, NotaDelMastil } from "./tipos";
 import s from "./Mastil.module.css";
 
-export interface Efectos {
-  /** Onda sobre el mar y la cuerda que vibra. */
-  onda: boolean;
-  /** El disco salta al tocarlo. */
-  salto: boolean;
-  /** Un brillo del color de la función. */
-  brillo: boolean;
-}
-
-export type EstiloEnlaces = "clasicos" | "renovados";
-
-export interface NotaDelMastil extends NotaVisible {
-  etiqueta: string;
-  /** Texto para lectores de pantalla. */
-  descripcion: string;
-}
+export type { Efectos, EstiloEnlaces, NotaDelMastil } from "./tipos";
 
 export interface MastilProps {
   notas: readonly NotaDelMastil[];
   primerTraste: number;
   ultimoTraste: number;
+  /** Últimos toques, del más viejo al más nuevo (t en s, con performance.now). */
   toques: readonly Toque[];
   sugeridas: readonly number[];
   variante: VarianteId;
   efectos: Efectos;
   enlaces: EstiloEnlaces;
   zurdo?: boolean;
+  /** Luces de la costa: una letra (r, c o t) por frase terminada. */
+  luces?: string;
+  /** Zona clara fija; si no hay, sigue a la última nota tocada. */
+  zona?: { desde: number; hasta: number } | null;
+  /** Solo el mar, sin mástil. */
+  soloAgua?: boolean;
   onTocar(n: NotaDelMastil): void;
   className?: string;
 }
 
-/** Radio de un disco a escala 1 (el mismo cálculo que el diámetro en Mastil). */
-const radioDisco = (v: {
-  ancho: number;
-  primerTraste: number;
-  ultimoTraste: number;
-}) =>
-  Math.min(46, (v.ancho / (v.ultimoTraste - v.primerTraste + 1)) * 0.62) / 2;
-const MARCAS = [3, 5, 7, 9, 12, 15, 17];
+const CUERDAS = ["Mi", "Si", "Sol", "Re", "La", "Mi"];
 const ahora = () => performance.now() / 1000;
+const DESCRIPCION =
+  "El mástil como un mar: las cuerdas suben donde hay tensión y bajan donde hay reposo";
+
+const vistaDe = (
+  tam: { ancho: number; alto: number },
+  p: Pick<MastilProps, "primerTraste" | "ultimoTraste" | "variante" | "zurdo">,
+): Vista => ({
+  ...tam,
+  primerTraste: p.primerTraste,
+  ultimoTraste: p.ultimoTraste,
+  profundidad: VARIANTES[p.variante].profundidad,
+  zurdo: p.zurdo,
+});
 
 export function Mastil(p: MastilProps) {
-  const raiz = useRef<HTMLDivElement>(null);
+  const desliza = useRef<HTMLDivElement>(null);
+  const interior = useRef<HTMLDivElement>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
   const botones = useRef(new Map<number, HTMLButtonElement>());
   const [tam, setTam] = useState({ ancho: 0, alto: 0 });
   const props = useRef(p);
-  useEffect(() => {
+  const superficie = useRef(new Superficie());
+  // estado de la animación: amanecer, centro de la zona que sigue, reloj
+  const anim = useRef({ amanecer: 0.3, centro: 7, antes: 0, visible: true });
+  const pinta = useRef<(dt: number, inmediato: boolean) => void>(() => {});
+
+  const nf = p.ultimoTraste - p.primerTraste + 1;
+  const V = VARIANTES[p.variante];
+  const vista = vistaDe(tam, p);
+  const zz = tam.ancho ? escalaDeDiscos(vista) : 1;
+
+  useLayoutEffect(() => {
     props.current = p;
   });
 
-  const V = VARIANTES[p.variante];
-  const vista: Vista = useMemo(
-    () => ({
-      ...tam,
-      primerTraste: p.primerTraste,
-      ultimoTraste: p.ultimoTraste,
-      profundidad: V.profundidad,
-      zurdo: p.zurdo,
-    }),
-    [tam, p.primerTraste, p.ultimoTraste, V.profundidad, p.zurdo],
-  );
-  const vistaRef = useRef(vista);
+  // tamaño: el interior es más ancho que la pantalla si hay muchos trastes
   useEffect(() => {
-    vistaRef.current = vista;
-  }, [vista]);
-
-  // tamaño
-  useEffect(() => {
-    const e = raiz.current;
+    const e = interior.current;
     if (!e) return;
     const ro = new ResizeObserver(([x]) =>
       setTam({
@@ -114,40 +108,7 @@ export function Mastil(p: MastilProps) {
     return () => ro.disconnect();
   }, []);
 
-  // el disco salta y se ilumina al tocarlo
-  const ultimo = p.toques[p.toques.length - 1];
-  useEffect(() => {
-    if (!ultimo) return;
-    const b = botones.current.get(ultimo.i);
-    if (!b) return;
-    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const cara = b.querySelector<HTMLElement>("[data-cara]");
-    cara?.animate(
-      [
-        { backgroundColor: "#ffffff", borderColor: "#ffffff" },
-        { backgroundColor: "#ffffff", borderColor: "#ffffff", offset: 0.5 },
-        {},
-      ],
-      { duration: 520, easing: "ease-out" },
-    );
-    if (props.current.efectos.salto && !quieto)
-      b.querySelector<HTMLElement>("[data-pieza]")?.animate(
-        [
-          { transform: "translateY(0)" },
-          {
-            transform: "translateY(calc(var(--d) * -0.34))",
-            offset: 0.35,
-            easing: "cubic-bezier(.3,0,.6,1)",
-          },
-          { transform: "translateY(0)", offset: 0.75 },
-          { transform: "translateY(calc(var(--d) * -0.06))", offset: 0.87 },
-          { transform: "translateY(0)" },
-        ],
-        { duration: 480, easing: "cubic-bezier(.2,.8,.3,1)" },
-      );
-  }, [ultimo]);
-
-  // canvas: mar, cuerdas, ondas y enlaces
+  // el lienzo y el cuadro de animación
   useEffect(() => {
     const c = lienzo.current;
     if (!c || !tam.ancho) return;
@@ -157,213 +118,220 @@ export function Mastil(p: MastilProps) {
     const x = c.getContext("2d")!;
     x.setTransform(r, 0, 0, r, 0, 0);
     const quieto = matchMedia("(prefers-reduced-motion: reduce)");
-    let id = 0;
-    const cuadro = () => {
-      id = requestAnimationFrame(cuadro);
-      dibujar(x, props.current, vistaRef.current, ahora(), quieto.matches);
+
+    pinta.current = (dt, inmediato) => {
+      const q = props.current;
+      const v = vistaDe(tam, q);
+      const t = ahora();
+      const a = anim.current;
+      const calma = quieto.matches;
+      const meta = Math.min(1, 0.22 + (q.luces?.length ?? 0) * 0.02);
+      a.amanecer += (meta - a.amanecer) * (inmediato ? 1 : dt * 0.4);
+      const ultimo = q.toques[q.toques.length - 1];
+      if (ultimo) {
+        const f = cuerdaYTraste(ultimo.i).f;
+        const paso = calma || inmediato ? 1 : Math.min(1, dt * 3);
+        a.centro += (f - a.centro) * paso;
+      }
+      superficie.current.actualizar(q.notas, v, dt, inmediato || calma);
+      const pos = dibujarEscena(x, {
+        vista: v,
+        variante: q.variante,
+        notas: q.notas,
+        toques: q.toques,
+        sugeridas: q.sugeridas,
+        efectos: q.efectos,
+        enlaces: q.enlaces,
+        luces: q.luces ?? "",
+        amanecer: a.amanecer,
+        zona: q.zona ?? (ultimo ? zonaQueSigue(a.centro, v) : null),
+        soloAgua: !!q.soloAgua,
+        radio: 20 * escalaDeDiscos(v),
+        superficie: superficie.current,
+        ahora: t,
+        t: calma ? 3 : t,
+        quieto: calma,
+      });
+      for (const [i, b] of botones.current) {
+        const z = pos.get(i);
+        if (z)
+          b.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px)`;
+      }
     };
-    cuadro();
-    return () => cancelAnimationFrame(id);
+    pinta.current(0, true);
+
+    let id = 0;
+    const cuadro = (ms: number) => {
+      id = requestAnimationFrame(cuadro);
+      const a = anim.current;
+      const dt = (ms - a.antes) / 1000;
+      if (dt < (quieto.matches ? 0.12 : 0.031)) return;
+      if (!a.visible || document.hidden) return;
+      a.antes = ms;
+      pinta.current(Math.min(0.1, dt), false);
+    };
+    id = requestAnimationFrame(cuadro);
+    return () => {
+      cancelAnimationFrame(id);
+      pinta.current = () => {};
+    };
   }, [tam]);
 
-  const base =
-    radioDisco({
-      ...tam,
-      primerTraste: p.primerTraste,
-      ultimoTraste: p.ultimoTraste,
-    }) * 2;
-  const sug = new Set(p.sugeridas);
+  // no se anima lo que no se ve
+  useEffect(() => {
+    const e = desliza.current;
+    if (!e) return;
+    const io = new IntersectionObserver(([x]) => {
+      anim.current.visible = x.isIntersecting;
+    });
+    io.observe(e);
+    return () => io.disconnect();
+  }, []);
 
-  return (
-    <div ref={raiz} className={cn(s.raiz, p.className)}>
-      <canvas ref={lienzo} className={s.lienzo} aria-hidden />
-      {tam.ancho > 0 &&
-        p.notas.map((n) => {
-          const q = posicionDeNota(n, vista);
-          const d = base * q.escala;
-          return (
-            <button
-              key={n.i}
-              ref={(e) => {
-                if (e) botones.current.set(n.i, e);
-                else botones.current.delete(n.i);
-              }}
-              type="button"
-              className={s.disco}
-              data-tipo={n.tipo}
-              data-fantasma={n.fantasma || undefined}
-              data-sugerida={sug.has(n.i) || undefined}
-              data-enlaces={p.enlaces}
-              aria-label={n.descripcion}
-              style={
-                {
-                  "--d": `${d.toFixed(1)}px`,
-                  "--a": V.acostado,
-                  "--c": `${(V.canto * q.escala).toFixed(1)}px`,
-                  transform: `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`,
-                  zIndex: 10 + n.s,
-                } as CSSProperties
-              }
-              onPointerDown={(e) => {
-                if (e.button < 1) p.onTocar(n);
-              }}
-              onKeyDown={(e) => {
-                if ((e.key == "Enter" || e.key == " ") && !e.repeat) {
-                  e.preventDefault();
-                  p.onTocar(n);
-                }
-              }}
-            >
-              <span className={s.halo} />
-              <span className={s.pieza} data-pieza>
-                <span className={s.sombra} />
-                <span className={s.canto} />
-                <span className={s.cara} data-cara />
-                <span className={s.etiqueta}>{n.etiqueta}</span>
-              </span>
-            </button>
-          );
-        })}
-    </div>
-  );
-}
-
-/* ---------- dibujo ---------- */
-
-function dibujar(
-  x: CanvasRenderingContext2D,
-  p: MastilProps,
-  v: Vista,
-  t: number,
-  quieto: boolean,
-) {
-  const { ancho: W, alto: H } = v;
-  const V = VARIANTES[p.variante];
-  const nf = v.ultimoTraste - v.primerTraste + 1;
-  const T = quieto ? 0 : t;
-  x.clearRect(0, 0, W, H);
-
-  // agua
-  const g = x.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#1b3a3d");
-  g.addColorStop(1, "#0f2022");
-  x.fillStyle = g;
-  x.fillRect(0, 0, W, H);
-
-  // el mástil: un plano que se aleja
-  const borde = (u: number, z: number) => proyectar(u, z, v);
-  const esq = [
-    borde(-0.03, -0.12),
-    borde(1.03, -0.12),
-    borde(1.03, 1.1),
-    borde(-0.03, 1.1),
-  ];
-  const gm = x.createLinearGradient(0, esq[2].y, 0, esq[0].y);
-  gm.addColorStop(0, "rgba(38,71,74,.55)");
-  gm.addColorStop(1, "rgba(47,85,87,.85)");
-  x.fillStyle = gm;
-  x.beginPath();
-  esq.forEach((q, i) => (i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y)));
-  x.closePath();
-  x.fill();
-  // canto del mástil (2.5D)
-  if (V.canto) {
-    x.fillStyle = "rgba(8,18,19,.75)";
-    x.beginPath();
-    x.moveTo(esq[0].x, esq[0].y);
-    x.lineTo(esq[1].x, esq[1].y);
-    x.lineTo(esq[1].x, esq[1].y + V.canto * 2.2);
-    x.lineTo(esq[0].x, esq[0].y + V.canto * 2.2);
-    x.closePath();
-    x.fill();
-  }
-
-  // marcas de los trastes
-  x.fillStyle = "rgba(201,220,218,.22)";
-  for (const f of MARCAS) {
-    if (f < v.primerTraste || f > v.ultimoTraste) continue;
-    for (const z of f == 12 ? [0.3, 0.7] : [0.5]) {
-      const q = proyectar(uDeTraste(f, v), z, v);
-      x.beginPath();
-      x.ellipse(q.x, q.y, 7 * q.escala, 7 * q.escala * V.acostado, 0, 0, 7);
-      x.fill();
-    }
-  }
-
-  // trastes
-  for (let f = v.primerTraste; f <= v.ultimoTraste + 1; f++) {
-    const u = (f - v.primerTraste) / nf;
-    const a = proyectar(u, -0.06, v);
-    const b = proyectar(u, 1.06, v);
-    x.strokeStyle = f == 0 ? "#e8e2d4" : "rgba(201,220,218,.5)";
-    x.lineWidth = f == 0 ? 7 : 1.6;
-    x.beginPath();
-    x.moveTo(a.x, a.y);
-    x.lineTo(b.x, b.y);
-    x.stroke();
-  }
-
-  // números de traste
-  x.fillStyle = "#9db3b1";
-  x.textAlign = "center";
-  x.font = "600 13px system-ui, sans-serif";
-  for (let f = v.primerTraste; f <= v.ultimoTraste; f++) {
-    const q = proyectar(uDeTraste(f, v), -0.06, v);
-    x.fillText(String(f), q.x, Math.min(H - 6, q.y + 22));
-  }
-
-  // toques recientes: ondas, brillo y cuerdas que vibran
-  const recientes = p.toques.filter((k) => t - k.t < 1.6);
-  const nota = (i: number) => p.notas.find((n) => n.i == i);
-  const pos = (i: number) => {
-    const n = nota(i);
-    return n ? posicionDeNota(n, v) : null;
-  };
-
-  for (let cuerda = 1; cuerda <= 6; cuerda++) {
-    const z = zDeCuerda(cuerda);
-    const vibra =
-      p.efectos.onda && !quieto
-        ? recientes.filter((k) => nota(k.i)?.s == cuerda)
-        : [];
-    x.beginPath();
-    const N = 90;
-    for (let j = 0; j <= N; j++) {
-      const u = -0.02 + (j / N) * 1.04;
-      const q = proyectar(u, z, v);
-      let dy = Math.sin(u * 7 + T * 0.6 + z * 4) * 0.8;
-      for (const k of vibra) {
-        const e = t - k.t;
-        dy += vibracion(u, e, q.escala);
-      }
-      if (j) x.lineTo(q.x, q.y + dy);
-      else x.moveTo(q.x, q.y + dy);
-    }
-    x.strokeStyle = "#f4efe4";
-    x.globalAlpha = 0.85;
-    x.lineWidth = (1 + (7 - cuerda) * 0.42) * proyectar(0.5, z, v).escala;
-    x.stroke();
-    x.globalAlpha = 1;
-  }
-
-  dibujarToques(x, {
-    toques: recientes,
-    pos,
-    t,
-    acostado: V.acostado,
-    onda: p.efectos.onda && !quieto,
-    brillo: p.efectos.brillo && !quieto,
+  // cada render repinta enseguida: los discos nuevos aparecen en su lugar
+  useLayoutEffect(() => {
+    pinta.current(0, false);
   });
 
-  const datos: DatosEnlaces = {
-    resoluciones: resoluciones(p.notas, v.primerTraste),
-    toques: p.toques,
-    sugeridas: p.sugeridas,
-    pos,
-    radio: radioDisco(v),
-    t,
-    quieto,
-  };
-  if (p.enlaces == "clasicos") enlacesClasicos(x, datos);
-  else enlacesRenovados(x, datos);
+  // al arrancar, si no entra todo, el mástil se centra cerca del traste 6
+  useEffect(() => {
+    const R = desliza.current;
+    const q = props.current;
+    if (!R || !tam.ancho || q.toques.length) return;
+    if (R.scrollWidth > R.clientWidth + 4)
+      R.scrollLeft =
+        posicionDeNota({ s: 3, f: 6 }, vistaDe(tam, q)).x -
+        R.clientWidth / 2 -
+        20;
+  }, [tam, nf]);
+
+  // cada toque: el disco salta y se ilumina, y la pantalla lo sigue
+  const ultimo = p.toques[p.toques.length - 1];
+  useEffect(() => {
+    if (!ultimo) return;
+    const q = props.current;
+    const R = desliza.current;
+    if (R && R.scrollWidth > R.clientWidth + 4) {
+      const n = cuerdaYTraste(ultimo.i);
+      const x = posicionDeNota(n, vistaDe(tam, q)).x - R.scrollLeft;
+      if (x < 90 || x > R.clientWidth - 50)
+        R.scrollTo({
+          left: x + R.scrollLeft - R.clientWidth / 2,
+          behavior: "smooth",
+        });
+    }
+    const b = botones.current.get(ultimo.i);
+    if (!b) return;
+    const calma = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    b.querySelector<HTMLElement>("[data-cara]")?.animate(
+      [
+        { backgroundColor: "#ffffff", borderColor: "#ffffff" },
+        { backgroundColor: "#ffffff", borderColor: "#ffffff", offset: 0.5 },
+        {},
+      ],
+      { duration: 520, easing: "ease-out" },
+    );
+    if (q.efectos.salto && !calma)
+      b.querySelector<HTMLElement>("[data-pieza]")?.animate(
+        [
+          { translate: "0 0" },
+          {
+            translate: "0 -14px",
+            offset: 0.35,
+            easing: "cubic-bezier(.3,0,.6,1)",
+          },
+          { translate: "0 0", offset: 0.75 },
+          { translate: "0 -3px", offset: 0.87 },
+          { translate: "0 0" },
+        ],
+        { duration: 480, easing: "cubic-bezier(.2,.8,.3,1)" },
+      );
+    // solo importa el toque nuevo, no el tamaño
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ultimo]);
+
+  const sug = new Set(p.sugeridas);
+  const cuerdaActiva = ultimo ? cuerdaYTraste(ultimo.i).s : 0;
+  const listo = tam.ancho > 0 && !p.soloAgua;
+
+  return (
+    <div className={cn(s.raiz, p.className)} data-variante={p.variante}>
+      <div ref={desliza} className={s.desliza}>
+        <div
+          ref={interior}
+          className={s.interior}
+          style={{ minWidth: nf * (nf > 10 ? 63 : 70) }}
+        >
+          <canvas
+            ref={lienzo}
+            className={s.lienzo}
+            role="img"
+            aria-label={DESCRIPCION}
+          />
+          {listo &&
+            p.notas.map((n) => {
+              const escala = proyectar(0.5, zDeCuerda(n.s), vista).escala;
+              return (
+                <button
+                  key={n.i}
+                  ref={(e) => {
+                    if (e) botones.current.set(n.i, e);
+                    else botones.current.delete(n.i);
+                  }}
+                  type="button"
+                  className={s.disco}
+                  data-tipo={n.tipo}
+                  data-fantasma={n.fantasma || undefined}
+                  data-sugerida={(sug.has(n.i) && !n.activa) || undefined}
+                  data-activa={n.activa || undefined}
+                  data-proxima={n.proxima || undefined}
+                  data-tenue={n.tenue || undefined}
+                  data-largo={n.etiqueta.length > 3 || undefined}
+                  data-enlaces={p.enlaces}
+                  aria-label={n.descripcion}
+                  style={
+                    {
+                      "--d": `${(40 * zz * escala).toFixed(1)}px`,
+                      "--a": V.acostado,
+                      "--c": `${(V.canto * zz * escala).toFixed(1)}px`,
+                      zIndex: n.activa ? 20 : 10 + n.s,
+                    } as CSSProperties
+                  }
+                  onPointerDown={(e) => {
+                    if (e.button < 1) p.onTocar(n);
+                  }}
+                  onKeyDown={(e) => {
+                    if ((e.key == "Enter" || e.key == " ") && !e.repeat) {
+                      e.preventDefault();
+                      p.onTocar(n);
+                    }
+                  }}
+                >
+                  <span className={s.pieza} data-pieza>
+                    <span className={s.halo} />
+                    <span className={s.sombra} />
+                    <span className={s.canto} />
+                    <span className={s.cara} data-cara />
+                    <span className={s.etiqueta}>{n.etiqueta}</span>
+                  </span>
+                </button>
+              );
+            })}
+        </div>
+      </div>
+      {listo && (
+        <div className={s.cuerdas} aria-hidden>
+          {CUERDAS.map((c, i) => (
+            <span
+              key={i}
+              data-activa={cuerdaActiva == i + 1 || undefined}
+              style={{ top: proyectar(0, zDeCuerda(i + 1), vista).y }}
+            >
+              {i + 1}ª {c}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

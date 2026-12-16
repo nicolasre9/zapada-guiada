@@ -11,13 +11,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--moon)}
 .in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#sc{position:relative;height:clamp(480px,66vh,640px);overflow:hidden;background:#132628}body[data-m=libre] #sc{height:clamp(480px,calc(100vh - 168px),780px)}body:is([data-m=base],[data-m=riff]) #sc{height:176px}body:is([data-m=base],[data-m=riff]) :is(#nt,#sl,#pos){display:none}
-#scr{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#inn{position:relative;height:100%;width:100%}#mar{position:absolute;inset:0;width:100%;height:100%}
-#nt button{position:absolute;left:0;top:0;width:48px;height:48px;min-height:0;margin:-24px 0 0 -24px;padding:0;background:none;border-radius:50%;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:opacity .5s}
-#nt i{display:grid;place-items:center;width:40px;height:40px;margin:4px;border-radius:50%;border:2.5px solid #7fa9a9;background:#2f5557;color:#f2efe8;font:700 16px Figtree,system-ui,sans-serif;transform:scale(var(--z,1));transition:background-color .25s,border-color .25s,color .25s}
-#nt .r i{background:#f7dfc2;border-color:#f7dfc2;color:#132628}#nt .t i{background:#1a2426;border-color:#f0826a;color:#ffd0c4}#nt .g i{border-style:dashed;border-color:#f2efe8}#nt .nx i{outline:2px dashed #fff;outline-offset:3px}
-#nt .dim{opacity:.5}#nt .off{display:none}#nt .on i{background:#fff;border-color:#fff;color:#132628;transform:scale(calc(var(--z,1)*1.2))}#nt .on{opacity:1;z-index:2}
-#sl span{position:absolute;left:8px;margin-top:-12px;padding:1px 7px;border-radius:5px;background:#132628d9;font-weight:700;font-size:15px;line-height:22px;pointer-events:none}#sl .on{color:var(--moon)}
+#sc{position:relative;height:clamp(480px,66vh,640px);overflow:hidden;background:#132628}body[data-m=libre] #sc{height:clamp(480px,calc(100vh - 168px),780px)}body:is([data-m=base],[data-m=riff]) #sc{height:176px}body:is([data-m=base],[data-m=riff]) #pos{display:none}
 #hd{position:relative;display:flex;justify-content:space-between;gap:16px;padding-top:14px;pointer-events:none}#hd h1{font:inherit;line-height:1}#sn{pointer-events:auto;min-height:32px;padding:0;background:none;border-radius:4px;font:600 16px/1.25 Figtree,system-ui,sans-serif;color:#dfe7e4;text-align:start;text-decoration:underline;text-decoration-color:#dfe7e466;text-underline-offset:4px}
 #cn{display:inline-block;font:400 clamp(34px,5vw,48px)/1.1 Marcellus,Georgia,serif;margin-right:12px}#cx{white-space:nowrap}
 #hr{display:flex;flex-direction:column;align-items:flex-end;gap:7px}#mode,#bars{pointer-events:auto}#mode{flex-wrap:nowrap}#mode button{background:#0c1719b0}#mode button[aria-pressed=true]{background:var(--moon)}
@@ -84,17 +78,5 @@ button:disabled{opacity:.4;cursor:default}#play{background:var(--coral);color:#2
 .pn select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid #7fa9a9;background:#152a2c;color:var(--ink);font:inherit}.pn select:focus-visible{outline:3px solid #fff}
 #tu{text-align:center}#tnn{font:400 92px/1 Marcellus,Georgia,serif}#tnn small{font-size:30px;margin-left:6px;color:var(--soft)}#tmsg{margin:6px auto 0;font-size:19px;font-weight:600;min-height:29px}#thz{margin:2px auto 0;font-size:15px;color:var(--soft);min-height:23px}#tg{width:100%;height:auto;display:block}
 #tg text{font:600 14px Figtree,system-ui,sans-serif;fill:var(--soft);text-anchor:middle}#tcs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#tcs button{padding:8px 0;border-radius:12px;min-height:68px;line-height:1.2}#tcs b{display:block;font-size:20px}#tcs span{font-size:13px;font-weight:500}#tcs .ok{box-shadow:inset 0 0 0 2.5px var(--aqua)}#tcs .ok span::after{content:" lista"}#tcs .ok span{font-size:13px}
-
-/* Mástil en 2.5D (Ajustes > Notas > Cómo se ve el mástil). --a: cuánto se achata el disco; --c: su canto. */
-#nt i{--lado:#1d3a3c}
-#nt .r i{--lado:#b89a7a}
-#nt .t i{--lado:#8a3f31}
-#nt[data-mv=acostada]{--a:.62;--c:4px}
-#nt[data-mv=profunda]{--a:.5;--c:6px}
-#nt:is([data-mv=acostada],[data-mv=profunda]) i{height:calc(40px*var(--a));margin:calc(4px + 20px*(1 - var(--a))) 4px;background-image:radial-gradient(120% 90% at 35% 25%,#ffffff38,transparent 55%);box-shadow:0 var(--c) 0 -1px var(--lado),0 calc(var(--c) + 4px) 7px 1px #040c0d99;font-size:15px}
-#nt:is([data-mv=acostada],[data-mv=profunda]) :is(.g,.on) i{background-image:none}
-#nt:is([data-mv=acostada],[data-mv=profunda]) .g i{box-shadow:none}
-/* sugeridas para seguir: un halo que respira */
-#nt .sg::before{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:calc(60px*var(--a,1));margin-top:calc(-30px*var(--a,1));border:2px solid #8fc0bf;border-radius:50%;pointer-events:none;animation:respira 1.8s ease-in-out infinite}
-@keyframes respira{0%,100%{opacity:.25;scale:.82}50%{opacity:.9;scale:1}}
-@media (prefers-reduced-motion:reduce){#nt .sg::before{animation:none;opacity:.8}}
+/* El mástil es de React (src/components/mastil): acá solo ocupa la escena. */
+#mastil,#mastil>div{position:absolute;inset:0}

@@ -15,7 +15,8 @@ const idsEnMarcado = new Set(
 );
 
 describe("app original montada en Next", () => {
-  it("el módulo carga y exporta iniciar()", async () => {
+  // importar app.js compila buena parte del proyecto: en frío tarda
+  it("el módulo carga y exporta iniciar()", { timeout: 30_000 }, async () => {
     const app = await import("./app.js");
     expect(typeof app.iniciar).toBe("function");
   });
