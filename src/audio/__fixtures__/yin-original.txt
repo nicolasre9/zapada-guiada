@@ -1,0 +1,7 @@
+// YIN de la app original (src/legacy/app.js, commit 21540dd), sin cambios.
+// Lo usa src/audio/oido.test.ts para comparar.
+function yin(x,sr,lo=72,hi=1500){const W=x.length>>1,a=Math.max(2,sr/hi|0),b=Math.min(W-2,Math.ceil(sr/lo)),D=yin.d&&yin.d.length>b+1?yin.d:(yin.d=new Float32Array(b+4));let sum=0,best=-1;D[0]=1;
+ for(let t=1;t<=b+1;t++){let s=0;for(let i=0;i<W;i++){const d=x[i]-x[i+t];s+=d*d}sum+=s;D[t]=sum?s*t/sum:1}
+ for(let t=a;t<=b;t++)if(D[t]<.14){while(t<b&&D[t+1]<D[t])t++;best=t;break}
+ if(best<0){let m=1;for(let t=a;t<=b;t++)if(D[t]<m){m=D[t];best=t}if(m>.32)return{f:0,c:1-m}}
+ const p=D[best-1],q=D[best],r=D[best+1],k=p-2*q+r;return{f:sr/(best+(k?(p-r)/(2*k):0)),c:1-q}}

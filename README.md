@@ -40,17 +40,20 @@ src/
     (app)/            rutas nuevas: Tailwind, tokens y fuentes
       sistema/        referencia viva del sistema de diseño
     globals.css       tokens de marca + shadcn
+  audio/             motor de audio (Tone.js), reloj y muestras
   components/ui/      componentes shadcn
-  legacy/             marcado de la app original
+  core/               teoría, guitarra, datos y generación (TypeScript puro)
+  legacy/             marcado y lógica de la app original
   lib/                utilidades y env validado
-public/legacy/        CSS y JS de la app original
+public/audio/         muestras de guitarra y bajo (ver CREDITOS.md)
+public/legacy/        CSS de la app original
 ```
 
 ## Migración por etapas
 
 1. **Base** ✅ Next.js, TypeScript, Tailwind, shadcn, CI y deploy en Vercel. La app original corre sin cambios en `/`.
-2. **Núcleo**: teoría, guitarra y generación a `src/core/` en TypeScript puro, con tests.
-3. **Audio**: motor nuevo (Tone.js, samples de guitarra, AudioWorklet para el micrófono).
+2. **Núcleo** ✅ teoría, guitarra y generación a `src/core/` en TypeScript puro, con tests.
+3. **Audio** ✅ motor con Tone.js, muestras de guitarra y bajo, y el micrófono analizado en un AudioWorklet.
 4. **Interfaz**: los modos rearmados con componentes, estado en Zustand, mejoras visuales.
 5. **Guardado**: capa de repositorio con esquemas Zod, PWA y modo offline.
 6. **Cuentas**: Clerk + Postgres (Railway) y migración de lo guardado localmente.
