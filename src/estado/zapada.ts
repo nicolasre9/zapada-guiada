@@ -257,6 +257,10 @@ function navegador() {
 export const publicar = (s: EstadoZapada) =>
   tiendaZapada.setState(JSON.parse(JSON.stringify(s)) as EstadoZapada, true);
 
+/** Cambia una parte del estado desde React; la app original se entera y reacciona. */
+export const cambiar = (parcial: Partial<EstadoZapada>) =>
+  tiendaZapada.setState(parcial);
+
 /** Hook para leer una parte del estado desde React. */
 export const useZapada = <T>(elegir: (s: EstadoZapada) => T) =>
   useStore(tiendaZapada, elegir);
