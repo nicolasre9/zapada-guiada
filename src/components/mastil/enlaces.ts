@@ -16,6 +16,8 @@ export interface NotaVisible {
   tipo: Funcion;
   /** Si no está en el mapa pero se muestra como destino de una tensión. */
   fantasma?: boolean;
+  /** Se ve solo porque suena: no es parte del mapa. */
+  fuera?: boolean;
 }
 
 export interface Toque {
@@ -71,7 +73,9 @@ export function resoluciones(
   primerTraste: number,
 ): { de: number; a: number }[] {
   return notas
-    .filter((n) => n.tipo == "t" && !n.fantasma && n.f > primerTraste)
+    .filter(
+      (n) => n.tipo == "t" && !n.fantasma && !n.fuera && n.f > primerTraste,
+    )
     .map((n) => ({ de: n.i, a: trasteAbajo(n) }));
 }
 
@@ -98,6 +102,7 @@ export function sugeridas(
   const cerca = notas.filter(
     (n) =>
       !n.fantasma &&
+      !n.fuera &&
       n.i != ultima.i &&
       n.m != ultima.m &&
       Math.abs(n.f - ultima.f) <= 3,

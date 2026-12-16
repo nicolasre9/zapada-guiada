@@ -27,8 +27,8 @@ export interface Punto {
 export const VARIANTES = {
   plana: {
     nombre: "Plana",
-    detalle: "Como hoy: discos de frente, perspectiva leve.",
-    profundidad: 0.05,
+    detalle: "Como siempre: discos de frente, perspectiva leve.",
+    profundidad: 0.024,
     /** Alto de la elipse del disco respecto de su ancho (1 = círculo). */
     acostado: 1,
     /** Canto del disco en píxeles (a escala 1). */
@@ -51,8 +51,15 @@ export const VARIANTES = {
 } as const;
 export type VarianteId = keyof typeof VARIANTES;
 
-const ARRIBA = 0.15;
-const ABAJO = 0.86;
+/*
+ * Dónde cae el mástil en el lienzo (fracciones del alto y del ancho). Arriba
+ * queda el cielo; el centro está un poco corrido para dejar lugar a los
+ * nombres de las cuerdas.
+ */
+const ARRIBA = 0.385;
+const ABAJO = 0.875;
+const CENTRO = 0.515;
+const LARGO = 0.9;
 
 /** u de un traste (el centro del espacio entre dos trastes). */
 export const uDeTraste = (f: number, v: Vista) =>
@@ -76,7 +83,8 @@ export function proyectar(u: number, z: number, v: Vista): Punto {
   const escala = escalaEn(z, v.profundidad);
   const uu = v.zurdo ? 1 - u : u;
   return {
-    x: v.ancho * (0.5 + (uu - 0.5) * 0.92 * escala),
+    x:
+      v.ancho * ((v.zurdo ? 1 - CENTRO : CENTRO) + (uu - 0.5) * LARGO * escala),
     y: v.alto * (ABAJO - (ABAJO - ARRIBA) * alturaEn(z, v.profundidad)),
     escala,
   };

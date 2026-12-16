@@ -1,14 +1,29 @@
-/* Discos de las notas. Variables que pone Mastil.tsx en cada disco:
+/* El mástil y sus discos. Variables que pone Mastil.tsx en cada disco:
    --d diámetro, --a cuánto está acostado (1 círculo, 0.5 elipse chata),
    --c canto en px. */
 
 .raiz {
   position: relative;
   overflow: hidden;
-  border-radius: 1rem;
+  background: #132628;
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* si no entran todos los trastes, el mástil se desliza de costado */
+.desliza {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.interior {
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
 .lienzo {
@@ -18,20 +33,22 @@
   height: 100%;
 }
 
+/* el botón es un poco más grande que el disco, para acertarle fácil */
 .disco {
   position: absolute;
   left: 0;
   top: 0;
-  width: var(--d);
-  height: var(--d);
-  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  width: max(44px, calc(var(--d) * 1.2));
+  height: max(44px, calc(var(--d) * 1.2));
+  margin: calc(max(44px, calc(var(--d) * 1.2)) / -2) 0 0
+    calc(max(44px, calc(var(--d) * 1.2)) / -2);
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
   border-radius: 50%;
   outline: none;
-  transition: opacity 0.4s;
+  transition: opacity 0.5s;
   --cara: #2f5557;
   --borde: #7fa9a9;
   --texto: #f2efe8;
@@ -52,10 +69,29 @@
   --lado: #8a3f31;
 }
 
+.disco[data-activa] {
+  --cara: #fff;
+  --borde: #fff;
+  --texto: #132628;
+}
+
+.disco[data-tenue]:not([data-activa]) {
+  opacity: 0.5;
+}
+
 /* la pieza es lo que salta al tocar; adentro, sombra, canto y cara */
 .pieza {
   position: absolute;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2);
+  transition: scale 0.25s;
+}
+
+.disco[data-activa] .pieza {
+  scale: 1.2;
 }
 
 .sombra,
@@ -98,8 +134,19 @@
     border-color 0.25s;
 }
 
+.disco[data-activa] .cara,
+.disco[data-fantasma] .cara,
+.raiz[data-variante="plana"] .cara {
+  background-image: none;
+}
+
+/* de frente (plana) no hay brillo, canto ni sombra: como el mástil original */
+.raiz[data-variante="plana"] :is(.canto, .sombra) {
+  display: none;
+}
+
 .disco[data-fantasma] .cara {
-  background: transparent;
+  background-color: transparent;
   border-style: dashed;
   border-color: #f2efe8;
 }
@@ -108,18 +155,29 @@
   display: none;
 }
 
+/* reposo del acorde que viene */
+.disco[data-proxima] .cara {
+  outline: 2px dashed #fff;
+  outline-offset: 3px;
+}
+
 .etiqueta {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   color: var(--texto);
-  font-weight: 700;
-  font-size: calc(var(--d) * 0.38);
-  line-height: 1;
+  font:
+    700 calc(var(--d) * 0.4) / 1 Figtree,
+    system-ui,
+    sans-serif;
   /* acostada, la letra se inclina un poco con el disco pero sigue legible */
   transform: scaleY(calc(0.55 + var(--a) * 0.45));
   pointer-events: none;
+}
+
+.disco[data-largo] .etiqueta {
+  font-size: calc(var(--d) * 0.33);
 }
 
 .disco[data-fantasma] .etiqueta {
@@ -172,10 +230,33 @@
   }
 }
 
+/* nombres de las cuerdas, fijos a la izquierda */
+.cuerdas span {
+  position: absolute;
+  left: 8px;
+  margin-top: -12px;
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: rgb(19 38 40 / 0.85);
+  color: #f2efe8;
+  font:
+    700 15px/22px Figtree,
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+.cuerdas span[data-activa] {
+  color: #f7dfc2;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .disco[data-sugerida] .halo {
     animation: none;
     opacity: 0.8;
     transform: none;
+  }
+  .pieza {
+    transition: none;
   }
 }

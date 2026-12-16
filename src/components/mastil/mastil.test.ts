@@ -60,9 +60,26 @@ describe("geometría", () => {
     expect(a.x + b.x).toBeCloseTo(1000);
   });
 
-  it("el centro del mástil queda en el centro de la pantalla", () => {
-    expect(proyectar(0.5, 0.7, vista(0.4)).x).toBeCloseTo(500);
+  it("el centro del mástil queda un poco a la derecha, por los nombres de las cuerdas", () => {
+    expect(proyectar(0.5, 0.7, vista(0.4)).x).toBeCloseTo(515);
+    expect(proyectar(0.5, 0.7, vista(0.4, true)).x).toBeCloseTo(485);
     expect(uDeTraste(0, vista(0))).toBeCloseTo(0.5 / 13);
+  });
+
+  it("la variante plana queda como el mástil original (a menos de dos píxeles)", () => {
+    const V = vista(VARIANTES.plana.profundidad);
+    // fórmula de la app original
+    const original = (u: number, z: number) => ({
+      x: 1000 * (0.515 + (u - 0.5) * (1 - 0.045 * z) * 0.9),
+      y: 400 * (0.875 - 0.49 * z),
+    });
+    for (const u of [0, 0.3, 1])
+      for (const z of [0, 0.4, 1]) {
+        const p = proyectar(u, z, V);
+        const q = original(u, z);
+        expect(Math.abs(p.x - q.x)).toBeLessThan(2);
+        expect(Math.abs(p.y - q.y)).toBeLessThan(2);
+      }
   });
 
   it("los arcos suben más cuanto más lejos van", () => {

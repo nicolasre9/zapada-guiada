@@ -1,4 +1,5 @@
 import { legacyMarkup } from "@/legacy/markup";
+import { MastilEnLaApp } from "@/legacy/MastilEnLaApp";
 import { ZapadaLegacy } from "@/legacy/ZapadaLegacy";
 
 /*
@@ -7,6 +8,7 @@ import { ZapadaLegacy } from "@/legacy/ZapadaLegacy";
  * - Estilos: public/legacy/zapada.css
  * - Lógica:  src/legacy/app.js (arranca en el cliente cuando el marcado ya está
  *            en el DOM) y usa el núcleo tipado de src/core/ para lo ya migrado.
+ * - Estado:  src/estado (Zustand); el mástil ya es de React (MastilEnLaApp).
  */
 export default function Home() {
   return (
@@ -25,6 +27,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: legacyMarkup }}
       />
       <ZapadaLegacy />
+      <MastilEnLaApp />
     </>
   );
 }
