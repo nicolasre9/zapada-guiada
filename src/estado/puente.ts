@@ -34,6 +34,10 @@ export interface Acciones {
   oirCuerda(m: number): void;
   /** Si el afinador está escuchando el micrófono. */
   afinadorOyendo(): boolean;
+  /** Escuchar la frase de la tablatura sola, a tempo o lenta. */
+  escucharFrase(lenta: boolean): void;
+  /** Elegir (o soltar) una nota del riff para editarla. */
+  elegirNotaRiff(id: number): void;
 }
 
 const nada = () => {};
@@ -54,6 +58,8 @@ export const acciones: Acciones = {
   oirTecnica: nada,
   oirCuerda: nada,
   afinadorOyendo: () => false,
+  escucharFrase: nada,
+  elegirNotaRiff: nada,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {
