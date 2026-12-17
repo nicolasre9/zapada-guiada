@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 
 import { useMicrofono } from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
-import { usePantalla, type PanelId } from "@/estado/pantalla";
+import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
 
 export function Aviso() {
   const titulo = usePantalla((s) => s.titulo);
@@ -43,7 +43,7 @@ export function Barra() {
       title={nombre}
       aria-expanded={panel == p}
       aria-controls={p}
-      onClick={() => acciones.panel(p)}
+      onClick={() => alternarPanel(p)}
     >
       {icono}
       <span>{nombre}</span>

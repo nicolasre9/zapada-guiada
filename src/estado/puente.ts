@@ -3,8 +3,6 @@
  * (la banda, cambiar de canción, el micrófono...). La app las registra al
  * iniciar con `registrarAcciones`; hasta entonces no hacen nada.
  */
-import type { PanelId } from "./pantalla";
-
 export interface Acciones {
   /** Elegir una canción de la lista: "t3" (incluida) o "m0" (propia). */
   elegirTema(valor: string): void;
@@ -26,14 +24,16 @@ export interface Acciones {
   tocarCompas(b: number): void;
   /** Ver los cuatro compases que siguen. */
   verSiguientes(): void;
-  /** Abrir o cerrar un panel (vuelve el foco a su botón al cerrar). */
-  panel(p: PanelId): void;
   /** Abrir Ajustes en la canción. */
   cambiarCancion(): void;
   /** Escuchar una nota de reposo, color o tensión sobre el acorde. */
   oirTipo(k: "r" | "c" | "t"): void;
   /** Escuchar una técnica: primero sin ella y después con ella. */
   oirTecnica(k: "h" | "p" | "s" | "b" | "v"): void;
+  /** Que suene una cuerda al aire (altura MIDI), de referencia. */
+  oirCuerda(m: number): void;
+  /** Si el afinador está escuchando el micrófono. */
+  afinadorOyendo(): boolean;
 }
 
 const nada = () => {};
@@ -49,10 +49,11 @@ export const acciones: Acciones = {
   zapar: nada,
   tocarCompas: nada,
   verSiguientes: nada,
-  panel: nada,
   cambiarCancion: nada,
   oirTipo: nada,
   oirTecnica: nada,
+  oirCuerda: nada,
+  afinadorOyendo: () => false,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {

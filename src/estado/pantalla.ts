@@ -84,3 +84,12 @@ export const textoDe = (
     tiendaPantalla.setState({ [k]: String(v) });
   },
 });
+
+/** Abre un panel, o lo cierra si ya estaba abierto. */
+export const alternarPanel = (p: PanelId) =>
+  tiendaPantalla.setState((s) => ({ panel: s.panel == p ? null : p }));
+
+/** Abre un panel (si ya estaba abierto, lo deja). */
+export const abrirPanel = (p: PanelId) => tiendaPantalla.setState({ panel: p });
+
+export const cerrarPanel = () => tiendaPantalla.setState({ panel: null });

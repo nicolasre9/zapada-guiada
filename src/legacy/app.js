@@ -24,7 +24,10 @@ import { tiendaMicrofono } from "@/estado/microfono";
 import { registrarAcciones } from "@/estado/puente";
 // La cabecera, el aviso y la barra son de React (src/components/app): lo que
 // muestran se publica en src/estado/pantalla.
-import { textoDe, tiendaPantalla } from "@/estado/pantalla";
+import { abrirPanel, textoDe, tiendaPantalla } from "@/estado/pantalla";
+// Los paneles (Afinador, Ayuda, Ajustes) son de React (src/components/paneles).
+// El afinador vive en src/estado/afinador: acá solo se le pasa lo que se oye.
+import * as afinador from "@/estado/afinador";
 
 export function iniciar() {
 const $=i=>document.getElementById(i),OPEN=[64,59,55,50,45,40];
@@ -265,26 +268,19 @@ async function micOpen(){audio();const q=id=>navigator.mediaDevices.getUserMedia
  const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'),cur=mst.getAudioTracks()[0]?.getSettings?.().deviceId;tiendaMicrofono.setState({dispositivos:l.map((d,i)=>({id:d.deviceId,nombre:d.label||'Entrada '+(i+1)})),actual:cur||''});mst.getAudioTracks()[0].onended=()=>{mon=false;micClose();micUI('La entrada se desconectó.')};return''}
 function micClose(){if(mon||afi)return;oido?.cerrar();oido=null;mst?.getTracks().forEach(t=>{t.onended=null;t.stop()});msrc?.disconnect();mst=null;tiendaMicrofono.setState({nivel:-99})}
 let abre=null;const micOn=()=>mst?Promise.resolve(''):(abre??=micOpen().finally(()=>abre=null));
-async function micToggle(){if(!PUEDE){S.aj='guitarra';save();if($('ps1').hidden)panel('ps1');return}if(mon){mon=false;micClose();micUI();return}tiendaMicrofono.setState({mensaje:'Pidiendo permiso…'});const e=await micOn();mon=!e;micUI(e);if(e&&$('ps1').hidden){S.aj='guitarra';save();panel('ps1')}}
+async function micToggle(){if(!PUEDE){S.aj='guitarra';save();abrirPanel('ps1');return}if(mon){mon=false;micClose();micUI();return}tiendaMicrofono.setState({mensaje:'Pidiendo permiso…'});const e=await micOn();mon=!e;micUI(e);if(e&&tiendaPantalla.getState().panel!='ps1'){S.aj='guitarra';save();abrirPanel('ps1')}}
 /* cada medida del oído (15 ms): niveles de la entrada y altura detectada */
-function escucha(z){if(!mst)return;const rms=z.rms,thr=10**(S.gate/20),db=20*Math.log10(rms+1e-6);bajo+=(db-bajo)*(db>bajo?.6:.12);if(!$('ps1').hidden)tiendaMicrofono.setState({nivel:bajo});oido?.configurar(thr,afi);
- if(afi){afStep({f:z.f,c:z.c});return}
+function escucha(z){if(!mst)return;const rms=z.rms,thr=10**(S.gate/20),db=20*Math.log10(rms+1e-6);bajo+=(db-bajo)*(db>bajo?.6:.12);if(tiendaPantalla.getState().panel=='ps1')tiendaMicrofono.setState({nivel:bajo});oido?.configurar(thr,afi);
+ if(afi){afinador.oir({f:z.f,c:z.c},reloj());return}
  TR.step(z.f,z.c,rms,reloj(),thr,z.ahora,z.agudos)}
 tiendaMicrofono.setState({puede:PUEDE});registrarAcciones({alternarMicrofono:micToggle});
 const reabre=async()=>{save();if(!mst)return;const m=mon,a=afi;mon=afi=false;micClose();const e=await micOn();mon=m&&!e;afi=a;micUI(e)};
 micUI();
 
 /* ---------- afinador ---------- */
-const AF={est:['Estándar',[64,59,55,50,45,40]],drop:['Drop D',[64,59,55,50,45,38]],medio:['Medio tono abajo',[63,58,54,49,44,39]]};let fija=null,okS=new Set,hist=[],okT=0,ref=-9,vis1=0,agu=0;
-{let h='';for(let c=-50;c<=50;c+=5){const a=c/50*1.05,x=195+Math.sin(a)*178,y=196-Math.cos(a)*178,l=c%25?9:18,w=c?2:4;h+=`<line x1="${x}" y1="${y}" x2="${195+Math.sin(a)*(178-l)}" y2="${196-Math.cos(a)*(178-l)}" stroke="${c?'#7fa9a9':'#f7dfc2'}" stroke-width="${w}" stroke-linecap="round"/>`}$('tg').innerHTML=h+'<text x="46" y="136">baja</text><text x="344" y="136">alta</text><g id="ag" style="transform-origin:195px 196px;transition:transform .12s linear"><path d="M195 46L201 122H189Z" fill="#a9bcbb" id="agp"/></g>'}
-function afUI(){$('tcs').innerHTML=[5,4,3,2,1,0].map(i=>`<button data-i="${i}" aria-pressed="${fija==i}" class="${okS.has(i)?'ok':''}" aria-label="${i+1}ª cuerda, ${NOM[AF[S.afin][1][i]%12]}${okS.has(i)?', lista':''}"><b>${NOM[AF[S.afin][1][i]%12]}</b><span>${okS.has(i)?'':i+1+'ª'}</span></button>`).join('');$('tay').textContent=PUEDE?'Tocá una cuerda al aire y la reconoce sola. Si está muy lejos de su nota, elegila acá: escuchás la referencia y queda fija.':'Tocá una para escuchar la referencia y afiná de oído. La aguja necesita el micrófono: funciona en zapada-guiada.vercel.app.'}
-function afCero(x){$('tnn').textContent='–';$('tmsg').textContent=x||'Tocá una cuerda al aire';$('thz').textContent='';$('ag').style.transform='rotate(0deg)';$('agp').setAttribute('fill','#a9bcbb')}
-function afStep(y){const t=reloj();if(t-ref<2.6)return;if(!y.f||y.c<.88){if(t-vis1>2.2&&vis1){vis1=0;afCero()}if(t-vis1>.25)hist=[];return}hist.push(toM(y.f));if(hist.length>9)hist.shift();if(hist.length<4)return;const p=[...hist].sort((a,b)=>a-b)[hist.length>>1],A=AF[S.afin][1];
- let i=fija??A.reduce((b,m,k)=>Math.abs(m-p)<Math.abs(A[b]-p)?k:b,0);const d=(p-A[i])*100,a=Math.abs(d),ok=a<4;vis1=t;{const g=clamp(d,-52,52);agu=Math.abs(g-agu)>25?g:agu+(g-agu)*.5}$('ag').style.transform=`rotate(${agu/50*60.2}deg)`;$('agp').setAttribute('fill',ok?'#f7dfc2':'#f0826a');
- $('tnn').innerHTML=`${NOM[A[i]%12]}<small>${i+1}ª</small>`;const msg=ok?'Afinada':a>120?`Suena ${NOM[(Math.round(p)%12+12)%12]}: está ${d<0?'muy baja':'muy alta'}`:d<0?'Está baja: apretá la clavija':'Está alta: aflojá la clavija';if($('tmsg').textContent!=msg)$('tmsg').textContent=msg;$('thz').textContent=`${d>0?'+':''}${Math.round(d)} cents, ${y.f.toFixed(1)} Hz`;
- if(ok){if(!okT)okT=t;if(t-okT>.7&&!okS.has(i)){okS.add(i);afUI();if(okS.size>5)$('tmsg').textContent='Las seis cuerdas están listas'}}else{okT=0;if(a>12&&okS.delete(i))afUI()}}
-async function afOpen(o){if(o){if(run)stop();hist=[];vis1=0;afUI();afCero(PUEDE?'Pidiendo permiso…':'Tocá una cuerda para escucharla');if(PUEDE){afi=true;const e=await micOn();if(e){afi=false;afCero('De oído');$('tay').textContent=e+' Mientras tanto, tocá una cuerda para escuchar la referencia.'}else if($('pt1').hidden){afi=false;micClose()}else if(!vis1)afCero()}}else{afi=false;TR.reset();micClose()}}
-$('tcs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;if(PUEDE&&fija===i){fija=null;afUI();return}fija=i;audio();ref=reloj();hist=[];const m=AF[S.afin][1][i];str(m,C.currentTime+.02,PUEDE?2.2:4,.8,bus.ci,14,.5);if(PUEDE)afCero('Sonando la referencia…');else{$('tnn').innerHTML=`${NOM[m%12]}<small>${i+1}ª</small>`;$('tmsg').textContent='Igualá esta altura';$('thz').textContent=hz(m).toFixed(1)+' Hz'}afUI();$('tcs').querySelector('[aria-pressed=true]')?.focus()};
+const afAbierto=()=>tiendaPantalla.getState().panel=='pt1';
+async function afOpen(o){if(o){if(run)stop();afinador.abrir();if(PUEDE){afi=true;const e=await micOn();if(e){afi=false;afinador.sinMicrofono(e)}else if(!afAbierto()){afi=false;micClose()}else afinador.escuchando()}}else{afi=false;TR.reset();micClose()}}
+registrarAcciones({afinadorOyendo:()=>afi});
 
 /* ---------- mapa del solo ---------- */
 let AW=0;const AX=x=>x/LEN[S.len].reduce((a,b)=>a+b)*AW,AY=e=>118-e*96;let APT=[];
@@ -393,11 +389,6 @@ function setDif(d){S.dif=clamp(d,1,10);const v=DF[S.dif-1];S.df={n:v[0],f:v[1],j
 function difNew(){difUI();save();hold=false;SO=null;if(run){if(S.mode=='solo')compose();else force=true;textoDe('texto').textContent='Cambia en la próxima vuelta.'}else{unsolo();base=null;still();sheet();tab();dots()}txt()}
 $('dm').onclick=()=>{setDif(S.dif-1);difNew()};$('dp').onclick=()=>{setDif(S.dif+1);difNew()};
 difUI();
-const PA=[['bt','pt1'],['bh','ph1'],['bs','ps1']];
-function panel(p,back){queueMicrotask(()=>tiendaPantalla.setState({panel:PA.find(([,q])=>!$(q).hidden)?.[1]??null}));for(const[b,q]of PA){const o=q==p&&$(q).hidden;$(q).hidden=!o;if(q=='pt1')afOpen(o);if(o){$(q).focus({preventScroll:true})}else if(back&&q==p)$(b).focus({preventScroll:true})}}
-for(const[,p]of PA)$(p).querySelector('[data-x]').onclick=()=>panel(p,true);registrarAcciones({panel:p=>panel(p,true)});
-addEventListener('keydown',e=>{if(e.key=='Escape'){const o=PA.find(([,p])=>!$(p).hidden);if(o)panel(o[1],true)}});
-seg('afin','afin',Object.entries(AF).map(([k,v])=>[k,v[0]]),()=>{fija=null;okS.clear();hist=[];afUI();if(PUEDE&&afi)afCero()});afUI();
 seg('who','who',[['yo','Toco yo'],['turno','Nos turnamos'],['ej','Ejemplo']],()=>{txt();act=null;sheet();tab();dots()});seg('len','len',[[0,'20 compases'],[1,'32 compases']],redo);
 const bl=()=>{$('tb2').textContent='Tempo: '+S.bpm;$('bp2').value=S.bpm},tem=v=>{S.bpm=S.song.bpm=+v;bl();sync();save()};bl();$('bp2').oninput=e=>tem(e.target.value);
 
@@ -406,10 +397,12 @@ const alOtra=()=>{if(S.mode=='solo'){SO=null;if(run){stop();start()}else{unsolo(
  if(S.mode=='base'){surprise();if(!run)start();return}if(S.mode=='riff'){cambR(f=>Object.assign(f,nuevoR()));return}force=true;hold=false;txt();if(!run){force=false;unsolo();if(S.mode=='preg'){base=newBase();still();sheet();tab();dots();playAlone((audio(),TL),15/S.bpm)}else start()}else textoDe('texto').textContent='Cambia en la próxima vuelta.'};
 registrarAcciones({tocar:()=>run?stop():start(),demo:alDemo,otra:alOtra,repetir:()=>{hold=!hold;txt()},zapar:alZapar});
 addEventListener('keydown',e=>{if(e.key==' '&&!e.target.matches('input,button,textarea,select,summary')){e.preventDefault();run?stop():start()}});
-registrarAcciones({cambiarCancion:()=>{S.aj='banda';save();if($('ps1').hidden)panel('ps1')}});
+registrarAcciones({cambiarCancion:()=>{S.aj='banda';save();abrirPanel('ps1')},oirCuerda:m=>{audio();str(m,C.currentTime+.02,PUEDE?2.2:4,.8,bus.ci,14,.5)}});
+// el Afinador escucha mientras su panel está abierto
+{let antes=null;tiendaPantalla.subscribe(({panel})=>{if(panel===antes)return;const era=antes=='pt1';antes=panel;if(era!=(panel=='pt1'))afOpen(!era)})}
 /* ---------- ajustes que cambian desde React (src/components/ajustes) ---------- */
 /* el panel cambia el store; acá se copia a S y se hace lo que hacía cada control */
-const DESDE_REACT=['mode','ay','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
+const DESDE_REACT=['mode','ay','afin','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
 tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stringify(n[k])!==JSON.stringify(S[k]));if(!c.length)return;for(const k of c)S[k]=structuredClone(n[k]);const h=k=>c.includes(k);
  if(h('zona')&&!all4()&&!ZK().includes(+S.zona)){S.ran='todo';save()}
  if(h('ran')&&!all4()&&!ZK().includes(+S.zona)){S.zona='todo';save()}
