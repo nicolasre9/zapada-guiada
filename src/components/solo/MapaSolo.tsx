@@ -3,11 +3,11 @@
 /*
  * El mapa del modo Solo: quién toca, cuánto dura y la curva de energía con
  * sus cinco partes. Tocás una parte para elegirla y la podés practicar sola.
- * Usa los ids y clases de la app original (#aw, #arc, #lp).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Segmentado } from "@/components/ajustes/controles";
+import { Button } from "@/components/ui/button";
 import { SECCIONES_SOLO } from "@/core";
 import { acciones } from "@/estado/puente";
 import { useSolo } from "@/estado/solo";
@@ -48,8 +48,8 @@ export function MapaSolo() {
       : punto(c, ancho, len, s.progreso, s.practicando ? s.elegida : null);
 
   return (
-    <section className="in" id="aw">
-      <div className="h">
+    <section className="in pt-1 pb-2.5" id="aw">
+      <div className="flex flex-wrap justify-between gap-x-4.5 gap-y-2">
         <Segmentado
           id="who"
           etiqueta="Quién toca"
@@ -71,45 +71,72 @@ export function MapaSolo() {
         viewBox={`0 0 ${ancho} ${ALTO}`}
         role="img"
         aria-label="Mapa del solo: la energía sube hasta el clímax y baja en el cierre"
+        className="mt-3 block h-[158px] w-full"
+        textAnchor="middle"
+        fontSize={13}
       >
         {ancho > 0 && (
           <>
-            {c.zonas.map((z, i) => (
-              <g
-                key={i}
-                className={i == s.seccion ? "se" : undefined}
-                onClick={() => acciones.elegirSeccion(i)}
-              >
-                <rect
-                  className="z"
-                  x={z.x}
-                  y="0"
-                  width={z.w}
-                  height="154"
-                  rx="10"
-                />
-                <text x={z.m} y="143">
-                  {z.nombre}
-                </text>
-              </g>
-            ))}
-            <path className="ar" d={c.d} />
-            <circle className="po" r="9" cx={p.cx} cy={p.cy} />
+            {c.zonas.map((z, i) => {
+              const elegida = i == s.seccion;
+              return (
+                <g
+                  key={i}
+                  className="cursor-pointer"
+                  onClick={() => acciones.elegirSeccion(i)}
+                >
+                  <rect
+                    fill={elegida ? "#ffffff14" : "transparent"}
+                    x={z.x}
+                    y="0"
+                    width={z.w}
+                    height="154"
+                    rx="10"
+                  />
+                  <text
+                    x={z.m}
+                    y="143"
+                    className="pointer-events-none"
+                    fill={elegida ? "var(--moon)" : "var(--soft)"}
+                    fontWeight={elegida ? 700 : 600}
+                  >
+                    {z.nombre}
+                  </text>
+                </g>
+              );
+            })}
+            <path
+              d={c.d}
+              fill="#f7dfc22e"
+              stroke="var(--moon)"
+              strokeWidth={3}
+              className="pointer-events-none"
+            />
+            <circle
+              r="9"
+              cx={p.cx}
+              cy={p.cy}
+              fill="var(--coral)"
+              stroke="var(--sea)"
+              strokeWidth={3}
+            />
           </>
         )}
       </svg>
-      <div className="b">
-        <button
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <Button
           type="button"
           id="lp"
+          variant="campo"
+          size="pildora"
           aria-pressed={s.practicando}
           onClick={() => acciones.practicarSeccion()}
         >
           {s.practicando
             ? "Volver al solo entero"
             : "Practicar solo esta parte"}
-        </button>
-        <p id="lpt">
+        </Button>
+        <p id="lpt" className="flex-[1_1_240px] text-[15px] text-soft">
           {s.practicando
             ? `Se repite ${SECCIONES_SOLO[s.elegida].n.toLowerCase()} hasta que pares.`
             : ""}

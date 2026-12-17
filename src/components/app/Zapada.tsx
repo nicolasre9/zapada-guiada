@@ -48,6 +48,7 @@ const useLista = () =>
  */
 export function Zapada() {
   const listo = useLista();
+  const modo = useZapada((s) => s.mode);
   useEffect(() => {
     if (iniciada) return;
     iniciada = true;
@@ -76,7 +77,7 @@ export function Zapada() {
           <Barra />
         </>
       )}
-      <section className="in" id="ed">
+      <section className="in pt-2 pb-8.5" id="ed" hidden={modo != "base"}>
         {listo && (
           <>
             <DatosCancion />
@@ -88,11 +89,11 @@ export function Zapada() {
       </section>
       {listo && (
         <>
-          <MapaSolo />
-          <Tablatura />
+          {modo == "solo" && <MapaSolo />}
+          {modo != "base" && <Tablatura />}
         </>
       )}
-      <section className="in" id="rf">
+      <section className="in pt-1.5 pb-8.5" id="rf" hidden={modo != "riff"}>
         {listo && <EditorRiff />}
       </section>
     </>

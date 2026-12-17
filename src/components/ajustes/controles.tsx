@@ -50,10 +50,11 @@ export function Segmentado<const T extends string | number>(p: {
   id?: string;
   /** Si una opción está prendida; por defecto, si es el valor. */
   pulsado?(v: T): boolean;
+  className?: string;
 }) {
   return (
     <div
-      className="flex flex-wrap gap-1.5"
+      className={cn("flex flex-wrap gap-1.5", p.className)}
       id={p.id}
       role="group"
       aria-label={p.etiqueta}

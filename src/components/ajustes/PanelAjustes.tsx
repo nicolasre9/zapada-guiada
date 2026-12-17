@@ -86,9 +86,12 @@ type Props = { s: EstadoZapada };
 
 function Banda({ s }: Props) {
   const solo = s.mode == "solo";
+  // en Canción la canción se elige en el editor; en Canción y Riffs la
+  // guitarra guía no toca
+  const conGuia = s.mode != "base" && s.mode != "riff";
   return (
     <>
-      <Seccion id="o2">
+      <Seccion id="o2" hidden={s.mode == "base"}>
         <Campo titulo="Canción" etiqueta>
           <Desplegable
             value={s.song.id}
@@ -151,7 +154,7 @@ function Banda({ s }: Props) {
             max={180}
             onCambio={(bpm) => cambiar({ bpm })}
           />
-          {VOLUMENES.map(([k, n]) => (
+          {VOLUMENES.filter(([k]) => conGuia || k != "l").map(([k, n]) => (
             <Mezcla
               key={k}
               id={"v" + k}
@@ -210,7 +213,7 @@ function Notas({ s }: Props) {
           />
         </Campo>
       </Seccion>
-      {s.mode != "solo" && (
+      {s.mode != "solo" && s.mode != "riff" && (
         <Seccion id="lvf">
           <Campo titulo="Cuántas notas" ayuda={textoDelNivel(s.lvl, s.song)}>
             <Segmentado

@@ -2,18 +2,24 @@
 
 /*
  * El editor del riff (modo Riff): ritmo, dibujo, remate y toque, la nota
- * elegida en la tablatura, volver al anterior y los riffs guardados. Usa las
- * clases de la app original (#rf .p, .seg, .l) para verse igual; la sección
- * se muestra solo en el modo Riff (lo decide el CSS).
+ * elegida en la tablatura, volver al anterior y los riffs guardados.
  */
+import type { ReactNode } from "react";
+
+import { Casilla, Nota, Segmentado } from "@/components/ajustes/controles";
+import { Button } from "@/components/ui/button";
 import { CANTIDADES, DIBUJOS, REMATES, TOQUES, type Riff } from "@/core";
 import { acciones } from "@/estado/puente";
 import { mismoRiff, useRiff, type AjusteRiff } from "@/estado/riff";
 import { useZapada } from "@/estado/zapada";
+import { cn } from "@/lib/utils";
 
 const DIBUJO = Object.entries(DIBUJOS).map(
   ([id, [nombre]]) => [id, nombre] as const,
 );
+
+/** Una fila de botones y avisos. */
+const FILA = "mt-3.5 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2";
 
 export function EditorRiff() {
   const riff = useZapada((s) => s.riff);
@@ -46,33 +52,41 @@ export function EditorRiff() {
 
 function NotaElegida() {
   const { nota, corriendo } = useRiff((s) => s);
-  if (corriendo) return <div className="l" style={{ marginTop: 0 }} />;
+  if (corriendo) return <div className={cn(FILA, "mt-0")} />;
   return (
-    <div className="l" style={{ marginTop: 0 }}>
+    <div className={cn(FILA, "mt-0")}>
       {nota ? (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
-            alignItems: "center",
-          }}
-        >
+        <div className="flex flex-wrap items-center gap-2">
           <b>{nota.texto}</b>
-          <button type="button" onClick={() => acciones.moverNotaRiff(-1)}>
-            Más grave
-          </button>
-          <button type="button" onClick={() => acciones.moverNotaRiff(1)}>
-            Más aguda
-          </button>
-          <button type="button" onClick={() => acciones.silenciarNotaRiff()}>
+          <Boton onClick={() => acciones.moverNotaRiff(-1)}>Más grave</Boton>
+          <Boton onClick={() => acciones.moverNotaRiff(1)}>Más aguda</Boton>
+          <Boton onClick={() => acciones.silenciarNotaRiff()}>
             {nota.muda ? "Que suene" : "Silenciar"}
-          </button>
+          </Boton>
         </div>
       ) : (
-        <p>Para cambiar una sola nota, tocala en la tablatura.</p>
+        <Nota>Para cambiar una sola nota, tocala en la tablatura.</Nota>
       )}
     </div>
+  );
+}
+
+function Boton(p: {
+  onClick(): void;
+  children: ReactNode;
+  disabled?: boolean;
+  borde?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={p.borde ? "borde" : "campo"}
+      size="pildora"
+      disabled={p.disabled}
+      onClick={p.onClick}
+    >
+      {p.children}
+    </Button>
   );
 }
 
@@ -92,26 +106,25 @@ function Opciones({
   texto?: string;
 }) {
   return (
-    <div className="p">
-      <b>{titulo}</b>
-      <div className="seg" role="group" aria-label={titulo}>
-        {lista.map(([v, nombre]) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={riff[k] == v}
-            onClick={() => acciones.cambiarRiff(k, v)}
-          >
-            {nombre}
-          </button>
-        ))}
-      </div>
+    <div className="grid grid-cols-[84px_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-b border-line py-2.5 max-[620px]:grid-cols-[minmax(0,1fr)_auto]">
+      <b className="font-display text-[22px] leading-tight font-normal">
+        {titulo}
+      </b>
+      <Segmentado
+        etiqueta={titulo}
+        valor={riff[k] as string | number}
+        opciones={lista}
+        onCambio={(v) => acciones.cambiarRiff(k, v)}
+        className="max-[620px]:col-span-full max-[620px]:row-start-2"
+      />
       {otro && (
-        <button type="button" className="x" onClick={otro[1]}>
+        <Boton borde onClick={otro[1]}>
           {otro[0]}
-        </button>
+        </Boton>
       )}
-      {texto && <p>{texto}</p>}
+      {texto && (
+        <Nota className="col-[2/-1] max-[620px]:col-span-full">{texto}</Nota>
+      )}
     </div>
   );
 }
@@ -119,25 +132,17 @@ function Opciones({
 function Historia({ riff }: { riff: Riff }) {
   const hayAnterior = useRiff((s) => s.hayAnterior);
   return (
-    <div className="l">
-      <button
-        type="button"
-        disabled={!hayAnterior}
-        onClick={() => acciones.volverRiff()}
-      >
+    <div className={FILA}>
+      <Boton disabled={!hayAnterior} onClick={() => acciones.volverRiff()}>
         Volver al anterior
-      </button>
-      <button type="button" onClick={() => acciones.guardarRiff()}>
-        Guardar riff
-      </button>
-      <label className="ck">
-        <input
-          type="checkbox"
-          checked={!!riff.sg}
-          onChange={(e) => acciones.cambiarRiff("sg", e.target.checked ? 1 : 0)}
-        />
+      </Boton>
+      <Boton onClick={() => acciones.guardarRiff()}>Guardar riff</Boton>
+      <Casilla
+        marcada={!!riff.sg}
+        onCambio={(v) => acciones.cambiarRiff("sg", v ? 1 : 0)}
+      >
         Sigue los acordes
-      </label>
+      </Casilla>
     </div>
   );
 }
@@ -146,27 +151,18 @@ function Guardados({ riff }: { riff: Riff }) {
   const guardados = useZapada((s) => s.rfs);
   const actual = guardados.some((x) => mismoRiff(x.r, riff));
   return (
-    <div className="l">
-      <div className="seg" role="group" aria-label="Riffs guardados">
-        {guardados.map((x, i) => (
-          <button
-            key={x.n}
-            type="button"
-            aria-pressed={mismoRiff(x.r, riff)}
-            onClick={() => acciones.elegirRiffGuardado(i)}
-          >
-            {x.n}
-          </button>
-        ))}
-      </div>
+    <div className={FILA}>
+      <Segmentado
+        etiqueta="Riffs guardados"
+        valor={-1}
+        opciones={guardados.map((x, i) => [i, x.n] as const)}
+        pulsado={(i) => mismoRiff(guardados[i].r, riff)}
+        onCambio={(i) => acciones.elegirRiffGuardado(i)}
+      />
       {actual && (
-        <button
-          type="button"
-          className="x"
-          onClick={() => acciones.borrarRiffGuardado()}
-        >
+        <Boton borde onClick={() => acciones.borrarRiffGuardado()}>
           Borrar este
-        </button>
+        </Boton>
       )}
     </div>
   );

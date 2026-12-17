@@ -1,54 +1,78 @@
 "use client";
 
 /*
- * La tablatura de la frase y, debajo, la dificultad. Usa los ids y clases de
- * la app original (#tb, #tab, #dr...) para verse igual.
+ * La tablatura de la frase y, debajo, la dificultad (salvo en Riffs, donde
+ * queda solo "Escuchar lenta").
  */
+import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { esNivel } from "@/components/ajustes/textos";
+import { Button } from "@/components/ui/button";
 import { dificultad } from "@/core";
 import { acciones } from "@/estado/puente";
 import { useTablatura } from "@/estado/tablatura";
 import { cambiar, useZapada } from "@/estado/zapada";
+import { cn } from "@/lib/utils";
 
 import { ALTO, anchoDe, dibujar } from "./dibujo";
 
 export function Tablatura() {
   const t = useTablatura((s) => s);
+  const riff = useZapada((s) => s.mode == "riff");
   if (!t.visible) return null;
+  const oculto = !t.parado && "invisible";
   return (
-    <div id="tb">
+    <div id="tb" className="bg-sea pb-3.5">
       <div className="in">
-        <div className="h">
-          <b id="th">{t.titulo}</b>
-          <span id="tn">{t.tecnica}</span>
-          <button
+        <div className="flex items-center justify-between gap-2.5">
+          <b id="th" className="text-[15px] font-semibold text-soft">
+            {t.titulo}
+          </b>
+          <span id="tn" className="flex-1 font-bold text-moon">
+            {t.tecnica}
+          </span>
+          <Button
             type="button"
             id="solo"
-            style={{ visibility: t.parado ? undefined : "hidden" }}
+            variant="campo"
+            size="pildora"
+            className={cn(oculto)}
             onClick={() => acciones.escucharFrase(false)}
           >
             Escuchar sola
-          </button>
+          </Button>
         </div>
         <Pentagrama />
-        <div id="dr">
-          <Dificultad />
-          <span id="dd">{t.cantidad}</span>
-          <button
+        <div
+          id="dr"
+          className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2"
+        >
+          {!riff && (
+            <>
+              <Dificultad />
+              <span id="dd" className="flex-[1_1_150px] text-[15px] text-soft">
+                {t.cantidad}
+              </span>
+            </>
+          )}
+          <Button
             type="button"
             id="slow"
-            style={{ visibility: t.parado ? undefined : "hidden" }}
+            variant="campo"
+            size="pildora"
+            className={cn(oculto)}
             onClick={() => acciones.escucharFrase(true)}
           >
             Escuchar lenta
-          </button>
+          </Button>
         </div>
       </div>
     </div>
   );
 }
+
+const RAYA = "#55797f";
 
 function Pentagrama() {
   const t = useTablatura((s) => s);
@@ -82,32 +106,26 @@ function Pentagrama() {
     el.scrollLeft = activa.x - el.clientWidth / 2;
   }, [activa]);
 
-  const clases = [t.atenuada && "dim", t.riff && "ri"]
-    .filter(Boolean)
-    .join(" ");
   return (
-    <div id="ts" ref={caja}>
+    <div id="ts" ref={caja} className="[scrollbar-width:thin] overflow-x-auto">
       <svg
         id="tab"
-        className={clases || undefined}
+        className={cn("block h-[142px] w-full", t.atenuada && "opacity-50")}
         viewBox={`0 0 ${d.ancho} ${ALTO}`}
         style={{ width: d.ancho || undefined }}
         aria-hidden="true"
+        textAnchor="middle"
+        fontSize={16}
+        fontWeight={700}
+        fill="#fff"
       >
         {d.cuerdas.map((y) => (
-          <line
-            key={"c" + y}
-            className="ln"
-            x1="0"
-            x2={d.ancho}
-            y1={y}
-            y2={y}
-          />
+          <line key={"c" + y} stroke={RAYA} x1="0" x2={d.ancho} y1={y} y2={y} />
         ))}
         {d.barras.map((x) => (
           <line
             key={"b" + x}
-            className="ln"
+            stroke={RAYA}
             x1={x}
             x2={x}
             y1={d.cuerdas[0]}
@@ -115,61 +133,80 @@ function Pentagrama() {
           />
         ))}
         {d.cuentas.map((c) => (
-          <text key={"n" + c.x} className="ct" x={c.x} y={c.y}>
+          <text
+            key={"n" + c.x}
+            x={c.x}
+            y={c.y}
+            fontSize={13}
+            fontWeight={t.riff ? 600 : 500}
+            fill="var(--soft)"
+          >
             {c.texto}
           </text>
         ))}
-        {d.notas.map((n) => (
-          <g
-            key={n.k}
-            className={
-              [n.clase, n.k == t.activa && "on"].filter(Boolean).join(" ") ||
-              undefined
-            }
-            onClick={
-              n.id != null
-                ? () => acciones.elegirNotaRiff(n.id as number)
-                : undefined
-            }
-            data-e={n.id}
-          >
-            {n.zona && (
-              <rect
-                className="hi"
-                x={n.zona.x}
-                y="20"
-                width={n.zona.w}
-                height="106"
-              />
-            )}
-            {n.cajas.map((c) => (
-              <g key={c.y}>
+        {d.notas.map((n) => {
+          const on = n.k == t.activa;
+          const elegida = n.clase.includes("se");
+          return (
+            <g
+              key={n.k}
+              className={cn(
+                n.id != null && "cursor-pointer",
+                n.clase.includes("mu") && "opacity-45",
+              )}
+              onClick={
+                n.id != null
+                  ? () => acciones.elegirNotaRiff(n.id as number)
+                  : undefined
+              }
+              data-e={n.id}
+            >
+              {n.zona && (
                 <rect
-                  className="bx"
-                  x={c.x}
-                  y={c.y}
-                  width={c.w}
-                  height="18"
-                  rx={c.rx}
+                  fill={elegida ? "#f7dfc23d" : "transparent"}
+                  x={n.zona.x}
+                  y="20"
+                  width={n.zona.w}
+                  height="106"
                 />
-                <text className="nu" x={n.x} y={c.ty}>
-                  {c.texto}
-                </text>
-              </g>
-            ))}
-          </g>
-        ))}
+              )}
+              {n.cajas.map((c) => (
+                <g key={c.y}>
+                  <rect
+                    fill={on ? "var(--moon)" : "var(--sea)"}
+                    x={c.x}
+                    y={c.y}
+                    width={c.w}
+                    height="18"
+                    rx={c.rx}
+                  />
+                  <text x={n.x} y={c.ty} fill={on ? "#132628" : undefined}>
+                    {c.texto}
+                  </text>
+                </g>
+              ))}
+            </g>
+          );
+        })}
         {d.marcas.map((m, i) => (
           <path
             key={"m" + i}
-            className="mk"
             d={m.d}
+            fill="none"
+            stroke="var(--moon)"
+            strokeWidth={m.punteada ? 1.5 : 2}
             strokeDasharray={m.punteada ? "4 4" : undefined}
-            style={m.punteada ? { strokeWidth: 1.5 } : undefined}
           />
         ))}
         {d.rotulos.map((r, i) => (
-          <text key={"r" + i} className="sm" x={r.x} y={r.y}>
+          <text
+            key={"r" + i}
+            x={r.x}
+            y={r.y}
+            fontSize={13}
+            fontWeight={600}
+            fill="var(--moon)"
+          >
             {r.texto}
           </text>
         ))}
@@ -189,27 +226,33 @@ function Dificultad() {
   };
   return (
     <>
-      <button
+      <Button
         type="button"
         id="dm"
+        variant="campo"
+        size="pildora-icon"
+        className="size-11"
         aria-label="Más fácil"
         disabled={nivel && dif < 2}
         onClick={() => ir(dif - 1)}
       >
-        −
-      </button>
-      <b id="dl" aria-live="polite">
+        <Minus aria-hidden />
+      </Button>
+      <b id="dl" aria-live="polite" className="min-w-44 text-center">
         {nivel ? `Dificultad: ${dif} de 10` : "Dificultad: a medida"}
       </b>
-      <button
+      <Button
         type="button"
         id="dp"
+        variant="campo"
+        size="pildora-icon"
+        className="size-11"
         aria-label="Más difícil"
         disabled={nivel && dif > 9}
         onClick={() => ir(dif + 1)}
       >
-        +
-      </button>
+        <Plus aria-hidden />
+      </Button>
     </>
   );
 }
