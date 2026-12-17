@@ -3,7 +3,7 @@
 /*
  * El editor de canción, la parte de arriba: qué canción, los acordes
  * escritos, tono, escala, género, tempo y correr todo medio tono; y, al
- * final, guardarla. Lo de compás por compás sigue en la app original.
+ * final, guardarla. Compás por compás está en EditorCompases.tsx.
  * Usa las clases de la app original (#ed .g2, .w, .n, .ln2) para verse igual.
  */
 import { useEffect, useRef, useState } from "react";

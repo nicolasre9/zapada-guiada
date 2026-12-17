@@ -75,6 +75,17 @@ export interface Acciones {
   guardarCancion(nombre: string): void;
   /** Borrarla de las canciones propias. */
   borrarCancion(): void;
+  /** Elegir un compás de la canción (suena su acorde). */
+  elegirCompas(b: number): void;
+  /** Tocar el compás elegido con la forma simple (0) o con más atmósfera (1). */
+  elegirVersion(v: number): void;
+  /** Cambiar el acorde del compás elegido. */
+  cambiarAcordeCompas(id: AcordeId): void;
+  /** Repetir el compás elegido justo después, o quitarlo. */
+  agregarCompas(): void;
+  quitarCompas(): void;
+  /** Cambiar el patrón de la mano derecha; si se pintó un casillero, que suene. */
+  cambiarPatron(p: string, casillero?: number): void;
 }
 
 const nada = () => {};
@@ -115,6 +126,12 @@ export const acciones: Acciones = {
   transponer: nada,
   guardarCancion: nada,
   borrarCancion: nada,
+  elegirCompas: nada,
+  elegirVersion: nada,
+  cambiarAcordeCompas: nada,
+  agregarCompas: nada,
+  quitarCompas: nada,
+  cambiarPatron: nada,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {
