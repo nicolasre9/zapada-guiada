@@ -1,13 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import { Mastil } from "@/components/mastil/Mastil";
 import { useEscenaMastil } from "@/estado/mastil";
 import { useZapada } from "@/estado/zapada";
 
-const sinCambios = () => () => {};
+import { useLugar } from "./lugar";
 
 /*
  * El mástil de React dentro de la app original: se monta en el lugar que le
@@ -15,12 +14,7 @@ const sinCambios = () => () => {};
  * publica en el store del mástil; los ajustes salen del store de la app.
  */
 export function MastilEnLaApp() {
-  // el lugar existe recién en el cliente, cuando ya está el marcado
-  const lugar = useSyncExternalStore(
-    sinCambios,
-    () => document.getElementById("mastil"),
-    () => null,
-  );
+  const lugar = useLugar("mastil");
 
   const escena = useEscenaMastil((s) => s);
   const variante = useZapada((s) => s.mv);
