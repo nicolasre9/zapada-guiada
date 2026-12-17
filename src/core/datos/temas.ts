@@ -32,7 +32,9 @@ export function tema(i: number): Tema {
     k: { r, mo },
     a: 0,
     c,
-    v: c.map(() => ((g == "balada" && i != 4) || g == "ambiental" ? 1 : 0)),
+    v: c.map(() =>
+      (g == "balada" && i != 4) || g == "ambiental" || g == "power" ? 1 : 0,
+    ),
     bpm: bpm || GENEROS[g].bpm,
     p: null,
     rf: null,
