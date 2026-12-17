@@ -1,8 +1,9 @@
 /*
  * Estado de la app: lo que elige quien toca y lo que se guarda en el
  * navegador (localStorage.zapada). Vive en un store de Zustand para que los
- * componentes de React lo lean; la app original (src/legacy) trabaja sobre
- * una copia y la vuelve a publicar con `publicar` cada vez que guarda.
+ * componentes de React lo lean. La app original (src/legacy) lo usa como su
+ * estado: lo cambia en el lugar y lo vuelve a publicar con `publicar` cada vez
+ * que guarda.
  */
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
@@ -254,7 +255,8 @@ function navegador() {
 }
 
 /**
- * Publica una copia del estado (la app original lo modifica en el lugar).
+ * Publica el estado que la app original modificó en el lugar, como un objeto
+ * nuevo para que React se entere.
  * La copia pasa por JSON: queda igual a lo que se guarda.
  */
 export const publicar = (s: EstadoZapada) =>
