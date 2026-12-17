@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+
+import type { Riff } from "@/core";
+
+import { EditorDeRiff } from "./fabrica";
+
+const riff = (): Riff =>
+  ({
+    n: 1,
+    a: 7,
+    d: "sube",
+    b: 3,
+    e: "casa",
+    q: "suelto",
+    ed: {},
+    sg: 1,
+  }) as never;
+const crear = () => {
+  const E = { riff: riff(), rfs: [] as { n: string; r: Riff }[] };
+  return { E, ER: new EditorDeRiff(() => E) };
+};
+
+describe("la fábrica de riffs", () => {
+  it("cambiar una pieza borra las ediciones; el toque las conserva", () => {
+    const { E, ER } = crear();
+    E.riff.ed = { 2: { d: 1 } };
+    ER.elegida = 2;
+    ER.cambiar((r) => (r.q = "apagado" as never), true);
+    expect(E.riff.ed).toEqual({ 2: { d: 1 } });
+    expect(ER.elegida).toBe(2);
+    ER.cambiar((r) => (r.a = 9));
+    expect(E.riff.ed).toEqual({});
+    expect(ER.elegida).toBeNull();
+  });
+
+  it("vuelve a los anteriores, hasta 30", () => {
+    const { E, ER } = crear();
+    expect(ER.hayAnterior).toBe(false);
+    expect(ER.volver()).toBe(false);
+    for (let i = 0; i < 40; i++) ER.cambiar((r) => (r.a = i));
+    let k = 0;
+    while (ER.volver()) k++;
+    expect(k).toBe(30);
+    expect(E.riff.a).toBe(9);
+  });
+
+  it("edita la nota elegida: más aguda o grave (hasta 8) y en silencio", () => {
+    const { E, ER } = crear();
+    ER.moverNota(1);
+    expect(E.riff.ed).toEqual({});
+    ER.elegir(4);
+    for (let i = 0; i < 12; i++) ER.moverNota(1);
+    ER.silenciarNota();
+    expect(E.riff.ed[4]).toEqual({ d: 8, mu: 1 });
+    ER.silenciarNota();
+    expect(E.riff.ed[4].mu).toBe(0);
+    ER.elegir(4);
+    expect(ER.elegida).toBeNull();
+  });
+
+  it("guarda, abre y borra riffs", () => {
+    const { E, ER } = crear();
+    expect(ER.guardar()).toBe("Riff 1");
+    expect(ER.guardar()).toBe("Riff 2");
+    E.rfs.splice(0, 1);
+    expect(ER.guardar()).toBe("Riff 1");
+    E.riff.a = 99;
+    expect(ER.abrirGuardado(0)).toBe(true);
+    expect(E.riff.a).toBe(7);
+    expect(E.riff).not.toBe(E.rfs[0].r);
+    expect(ER.abrirGuardado(9)).toBe(false);
+    ER.volver();
+    expect(E.riff.a).toBe(99);
+    // los dos guardados son iguales al que se abre: se borran los dos
+    ER.abrirGuardado(0);
+    ER.borrarGuardado();
+    expect(E.rfs).toHaveLength(0);
+  });
+});

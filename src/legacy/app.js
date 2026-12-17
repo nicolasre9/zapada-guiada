@@ -23,6 +23,8 @@ import { iniciarEstado, publicar, tiendaZapada } from "@/estado/zapada";
 import { AL_AIRE, Banda, intensidadDe } from "@/motor/banda";
 import { Improvisador } from "@/motor/improvisacion";
 import { Rondas } from "@/motor/rondas";
+import { MAX_COMPASES, abrir, actualizarPropia, agregarCompas, borrarCancion, cambiarAcordes, cambiarEscala, cambiarGenero, cambiarTono, guardarCancion, ponerAcorde, quitarCompas, sorprender, transponer } from "@/motor/cancion";
+import { EditorDeRiff } from "@/motor/fabrica";
 import { Tocada, avisosDelPaso, parteDe, vePregunta, veRespuesta } from "@/motor/tocada";
 import { escenaDelMastil, notasDeTablatura, tecnicaDe, tituloDeTablatura, zonaDelSolo } from "@/motor/escena";
 import { INTERVALOS, consignaDeRespuesta, traste, notasEnOrden, posicion, resumenDelSolo, textoDeBend, textoDeFrase, textoDeNota, textoDeTipo, textoDelCierre, textoEnReposo, textoFueraDeLaVista } from "@/motor/textos";
@@ -66,7 +68,7 @@ const nm=x=>NOM[md(x)];
 let S=iniciarEstado();
 let sel=0,VRm={};const G=new Generador(S,azar);tiendaZapada.subscribe(n=>{S=n;G.estado=n});
 /* guardar = publicar en el store, que lo guarda en el navegador y avisa a React */
-const save=()=>{if(S.song.id[0]=='m'&&S.mis[+S.song.id.slice(1)])S.mis[+S.song.id.slice(1)]=JSON.parse(JSON.stringify(S.song));eco=true;try{publicar(S)}finally{eco=false}};let eco=false;
+const save=()=>{actualizarPropia(S);eco=true;try{publicar(S)}finally{eco=false}};let eco=false;
 /* G.bo: en qué compás de la canción empieza la ventana de cuatro que está sonando */
 const NC=()=>S.song.c.length,ix=b=>md(G.bo+b,NC()),cid=b=>S.song.c[ix(b)],ch=b=>acorde(cid(b)),vers=i=>VRm[S.song.c[i]]??=versiones(S.song.c[i],G.cf),sh_=i=>{const v=vers(i);return v[Math.min(S.song.v[i]||0,v.length-1)]},shape=b=>sh_(ix(b)),cn=b=>shape(b)[0];
 const conBO=(b,f)=>G.conVentana(b,f),TO=()=>S.song.k.r,casa=()=>{const k=S.song.k,i=S.song.c.findIndex(c=>acorde(c).r==k.r&&!acorde(c).t.includes(6));return i<0?k.r+':'+(MO[k.mo].m?'m':'M'):S.song.c[i]},muda=()=>S.mode=='base'||S.mode=='riff';
@@ -160,7 +162,7 @@ registrarAcciones({verSiguientes:()=>{G.bo=G.bo+4>=NC()?0:G.bo+4;TOC.actual.b=0;
 let TL=[];
 function tab(){const p=RO.vueltas[TOC.actual.R],RI=S.mode=='riff',ve=seeC();if(!ve||!p?.call){tiendaTablatura.setState({visible:ve});return}const me=TOC.corriendo&&TOC.marca&&(TOC.marca.s&63)>=32,ans=me&&seeA();TL=ans?p.ans:p.call;
  tiendaTablatura.setState({visible:true,titulo:tituloDeTablatura({modo:S.mode,segunda:!!me,respuesta:!!ans,acordesDelRiff:RI&&S.riff.sg?[cn(me?2:0),cn(me?3:1)]:null,oido:!!S.ear,seccion:S.mode=='solo'?SEC[p.sec].n:undefined}),
-  cantidad:S.ear||RI?'':TL.length+' notas',parado:!TOC.corriendo,riff:RI,oido:S.ear&&!RI,atenuada:!!(me&&!ans),seleccionada:nsel??null,activa:TL.indexOf(TOC.sonando),
+  cantidad:S.ear||RI?'':TL.length+' notas',parado:!TOC.corriendo,riff:RI,oido:S.ear&&!RI,atenuada:!!(me&&!ans),seleccionada:ER.elegida??null,activa:TL.indexOf(TOC.sonando),
   notas:notasDeTablatura(TL)})}
 function tabOn(){tiendaTablatura.setState({activa:TL.indexOf(TOC.sonando)})}
 let tms=[];function unsolo(){tms.forEach(clearTimeout);tms=[];M.callar();TOC.sonando=null}
@@ -253,57 +255,54 @@ function strum(b){audio();if(TOC.corriendo)return;BA.rasguear(sh_(b)[1],C.curren
 /* un riff son cuatro piezas independientes: ritmo (n,a), dibujo (d,b), remate (e) y toque (q); se arman en src/core/generacion */
 const RD=DIBUJOS,RE=REMATES,RQ=TOQUES,RN=CANTIDADES,sem=()=>semilla(G),nuevoR=()=>nuevoRiff(G),armar=(rf,h)=>armarRiff(G,rf,h);
 function tocaR(l,k,t,sp){const e=l[k],to=gb();if(e.mu||e.t)return;if(e.pc){const d=(W_(e.b+e.d)-W_(e.b))*sp*.96;[0,e.q5,12].forEach((x,j)=>str(e.m+x,t+j*.004,d,to==bus.hv?.42:.34,to,7,.55));return}if(e.pm){str(e.m,t,Math.min(.11,e.d*sp*.8),.8,to,.28,.4);return}chain(l,k,t,sp,to)}
-let nsel=null,hist_=[];
-/* al tocar un tema de la lista pasa a ser una versión propia */
-function toca_(){const s=S.song;if(s.id[0]=='t'){s.n+=' (mía)';s.t='';s.id=''}}
+/* los cambios de la canción están en src/motor/cancion; los del riff, en src/motor/fabrica */
+const ER=new EditorDeRiff(()=>S);
 const tonoN=()=>`${NOM[S.song.k.r]} ${MO[S.song.k.mo].n}`;
 function temas(){const s=S.song;textoDe('cancion').textContent=`${s.n}, en ${tonoN()}`}
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function pon(s){S.song=JSON.parse(JSON.stringify(s));S.bpm=S.song.bpm;sel=0;G.bo=0;save();sync();redo()}
+function pon(s){abrir(S,s);sel=0;G.bo=0;save();sync();redo()}
 const elegir=v=>{if(v)pon(v[0]=='t'?tema(+v.slice(1)):S.mis[+v.slice(1)])};registrarAcciones({elegirTema:elegir});
 /* cambios de la canción; los datos de arriba y guardar los dibuja React (src/components/cancion) */
-function cambia(f){toca_();f(S.song);const s=S.song;if(s.a)s.k=tonoDe(s.c);while(s.v.length<s.c.length)s.v.push(s.v[s.v.length-1]||0);s.v.length=s.c.length;sel=Math.min(sel,s.c.length-1);save();redo()}
+function cambio(f){f(S.song);sel=Math.min(sel,S.song.c.length-1);save();redo()}
 registrarAcciones({
- cambiarAcordes:c=>{if(S.song.id[0]=='t')Object.assign(S.song,{n:'Mi canción',t:'',id:''});cambia(s=>{s.v=c.map((x,i)=>s.c[i]==x?s.v[i]:0);s.c=c;s.a=1})},
- cambiarTono:v=>cambia(s=>{if(v=='a')s.a=1;else{s.a=0;s.k={...s.k,r:+v}}}),
- cambiarEscala:mo=>cambia(s=>{s.a=0;s.k={...s.k,mo}}),
- transponer:d=>cambia(s=>{s.c=s.c.map(x=>{const[r,q]=x.split(':');return md(+r+d)+':'+q});s.k={...s.k,r:md(s.k.r+d)}}),
- cambiarGenero:g=>{toca_();const s=S.song;s.g=g;s.p=null;s.bpm=S.bpm=GE[g].bpm;save();sync();redo()},
- guardarCancion:nombre=>{const n=nombre.trim()||'Mi canción',s=S.song;s.n=n;let i=S.mis.findIndex(m=>m.n==n);if(i<0)i=S.mis.length;s.id='m'+i;s.bpm=S.bpm;S.mis[i]=JSON.parse(JSON.stringify(s));save();ui();idle();textoDe('texto').textContent=`Guardada en este navegador como “${n}”.`},
- borrarCancion:()=>{const i=+S.song.id.slice(1);S.mis.splice(i,1);S.song.id='';save();ui();textoDe('texto').textContent='Se borró de tus canciones. Sigue abierta por si querés guardarla de nuevo.'}});
+ cambiarAcordes:c=>cambio(s=>cambiarAcordes(s,c)),
+ cambiarTono:v=>cambio(s=>cambiarTono(s,v)),
+ cambiarEscala:mo=>cambio(s=>cambiarEscala(s,mo)),
+ transponer:d=>cambio(s=>transponer(s,d)),
+ cambiarGenero:g=>{cambiarGenero(S,g);save();sync();redo()},
+ guardarCancion:nombre=>{const n=guardarCancion(S,nombre);save();ui();idle();textoDe('texto').textContent=`Guardada en este navegador como “${n}”.`},
+ borrarCancion:()=>{borrarCancion(S);save();ui();textoDe('texto').textContent='Se borró de tus canciones. Sigue abierta por si querés guardarla de nuevo.'}});
 /* compás por compás y la mano derecha los dibuja React (src/components/cancion/EditorCompases) */
 function ui(){temas();tiendaCompas.setState({sel})}
-const cam1=id=>{cambia(s=>{s.c[sel]=id;if(vers(sel).length<2)s.v[sel]=0});strum(sel)};
+const cam1=id=>{cambio(s=>ponerAcorde(s,sel,id,vers));strum(sel)};
 registrarAcciones({
  elegirCompas:b=>{sel=b;if(!TOC.corriendo)quieto();strum(sel);ui();if(!TOC.corriendo)sheet()},
  elegirVersion:v=>{S.song.v[sel]=v;strum(sel);save();ui();sheet()},
  cambiarAcordeCompas:cam1,
- agregarCompas:()=>{if(NC()>31)return;cambia(s=>{s.c.splice(sel+1,0,s.c[sel]);s.v.splice(sel+1,0,s.v[sel])});sel++;quieto();ui();sheet()},
- quitarCompas:()=>{if(NC()<2)return;cambia(s=>{s.c.splice(sel,1);s.v.splice(sel,1)})},
+ agregarCompas:()=>{if(NC()>=MAX_COMPASES)return;cambio(s=>agregarCompas(s,sel));sel++;quieto();ui();sheet()},
+ quitarCompas:()=>{if(NC()<2)return;cambio(s=>quitarCompas(s,sel))},
  cambiarPatron:(p,i)=>{S.song.p=p;save();if(i!=null&&!TOC.corriendo){audio();conBO(sel,()=>hit(0,i,C.currentTime+.02,.12))}}});
 /* acordes nuevos dentro del mismo tono */
-function surprise(){const k=S.song.k,P=propios(k).filter(x=>!acorde(x).t.includes(6)&&!acorde(x).t.includes(8)),T=P[0],q=GE[S.song.g].snd=='pesada'?x=>acorde(x).r+':5':x=>x;let c,t=0;do{c=[rnd()<.6?T:pick(P)];while(c.length<4){const l=P.map(x=>[x,pega(c[c.length-1],x,k)]).filter(([,w])=>w>0);let r=rnd()*l.reduce((a,b)=>a+b[1],0),i=0;while(i<l.length-1&&(r-=l[i][1])>0)i++;c.push(l[i][0])}}while(++t<60&&(!c.includes(T)||c[3]==c[0]||new Set(c).size<3||c.map(q).join()==S.song.c.join()));cambia(s=>{s.a=0;s.c=c.map(q);s.v=c.map(()=>['balada','ambiental'].includes(s.g)?1:0)})}
+function surprise(){cambio(s=>sorprender(s,azar))}
 const alZapar=()=>{if(S.mode=='riff')S.song.rf=JSON.parse(JSON.stringify(S.riff));S.mode='libre';const r=TOC.corriendo;if(r)stop();save();segs();redo();if(!TOC.corriendo)start();scrollTo({top:0})};
 registrarAcciones({sacarRiff:()=>{S.song.rf=null;RL=[];save();temas()}});
 
 /* ---------- riffs en pantalla ---------- */
 S.riff??=nuevoR();
-const pcR=()=>JSON.stringify(S.riff);
-function cambR(f,ked){hist_.push(pcR());if(hist_.length>30)hist_.shift();f(S.riff);if(!ked){S.riff.ed={};nsel=null}save();verR(true)}
+function cambR(f,ked){ER.cambiar(f,ked);save();verR(true)}
 function verR(suena){if(TOC.corriendo){rfU();RL=[];for(const R of[TOC.actual.R,TOC.actual.R+1])if(RO.vueltas[R])RO.vueltas[R]=rondaR(RO.vueltas[R].bo);tab();textoDe('texto').textContent='Cambia sobre la marcha.'}else{still();rfU();tab();if(suena){unsolo();audio();playAlone(TL,15/S.bpm)}}}
 // el editor lo dibuja React (src/components/riff); acá se publica lo que solo sabe esta app
-function rfU(){const e=nsel!=null&&RO.vueltas[-1]?.call?.find(x=>x.id==nsel);tiendaRiff.setState({corriendo:!!TOC.corriendo,hayAnterior:hist_.length>0,nota:e&&!TOC.corriendo?{texto:`${NOM[md(e.m)]}, ${e.n.s}ª cuerda, ${tr(e.n.f)}`,muda:!!e.mu}:null})}
-const ed=f=>cambR(r=>{const o=r.ed[nsel]??={};f(o)},true);
+function rfU(){const e=ER.elegida!=null&&RO.vueltas[-1]?.call?.find(x=>x.id==ER.elegida);tiendaRiff.setState({corriendo:!!TOC.corriendo,hayAnterior:ER.hayAnterior,nota:e&&!TOC.corriendo?{texto:`${NOM[md(e.m)]}, ${e.n.s}ª cuerda, ${tr(e.n.f)}`,muda:!!e.mu}:null})}
 registrarAcciones({
  cambiarRiff:(k,v)=>cambR(f=>{f[k]=v},k=='q'||k=='sg'),
  otroRitmo:()=>cambR(f=>{f.a=sem()}),otroDibujo:()=>cambR(f=>{f.b=sem()}),
- volverRiff:()=>{if(hist_.length){S.riff=JSON.parse(hist_.pop());nsel=null;save();verR(true)}},
- elegirNotaRiff:id=>{if(TOC.corriendo||S.mode!='riff')return;nsel=nsel==id?null:id;tab();rfU();if(nsel!=null){audio();unsolo();const k=TL.findIndex(x=>x.id==nsel);tocaR(TL.map(x=>({...x,t:'',mu:0})),k,C.currentTime+.02,15/S.bpm)}},
- moverNotaRiff:p=>{if(nsel!=null)ed(o=>o.d=Math.max(-8,Math.min(8,(o.d||0)+p)))},
- silenciarNotaRiff:()=>{if(nsel!=null)ed(o=>o.mu=o.mu?0:1)},
- guardarRiff:()=>{let i=1;while(S.rfs.some(x=>x.n=='Riff '+i))i++;S.rfs.push({n:'Riff '+i,r:JSON.parse(pcR())});save();rfU();textoDe('texto').textContent=`Guardado en este navegador como Riff ${i}.`},
- elegirRiffGuardado:i=>{const x=S.rfs[i];if(!x)return;hist_.push(pcR());S.riff=JSON.parse(JSON.stringify(x.r));nsel=null;save();verR(true)},
- borrarRiffGuardado:()=>{S.rfs=S.rfs.filter(x=>JSON.stringify(x.r)!=pcR());save();rfU()}});
+ volverRiff:()=>{if(ER.volver()){save();verR(true)}},
+ elegirNotaRiff:id=>{if(TOC.corriendo||S.mode!='riff')return;ER.elegir(id);tab();rfU();if(ER.elegida!=null){audio();unsolo();const k=TL.findIndex(x=>x.id==ER.elegida);tocaR(TL.map(x=>({...x,t:'',mu:0})),k,C.currentTime+.02,15/S.bpm)}},
+ moverNotaRiff:p=>{if(ER.elegida!=null){ER.moverNota(p);save();verR(true)}},
+ silenciarNotaRiff:()=>{if(ER.elegida!=null){ER.silenciarNota();save();verR(true)}},
+ guardarRiff:()=>{const n=ER.guardar();save();rfU();textoDe('texto').textContent=`Guardado en este navegador como ${n}.`},
+ elegirRiffGuardado:i=>{if(ER.abrirGuardado(i)){save();verR(true)}},
+ borrarRiffGuardado:()=>{ER.borrarGuardado();save();rfU()}});
 
 
 /* ---------- controles ---------- */
@@ -311,7 +310,7 @@ const SG=[],segs=()=>SG.forEach(f=>f());
 function seg(id,key,opts,cb){const d=()=>{$(id).innerHTML=opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[key]==v}">${n}</button>`).join('')};d();SG.push(d);$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=typeof S[key]=='number'?+b.dataset.v:b.dataset.v;d();save();cb();$(id).querySelector('[aria-pressed=true]').focus()}}
 function txt(){temas();const m=S.mode,p=m=='preg',lb=m=='libre',ri=m=='riff',D=ri?(S.call?'Que suene el riff':'Lo toco yo'):lb?(TOC.improvisa?'Ahora toco yo':'Que improvise la página'):S.demo?'Ahora contesto yo':'Ver una respuesta';document.body.dataset.m=m;
  tiendaPantalla.setState({demo:{visible:p||lb||ri,texto:D,activo:ri?!!S.call:lb?TOC.improvisa:S.demo},otra:{visible:!(m=='solo'&&S.who=='yo'),texto:{preg:'Otra frase',solo:'Otro solo',base:'Sorprendeme',riff:'Otro riff',libre:'Otra consigna'}[m]},repetir:{visible:p,texto:'Repetirla',activo:RO.repetir}})}
-function redo(){const r=TOC.corriendo;mk();RO.base=null;RO.solo=null;last=null;nsel=null;stop();txt();if(S.mode=='base')ui();if(S.mode=='riff')rfU();if(r)start();neck();sheet();arc();if(!TOC.corriendo)tab()}
+function redo(){const r=TOC.corriendo;mk();RO.base=null;RO.solo=null;last=null;ER.elegida=null;stop();txt();if(S.mode=='base')ui();if(S.mode=='riff')rfU();if(r)start();neck();sheet();arc();if(!TOC.corriendo)tab()}
 // subir de nivel (ajuste 'up'): la barra de React lo ve en el store
 function setDif(d){S.dif=clamp(d,1,10);const v=DF[S.dif-1];S.df={n:v[0],f:v[1],j:v[2],t:v[3]};save()}
 function difNew(){save();RO.repetir=false;RO.solo=null;if(TOC.corriendo){if(S.mode=='solo')compose();else RO.forzar=true;textoDe('texto').textContent='Cambia en la próxima vuelta.'}else{unsolo();RO.base=null;still();sheet();tab();dots()}txt()}
