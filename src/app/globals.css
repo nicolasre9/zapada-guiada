@@ -56,18 +56,7 @@
 }
 
 :root {
-  color-scheme: dark;
-
-  --sea: #152a2c;
-  --deep: #0c1719;
-  --field: #26474a;
-  --ink: #f2efe8;
-  --soft: #a9bcbb;
-  --moon: #f7dfc2;
-  --aqua: #8fc0bf;
-  --coral: #f0826a;
-  --line: #2c4547;
-
+  /* la paleta (--sea, --moon...) está en tokens.css, que carga el layout raíz */
   --radius: 0.875rem;
 
   --background: var(--sea);

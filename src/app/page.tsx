@@ -15,12 +15,6 @@ import { ZapadaLegacy } from "@/legacy/ZapadaLegacy";
 export default function Home() {
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-page-custom-font -- se migra a next/font en la etapa 4 */}
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&display=swap"
-        precedence="default"
-      />
       {/* eslint-disable-next-line @next/next/no-css-tags -- CSS original sin pasar por Tailwind; solo carga en "/" */}
       <link rel="stylesheet" href="/legacy/zapada.css" precedence="default" />
       <div

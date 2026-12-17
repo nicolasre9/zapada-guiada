@@ -168,7 +168,7 @@
   place-items: center;
   color: var(--texto);
   font:
-    700 calc(var(--d) * 0.4) / 1 Figtree,
+    700 calc(var(--d) * 0.4) / 1 var(--font-figtree),
     system-ui,
     sans-serif;
   /* acostada, la letra se inclina un poco con el disco pero sigue legible */
@@ -240,7 +240,7 @@
   background: rgb(19 38 40 / 0.85);
   color: #f2efe8;
   font:
-    700 15px/22px Figtree,
+    700 15px/22px var(--font-figtree),
     system-ui,
     sans-serif;
   pointer-events: none;
