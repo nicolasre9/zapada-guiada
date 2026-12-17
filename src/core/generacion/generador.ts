@@ -325,6 +325,30 @@ export class Generador {
     const v = l.filter((z) => this.zonasVisibles().includes(z));
     return v.length ? v : l;
   }
+  /**
+   * Las zonas elegidas juntadas en tramos seguidos, de grave a agudo, como
+   * [primer traste, último traste]: "0,1,3" da [0, 6] y [7, 10].
+   */
+  private get tramos(): [number, number][] {
+    const l: [number, number][] = [];
+    let ant = -9;
+    for (const z of this.elegidas) {
+      if (z == ant + 1) l[l.length - 1][1] = ZONAS[z][1];
+      else l.push([ZONAS[z][0], ZONAS[z][1]]);
+      ant = z;
+    }
+    return l;
+  }
+  /** Si el traste f cae en un hueco entre dos tramos elegidos (nunca con "todo"). */
+  private enHueco(f: number) {
+    if (this.todas) return false;
+    const T = this.tramos;
+    return (
+      f > T[0][1] &&
+      f < T[T.length - 1][0] &&
+      !T.some(([a, b]) => f >= a && f <= b)
+    );
+  }
   /** Si las frases pueden cambiar de zona: todo el mástil o varias zonas. */
   private get seMueve() {
     return this.todas || this.elegidas.length > 1;
@@ -778,10 +802,11 @@ export class Generador {
         () =>
           abre(this.nido(3, 9, 1), this.nido(3, 9, 3), this.caja(5, 8, 2, 4)),
       ][i]();
-    // con varias zonas, el solo usa desde la más grave hasta la más aguda
-    const el = this.elegidas;
-    const a = ZONAS[el[0]][0];
-    const b = ZONAS[el[el.length - 1]][1];
+    // con zonas elegidas, cada parte usa un tramo seguido de ellas: arranca y
+    // cierra en el más grave y sube hasta el más agudo, sin pisar las que no se eligieron
+    const T = this.tramos;
+    const n = T.length;
+    const [a, b] = T[[0, n > 2 ? 1 : 0, n > 2 ? n - 2 : n - 1, n - 1, 0][i]];
     const Q = this.caja(a, b, 1, 4);
     const top = Q[Q.length - 1].m;
     return [
@@ -951,6 +976,7 @@ export class Generador {
                   n.m % 12 == this.tonica &&
                   n.m > 54 &&
                   P.some((q) => Math.abs(q.f - n.f) < 4) &&
+                  !this.enHueco(n.f) &&
                   this.vale(n.m, this.acordeEn(3)) &&
                   kind(n.m, this.acordeEn(3)) != "t",
               ),

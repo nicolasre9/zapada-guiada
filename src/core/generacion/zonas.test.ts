@@ -60,4 +60,35 @@ describe("zonas elegidas", () => {
     expect(Math.min(...trastes)).toBeGreaterThanOrEqual(ZONAS[3][0] - 3);
     expect(Math.max(...trastes)).toBeLessThanOrEqual(ZONAS[4][1] + 3);
   });
+
+  // con zonas salteadas, el solo no pisa las del medio que no se eligieron
+  // (la nota final del cierre, como con una sola zona, puede pasarse un poco
+  // por afuera, pero nunca cae en un hueco)
+  for (const zona of ["0,2,6", "1,4", "0,3,4"])
+    it(`el solo con ${zona} no pisa las zonas del medio`, () => {
+      const elegidas = zonasElegidas(zona)!;
+      const lo = ZONAS[elegidas[0]][0];
+      const hi = ZONAS[elegidas[elegidas.length - 1]][1];
+      const dentro = (f: number) =>
+        f < lo ||
+        f > hi ||
+        elegidas.some((z) => f >= ZONAS[z][0] && f <= ZONAS[z][1]);
+      for (const e of ESCENARIOS.slice(0, 12)) {
+        const estado = {
+          ...structuredClone(e.estado),
+          zona,
+          ran: "todo" as const,
+        };
+        const g = new Generador(estado, crearAzar(e.semilla));
+        g.actualizar();
+        const solo = g.componerSolo();
+        for (const n of solo.flatMap((x) => [...x.call, ...x.ans]))
+          expect(dentro(n.n.f), `traste ${n.n.f}`).toBe(true);
+        // arranca en la zona más grave y el clímax llega a la más aguda
+        const arranque = solo.find((x) => x.sec == 0)!;
+        expect(
+          Math.max(...arranque.call.map((n) => n.n.f)),
+        ).toBeLessThanOrEqual(ZONAS[elegidas[0]][1]);
+      }
+    });
 });
