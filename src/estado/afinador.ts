@@ -1,6 +1,6 @@
 /*
  * El afinador: reconoce qué cuerda suena, cuánto se aleja de su nota y cuáles
- * ya quedaron afinadas. La app original le pasa lo que oye el micrófono
+ * ya quedaron afinadas. La sesión le pasa lo que oye el micrófono
  * (frecuencia y claridad); el panel de React muestra lo que queda acá.
  */
 import { createStore } from "zustand/vanilla";

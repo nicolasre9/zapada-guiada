@@ -1,6 +1,6 @@
 /*
  * El editor de riffs. El riff y los guardados viven en el estado de la zapada
- * (src/estado/zapada: riff, rfs); acá la app original publica lo que solo ella
+ * (src/estado/zapada: riff, rfs); acá la sesión publica lo que solo ella
  * sabe: la nota elegida en la tablatura, si la banda está tocando y si hay un
  * riff anterior al que volver.
  */

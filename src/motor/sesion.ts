@@ -3,7 +3,7 @@
  * el reloj (empezar, parar, cada paso y cada cuadro), los controles de la
  * barra, las acciones que React pide por el puente y lo que hay que rehacer
  * cuando cambia un ajuste. Es la traducción a TypeScript de la app original
- * (src/legacy/app.js), sin cambios de comportamiento.
+ * (el app.js de antes), sin cambios de comportamiento.
  */
 import { MotorAudio, Reloj, bajarMuestras, puedeUsarMicrofono } from "@/audio";
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";

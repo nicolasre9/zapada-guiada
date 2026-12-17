@@ -1,30 +1,18 @@
+import { Zapada } from "@/components/app/Zapada";
 import { Paneles } from "@/components/paneles/Paneles";
-import { legacyMarkup } from "@/legacy/markup";
-import { MastilEnLaApp } from "@/legacy/MastilEnLaApp";
-import { PantallaEnLaApp } from "@/legacy/PantallaEnLaApp";
-import { ZapadaLegacy } from "@/legacy/ZapadaLegacy";
+
+// Los estilos de la app, tal como venían; el rediseño los pasa a Tailwind.
+import "./zapada.css";
 
 /*
- * La app original montada dentro de Next, mientras se migra por partes.
- * - Marcado: src/legacy/markup.ts
- * - Estilos: public/legacy/zapada.css
- * - Lógica:  src/motor/sesion.ts (arranca en el cliente cuando el marcado ya está
- *            en el DOM) y usa el núcleo tipado de src/core/ para lo ya migrado.
- * - Estado:  src/estado (Zustand); el mástil, la cabecera, la barra y los paneles ya son de React.
+ * La app: la arma src/components/app/Zapada y la mueve la sesión
+ * (src/motor/sesion), que publica en las tiendas de src/estado lo que muestra
+ * cada componente. Los paneles (Ajustes, Afinador, Ayuda) se abren encima.
  */
 export default function Home() {
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-css-tags -- CSS original sin pasar por Tailwind; solo carga en "/" */}
-      <link rel="stylesheet" href="/legacy/zapada.css" precedence="default" />
-      <div
-        id="zapada"
-        style={{ display: "contents" }}
-        dangerouslySetInnerHTML={{ __html: legacyMarkup }}
-      />
-      <ZapadaLegacy />
-      <MastilEnLaApp />
-      <PantallaEnLaApp />
+      <Zapada />
       <Paneles />
     </>
   );

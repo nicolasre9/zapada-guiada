@@ -6,9 +6,9 @@ import "./tokens.css";
 /*
  * Layout raíz: deliberadamente neutro (sin reset ni estilos globales); solo
  * declara la paleta (tokens.css) y las fuentes (fuentes.ts) para todas las rutas.
- * - "/" monta la app original con su propio CSS (ver src/app/page.tsx).
+ * - "/" es la app, con su propio CSS (src/app/zapada.css, ver page.tsx).
  * - Las rutas nuevas viven en el grupo (app), que carga Tailwind y los tokens.
- * Así el reset de Tailwind no altera la app original mientras se migra.
+ * Así el reset de Tailwind no altera la app hasta el rediseño.
  */
 
 export const metadata: Metadata = {

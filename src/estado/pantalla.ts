@@ -1,7 +1,7 @@
 /*
  * Lo que muestran la cabecera, el aviso y la barra de abajo: el acorde que
  * suena, los compases, lo que dice la página y los botones de la banda. Lo
- * publica la app original (que lleva el reloj y la banda) y lo dibuja React.
+ * publica la sesión (src/motor/sesion, que lleva el reloj y la banda) y lo dibuja React.
  */
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
@@ -65,7 +65,7 @@ export const usePantalla = <T>(elegir: (s: Pantalla) => T) =>
 
 /**
  * Un texto de la pantalla con la forma de un elemento (`textContent`), para
- * que la app original lo siga escribiendo como antes.
+ * que la sesión lo escriba como lo escribía la app original.
  */
 export const textoDe = (
   k:
