@@ -60,9 +60,11 @@ const nm=x=>NOM[md(x)];
 /* los textos (intervalos, qué es cada nota, consignas) están en src/motor/textos */
 /* las consignas de Libre están en src/motor/rondas */
 
-/* S: copia de trabajo del estado (lo guardado ya viene migrado y validado) */
-let S=structuredClone(iniciarEstado());
-let sel=0,VRm={};const G=new Generador(S,azar);
+/* S es el estado de la tienda (src/estado/zapada), no una copia: lo guardado ya viene migrado y validado.
+   Acá se lo cambia en el lugar y save() lo publica (una copia nueva, para que React se entere);
+   cada vez que la tienda cambia, S y el generador pasan a apuntar al estado nuevo. */
+let S=iniciarEstado();
+let sel=0,VRm={};const G=new Generador(S,azar);tiendaZapada.subscribe(n=>{S=n;G.estado=n});
 /* guardar = publicar en el store, que lo guarda en el navegador y avisa a React */
 const save=()=>{if(S.song.id[0]=='m'&&S.mis[+S.song.id.slice(1)])S.mis[+S.song.id.slice(1)]=JSON.parse(JSON.stringify(S.song));eco=true;try{publicar(S)}finally{eco=false}};let eco=false;
 /* G.bo: en qué compás de la canción empieza la ventana de cuatro que está sonando */
@@ -324,9 +326,9 @@ registrarAcciones({cambiarCancion:()=>{S.aj='banda';save();abrirPanel('ps1')},oi
 // el Afinador escucha mientras su panel está abierto
 {let antes=null;tiendaPantalla.subscribe(({panel})=>{if(panel===antes)return;const era=antes=='pt1';antes=panel;if(era!=(panel=='pt1'))afOpen(!era)})}
 /* ---------- ajustes que cambian desde React (src/components/ajustes) ---------- */
-/* el panel cambia el store; acá se copia a S y se hace lo que hacía cada control */
-const DESDE_REACT=['mode','who','len','ay','afin','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
-tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stringify(n[k])!==JSON.stringify(S[k]));if(!c.length)return;for(const k of c)S[k]=structuredClone(n[k]);const h=k=>c.includes(k);
+/* React cambia el estado (los paneles); acá se hace lo que hacía cada control */
+let difT;
+tiendaZapada.subscribe((n,v)=>{if(eco)return;const c=Object.keys(n).filter(k=>JSON.stringify(n[k])!==JSON.stringify(v[k]));if(!c.length)return;const h=k=>c.includes(k);
  if(h('zona')&&!all4()&&!zonasVen()){S.ran='todo';save()}
  if(h('ran')&&!all4()&&!zonasVen()){const v=zonasElegidas(S.zona).filter(z=>ZK().includes(z));S.zona=textoDeZonas(v);save()}
  if(h('bpm')){S.song.bpm=S.bpm;sync();save()}
