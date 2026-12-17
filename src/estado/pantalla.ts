@@ -1,0 +1,86 @@
+/*
+ * Lo que muestran la cabecera, el aviso y la barra de abajo: el acorde que
+ * suena, los compases, lo que dice la página y los botones de la banda. Lo
+ * publica la app original (que lleva el reloj y la banda) y lo dibuja React.
+ */
+import { createStore } from "zustand/vanilla";
+import { useStore } from "zustand";
+
+export type PanelId = "pt1" | "ph1" | "ps1";
+
+export interface Boton {
+  visible: boolean;
+  texto: string;
+  /** Para los que se prenden y apagan (aria-pressed). */
+  activo?: boolean;
+}
+
+export interface Pantalla {
+  /** Canción y tono, arriba a la izquierda. */
+  cancion: string;
+  /** El acorde que suena y el que sigue. */
+  acorde: string;
+  despues: string;
+  /** Los cuatro compases a la vista y cuál suena. */
+  compases: string[];
+  actual: number;
+  /** Botón para ver los compases que siguen (su descripción), o null. */
+  siguientes: string | null;
+  /** Por dónde va la vuelta, en semicorcheas (0 a 64), o -1 parado. */
+  progreso: number;
+  /** Lo que dice la página: un título y un texto. */
+  titulo: string;
+  texto: string;
+  /** Dónde se tocó la última nota. */
+  posicion: string;
+  /** Empezar, la cuenta, Parar. */
+  tocar: string;
+  demo: Boton;
+  otra: Boton;
+  repetir: Boton;
+  /** Qué panel está abierto. */
+  panel: PanelId | null;
+}
+
+export const tiendaPantalla = createStore<Pantalla>()(() => ({
+  cancion: "",
+  acorde: "",
+  despues: "",
+  compases: [],
+  actual: 0,
+  siguientes: null,
+  progreso: -1,
+  titulo: "",
+  texto: "",
+  posicion: "",
+  tocar: "Empezar",
+  demo: { visible: false, texto: "" },
+  otra: { visible: true, texto: "Otra consigna" },
+  repetir: { visible: false, texto: "Repetirla", activo: false },
+  panel: null,
+}));
+
+export const usePantalla = <T>(elegir: (s: Pantalla) => T) =>
+  useStore(tiendaPantalla, elegir);
+
+/**
+ * Un texto de la pantalla con la forma de un elemento (`textContent`), para
+ * que la app original lo siga escribiendo como antes.
+ */
+export const textoDe = (
+  k:
+    | "cancion"
+    | "acorde"
+    | "despues"
+    | "titulo"
+    | "texto"
+    | "posicion"
+    | "tocar",
+) => ({
+  get textContent() {
+    return tiendaPantalla.getState()[k];
+  },
+  set textContent(v: string | number) {
+    tiendaPantalla.setState({ [k]: String(v) });
+  },
+});
