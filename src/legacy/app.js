@@ -30,6 +30,7 @@ import { abrirPanel, textoDe, tiendaPantalla } from "@/estado/pantalla";
 import * as afinador from "@/estado/afinador";
 // La tablatura es de React (src/components/tablatura): se publica en su store.
 import { tiendaTablatura } from "@/estado/tablatura";
+import { tiendaRiff } from "@/estado/riff";
 // El mapa del modo Solo es de React (src/components/solo).
 import { tiendaSolo } from "@/estado/solo";
 
@@ -144,8 +145,8 @@ function paso(nt){if(!run||end!=null)return;const sp=15/S.bpm;
   band(st,ts,sp);G.bo=bo0;q.push({t:ts,s:st,sp});st++}
 function frame(){if(!run)return;if(end!=null&&C.currentTime>end){stop(true);return}const now=C.currentTime-(C.outputLatency||0);while(q[0]&&q[0].t<=now){const x=q.shift();if(x.n){act=x;dots();tabOn()}else if(x.c)textoDe('tocar').textContent=x.c;else if(x.f){mark=null;act=null;moon(-1);{const i=S.song.c.indexOf(casa());G.bo=i<0?G.bo:i&~3;cur.b=i<0?cur.b:i&3}cur.R=-1;recap();sky();dots();tabOn();arcP(1e3)}else{if(!mark)textoDe('tocar').textContent='Parar';mark=x;onStep(x.s)}}
  if(mark){const z=clamp((now-mark.t)/mark.sp,0,1);moon((mark.s&63)+z);if(S.mode=='solo')arcP((mark.s+z)/64)}requestAnimationFrame(frame)}
-function start(){audio();jf=0;jr=0;jl=4;end=null;all=[];still();M.precargar(new Set((S.mode=='solo'?SO.flatMap(x=>[...x.call,...x.ans]):S.mode=='preg'?base:[]).map(e=>e.n.m)));run=true;unsolo();st=0;ph={};phase=0;q=[];mark=null;rec=[];textoDe('tocar').textContent='…';RJ.iniciar({bpm:S.bpm,cuenta:4,alContar:cuenta,alPaso:paso});requestAnimationFrame(frame)}
-function stop(done){run=false;end=null;RJ.parar();M.callar();mark=null;act=null;rec=[];cur={b:0,R:-1,i:0};G.bo=0;RL=[];still();quieto();textoDe('tocar').textContent='Empezar';if(done!==true)idle();arc();sky();sheet();moon(-1);dots();tab()}
+function start(){audio();jf=0;jr=0;jl=4;end=null;all=[];still();M.precargar(new Set((S.mode=='solo'?SO.flatMap(x=>[...x.call,...x.ans]):S.mode=='preg'?base:[]).map(e=>e.n.m)));run=true;unsolo();st=0;ph={};phase=0;q=[];mark=null;rec=[];textoDe('tocar').textContent='…';RJ.iniciar({bpm:S.bpm,cuenta:4,alContar:cuenta,alPaso:paso});requestAnimationFrame(frame);if(S.mode=='riff')rfU()}
+function stop(done){run=false;end=null;RJ.parar();M.callar();mark=null;act=null;rec=[];cur={b:0,R:-1,i:0};G.bo=0;RL=[];still();quieto();textoDe('tocar').textContent='Empezar';if(done!==true)idle();arc();sky();sheet();moon(-1);dots();tab();if(S.mode=='riff')rfU()}
 function still(){ph={};if(S.mode=='solo'){if(!SO)compose();ph[-1]=SO.find(x=>x.sec==selS);G.bo=ph[-1].bo}if(S.mode=='preg'){G.bo=0;base??=newBase();ph[-1]={bo:0,k:1,call:base,ans:ending(base)}}if(S.mode=='riff')ph[-1]=rondaR(G.bo)}
 /* con la banda parada, qué acorde muestra el mapa */
 function quieto(){if(S.mode=='base'){sel=Math.min(sel,NC()-1);G.bo=sel&~3;cur.b=sel&3;return}const i=[0,1,2,3].findIndex(b=>cid(b)==casa());cur.b=i<0?0:i}
@@ -365,16 +366,19 @@ S.riff??=nuevoR();
 const pcR=()=>JSON.stringify(S.riff);
 function cambR(f,ked){hist_.push(pcR());if(hist_.length>30)hist_.shift();f(S.riff);if(!ked){S.riff.ed={};nsel=null}save();verR(true)}
 function verR(suena){if(run){rfU();RL=[];for(const R of[cur.R,cur.R+1])if(ph[R])ph[R]=rondaR(ph[R].bo);tab();textoDe('texto').textContent='Cambia sobre la marcha.'}else{still();rfU();tab();if(suena){unsolo();audio();playAlone(TL,15/S.bpm)}}}
-function rfU(){const f=S.riff,g=(id,l,v)=>$(id).innerHTML=l.map(([a,b])=>`<button data-v="${a}" aria-pressed="${a==v}">${b}</button>`).join('');g('rn',RN,f.n);g('rd',Object.entries(RD).map(([a,b])=>[a,b[0]]),f.d);g('re',RE,f.e);g('rq',RQ,f.q);$('rdt').textContent=RD[f.d][1];$('ratr').disabled=!hist_.length;$('rsg').checked=!!f.sg;
- const e=nsel!=null&&ph[-1]?.call?.find(x=>x.id==nsel);$('rne').hidden=!e||run;$('rnh').hidden=!!e||run;if(e){$('rnn').textContent=`${NOM[md(e.m)]}, ${e.n.s}ª cuerda, ${tr(e.n.f)}`;$('rmu').textContent=e.mu?'Que suene':'Silenciar'}
- $('rgs').innerHTML=S.rfs.map((x,i)=>`<button data-i="${i}" aria-pressed="${JSON.stringify(x.r)==pcR()}">${esc(x.n)}</button>`).join('');$('rbo').hidden=!S.rfs.some(x=>JSON.stringify(x.r)==pcR())}
-for(const[id,k]of[['rn','n'],['rd','d'],['re','e'],['rq','q']])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=k=='n'?+b.dataset.v:b.dataset.v;cambR(f=>{f[k]=v},k=='q');foco(id,'[aria-pressed=true]')};
-$('rna').onclick=()=>cambR(f=>{f.a=sem()});$('rdb').onclick=()=>cambR(f=>{f.b=sem()});$('rsg').onchange=()=>cambR(f=>{f.sg=$('rsg').checked?1:0},true);
-$('ratr').onclick=()=>{if(hist_.length){S.riff=JSON.parse(hist_.pop());nsel=null;save();verR(true)}};
-registrarAcciones({elegirNotaRiff:id=>{if(run||S.mode!='riff')return;nsel=nsel==id?null:id;tab();rfU();if(nsel!=null){audio();unsolo();const k=TL.findIndex(x=>x.id==nsel);tocaR(TL.map(x=>({...x,t:'',mu:0})),k,C.currentTime+.02,15/S.bpm)}}});
-const ed=f=>cambR(r=>{const o=r.ed[nsel]??={};f(o)},true);$('rma').onclick=()=>ed(o=>o.d=Math.min(8,(o.d||0)+1));$('rme').onclick=()=>ed(o=>o.d=Math.max(-8,(o.d||0)-1));$('rmu').onclick=()=>ed(o=>o.mu=o.mu?0:1);
-$('rgu').onclick=()=>{let i=1;while(S.rfs.some(x=>x.n=='Riff '+i))i++;S.rfs.push({n:'Riff '+i,r:JSON.parse(pcR())});save();rfU();textoDe('texto').textContent=`Guardado en este navegador como Riff ${i}.`};
-$('rgs').onclick=e=>{const b=e.target.closest('button');if(!b)return;hist_.push(pcR());S.riff=JSON.parse(JSON.stringify(S.rfs[b.dataset.i].r));nsel=null;save();verR(true)};$('rbo').onclick=()=>{S.rfs=S.rfs.filter(x=>JSON.stringify(x.r)!=pcR());save();rfU()};
+// el editor lo dibuja React (src/components/riff); acá se publica lo que solo sabe esta app
+function rfU(){const e=nsel!=null&&ph[-1]?.call?.find(x=>x.id==nsel);tiendaRiff.setState({corriendo:!!run,hayAnterior:hist_.length>0,nota:e&&!run?{texto:`${NOM[md(e.m)]}, ${e.n.s}ª cuerda, ${tr(e.n.f)}`,muda:!!e.mu}:null})}
+const ed=f=>cambR(r=>{const o=r.ed[nsel]??={};f(o)},true);
+registrarAcciones({
+ cambiarRiff:(k,v)=>cambR(f=>{f[k]=v},k=='q'||k=='sg'),
+ otroRitmo:()=>cambR(f=>{f.a=sem()}),otroDibujo:()=>cambR(f=>{f.b=sem()}),
+ volverRiff:()=>{if(hist_.length){S.riff=JSON.parse(hist_.pop());nsel=null;save();verR(true)}},
+ elegirNotaRiff:id=>{if(run||S.mode!='riff')return;nsel=nsel==id?null:id;tab();rfU();if(nsel!=null){audio();unsolo();const k=TL.findIndex(x=>x.id==nsel);tocaR(TL.map(x=>({...x,t:'',mu:0})),k,C.currentTime+.02,15/S.bpm)}},
+ moverNotaRiff:p=>{if(nsel!=null)ed(o=>o.d=Math.max(-8,Math.min(8,(o.d||0)+p)))},
+ silenciarNotaRiff:()=>{if(nsel!=null)ed(o=>o.mu=o.mu?0:1)},
+ guardarRiff:()=>{let i=1;while(S.rfs.some(x=>x.n=='Riff '+i))i++;S.rfs.push({n:'Riff '+i,r:JSON.parse(pcR())});save();rfU();textoDe('texto').textContent=`Guardado en este navegador como Riff ${i}.`},
+ elegirRiffGuardado:i=>{const x=S.rfs[i];if(!x)return;hist_.push(pcR());S.riff=JSON.parse(JSON.stringify(x.r));nsel=null;save();verR(true)},
+ borrarRiffGuardado:()=>{S.rfs=S.rfs.filter(x=>JSON.stringify(x.r)!=pcR());save();rfU()}});
 
 
 /* ---------- controles ---------- */

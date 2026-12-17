@@ -1,3 +1,5 @@
+import type { AjusteRiff } from "./riff";
+
 /*
  * Acciones que React le pide a la app original y que todavía viven ahí
  * (la banda, cambiar de canción, el micrófono...). La app las registra al
@@ -42,6 +44,23 @@ export interface Acciones {
   elegirSeccion(i: number): void;
   /** Practicar solo la parte elegida, o volver al solo entero. */
   practicarSeccion(): void;
+  /** Cambiar un ajuste del riff (cantidad, dibujo, remate, toque, si sigue los acordes). */
+  cambiarRiff(k: AjusteRiff, v: string | number): void;
+  /** Otro ritmo u otro dibujo, con los mismos ajustes. */
+  otroRitmo(): void;
+  otroDibujo(): void;
+  /** Volver al riff anterior. */
+  volverRiff(): void;
+  /** Mover la nota elegida un escalón (+1 más aguda, -1 más grave). */
+  moverNotaRiff(paso: 1 | -1): void;
+  /** Silenciar la nota elegida, o que vuelva a sonar. */
+  silenciarNotaRiff(): void;
+  /** Guardar el riff en este navegador. */
+  guardarRiff(): void;
+  /** Cargar un riff guardado. */
+  elegirRiffGuardado(i: number): void;
+  /** Borrar el guardado igual al riff que suena. */
+  borrarRiffGuardado(): void;
 }
 
 const nada = () => {};
@@ -66,6 +85,15 @@ export const acciones: Acciones = {
   elegirNotaRiff: nada,
   elegirSeccion: nada,
   practicarSeccion: nada,
+  cambiarRiff: nada,
+  otroRitmo: nada,
+  otroDibujo: nada,
+  volverRiff: nada,
+  moverNotaRiff: nada,
+  silenciarNotaRiff: nada,
+  guardarRiff: nada,
+  elegirRiffGuardado: nada,
+  borrarRiffGuardado: nada,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {
