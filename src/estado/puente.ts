@@ -30,6 +30,10 @@ export interface Acciones {
   panel(p: PanelId): void;
   /** Abrir Ajustes en la canción. */
   cambiarCancion(): void;
+  /** Escuchar una nota de reposo, color o tensión sobre el acorde. */
+  oirTipo(k: "r" | "c" | "t"): void;
+  /** Escuchar una técnica: primero sin ella y después con ella. */
+  oirTecnica(k: "h" | "p" | "s" | "b" | "v"): void;
 }
 
 const nada = () => {};
@@ -47,6 +51,8 @@ export const acciones: Acciones = {
   verSiguientes: nada,
   panel: nada,
   cambiarCancion: nada,
+  oirTipo: nada,
+  oirTecnica: nada,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {
