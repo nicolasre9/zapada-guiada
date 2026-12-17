@@ -221,7 +221,8 @@ function dots(){const c=ch(cur.b),nx=run&&cur.i>=12?sig(cur.b)[1]:null,MC=MP(c),
  let zona=null;if(S.mode=='solo'){const f=curP().map(n=>n.f);zona={desde:Math.min(...f)-.5,hasta:Math.max(...f)+.5}}
  tiendaMastil.setState({notas,primerTraste:LI(),ultimoTraste:LS(),sugeridas:SUG,zona,soloAgua:muda()});
  tiendaTablatura.setState({tecnica:act&&!hide?[TN[act.k??act.t],act.x=='b'?'bend hasta '+NOM[act.m%12]:act.x=='v'?'vibrato':''].filter(Boolean).join(' + '):''})}
-function play1(n,mic){if(!mic){audio();if(jam){jam=false;txt()}lead(n.m,C.currentTime+.005,run?.9:1.6)}const c=ch(cur.b),k=kind(n.m,c);tap=n.i;note(n);mio=gid(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},420);ph2.push(k);
+// tocar una nota en la pantalla no hace sonido (se sacó: sonaba a sintetizador); solo la marca
+function play1(n,mic){if(!mic){audio();if(jam){jam=false;txt()}}const c=ch(cur.b),k=kind(n.m,c);tap=n.i;note(n);mio=gid(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},420);ph2.push(k);
  const msg=vale(n.m,c)?`${NOM[n.m%12]} sobre ${cn(cur.b)}: ${IV[iv(n.m,c)]}, ${({r:'reposo',c:'color',t:'tensión. Ahora '+(n.f?'bajá un traste, a ':'resolvé en otra cuerda, en ')+NOM[(n.m+11)%12]})[k]}.`:`${NOM[n.m%12]} no está entre las notas del mapa sobre ${cn(cur.b)}. Si te gustó, usala de paso.`;
  if(run&&mark){const o=Math.max(0,(mark.s&63)+clamp((C.currentTime-(C.outputLatency||0)-mark.t)/mark.sp,0,1)-(mic?.09/mark.sp:0));if(S.mode=='libre'||(S.mode=='solo'&&S.who=='yo')||o>=31){rec.push({o,m:n.m,k});if(S.mode=='solo')all.push({m:n.m,sec:curS()});textoDe('texto').textContent=msg}}else textoDe('texto').textContent=msg}
 tiendaMastil.setState({alTocar:i=>play1(ALL[i])});

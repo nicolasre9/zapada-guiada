@@ -44,10 +44,12 @@ describe("núcleo vs. código original", () => {
     expect(ABIERTAS).toEqual(D.AB);
     expect(CEJILLA_E).toEqual(D.FE);
     expect(CEJILLA_A).toEqual(D.FA);
-    expect(GENEROS).toEqual(D.GE);
-    expect(PATRONES).toEqual(D.PT);
+    // después del original se agregaron géneros, patrones y canciones: los
+    // originales tienen que seguir iguales
+    expect(GENEROS).toMatchObject(D.GE);
+    expect(PATRONES).toMatchObject(D.PT);
     expect(GOLPES).toEqual(D.BR);
-    expect(CANCIONES).toEqual(D.TE);
+    expect(CANCIONES.slice(0, D.TE.length)).toEqual(D.TE);
   });
 
   it("notación (bemoles o sostenidos) en los 84 tonos", () => {

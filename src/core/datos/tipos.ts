@@ -8,7 +8,11 @@ export type GeneroId =
   | "metal"
   | "funk"
   | "pop"
-  | "reggae";
+  | "reggae"
+  | "power"
+  | "grunge"
+  | "grungeLento"
+  | "grungeLimpio";
 
 /** Cómo toca la banda un género. Los patrones tienen una letra por semicorchea. */
 export interface Genero {
