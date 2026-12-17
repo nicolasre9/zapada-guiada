@@ -1,7 +1,7 @@
 /*
  * Paleta de Zapada guiada: mar de noche, luna, coral y agua. Una sola fuente
- * para la app (src/app/(app)/zapada.css), el mástil y las rutas de
- * Tailwind (globals.css, que la expone como bg-sea, text-moon, etc.).
+ * para el mástil y Tailwind (globals.css, que la expone como bg-sea,
+ * text-moon, etc.).
  * Solo variables: no trae reset ni estilos, así no toca la app.
  */
 :root {

@@ -1,5 +1,3 @@
-# CSS de la app tal como venía (se pasa a Tailwind en el rediseño)
-src/app/(app)/zapada.css
 index.html
 
 package-lock.json

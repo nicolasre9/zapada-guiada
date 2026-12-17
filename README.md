@@ -38,9 +38,8 @@ src/
     layout.tsx        layout raíz, neutro (sin CSS global)
     (app)/            todas las rutas: Tailwind, tokens y fuentes
       page.tsx        "/": la app
-      zapada.css      estilos de la app (pasan a Tailwind en el rediseño)
       sistema/        referencia viva del sistema de diseño
-    globals.css       tokens de marca + shadcn
+    globals.css       tokens de marca, shadcn y lo básico de la app (.zapada)
   audio/             motor de audio (Tone.js), reloj y muestras
   components/         componentes de React (ui/: los de shadcn)
   core/               teoría, guitarra, datos y generación (TypeScript puro)

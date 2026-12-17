@@ -30,7 +30,7 @@ export function Cabecera() {
   return (
     <div
       id="hd"
-      className="in pointer-events-none relative flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
+      className="pointer-events-none relative in flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
     >
       <div
         id="hl"
