@@ -14,7 +14,7 @@ import {
   zonasElegidas,
   cuerdasDelGolpe,
 } from "@/core";
-import { MotorAudio, Reloj, abrirOido, bajarMuestras, fantasma, matiz, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
+import { EntradaGuitarra, MotorAudio, Reloj, SeguidorDeNotas, bajarMuestras, fantasma, matiz, conSwing, hz as hzAudio, puedeUsarMicrofono, suavizarNivel } from "@/audio";
 // El mástil es un componente de React (src/components/mastil): esta app calcula
 // qué notas se ven y lo publica en su store (src/estado/mastil).
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";
@@ -242,25 +242,12 @@ const oirTipo=k=>{audio();let c=ch(cur.b),n=MP(c).find(n=>n.m>=57&&kind(n.m,c)==
 
 /* ---------- oído: detecta qué nota suena ---------- */
 /* la altura se detecta en un AudioWorklet (src/audio/oido-worklet.ts) */
-const toM=midiDeHz;
-/* convierte alturas sueltas en notas: ataque, ligado, bend y vibrato */
-function tracker(on){let n=null,c=null,cN=0,off=0,sil=0,slow=0,hs=0,att=-9,H=[],Q=[];
- const start=(m,t,leg)=>{n={m,s:m,t,v:false};H=[];off=0;c=null;cN=0;on({k:'nota',m,leg})};
- return{reset(){n=null;c=null;H=[]},get n(){return n},step(f,conf,rms,t,thr,now=rms,hf=0){
-  if((now>slow*1.6||hf>hs*1.7)&&rms>thr&&t-att>.06)att=t;slow+=(now-slow)*(now>slow?.35:.12);hs+=(hf-hs)*(hf>hs?.35:.12);
-  if(rms<thr||conf<.82||!f){if(++sil>5){n=null;c=null}return null}sil=0;
-  const p=toM(f),m=Math.round(p),d=p-m;if(m!==c)Q=[];Q.push(p);if(Q.length>6)Q.shift();const firme=t-att<.2||Math.abs(p-Q[0])<.018*(Q.length-1);
-  if(n&&Math.abs(p-n.s)<.62){c=null;cN=0;off=0;if(att>n.t+.1&&t-att>.055&&t-att<.16){start(n.s,t,false);att=-9;return p}
-   H.push({t,d:p-n.s});while(H.length&&t-H[0].t>.65)H.shift();if(!n.v&&H.length>18&&t-H[0].t>.5){const a=H.reduce((s,h)=>s+h.d,0)/H.length;let z=0,sd=0;H.forEach((h,i)=>{sd+=(h.d-a)**2;if(i&&(h.d-a)*(H[i-1].d-a)<0)z++});if(Math.sqrt(sd/H.length)>.06&&z>3&&z<14){n.v=true;on({k:'vibrato',m:n.s})}}return p}
-  if(n&&Math.abs(d)>.22)off++;
-  if(m===c&&Math.abs(d)<.4)cN++;else{c=m;cN=1}
-  if((cN>2&&firme)||(!n&&cN>1)){const j=n?m-n.s:0;if(n&&j==n.m-n.s){n.s=m;H=[];off=0}else if(n&&off>(n.s>n.m?1:3)&&j>0&&m-n.m<4&&t-att>.1){n.s=m;H=[];off=0;on({k:'bend',m,de:n.m})}else if(!(n&&n.s!=n.m&&off>3&&j<0&&m>=n.m&&t-att>.1)){if(n&&m==n.m&&t-att>.12&&t-n.t<.3){n.s=m;off=0}else start(m,t,!!n&&t-att>.12)}else{n.s=m;off=0}}
-  return p}}}
+/* el seguidor de notas (ataque, ligado, bend, vibrato) está en src/audio/seguidor */
 
 /* ---------- entrada de la guitarra ---------- */
-let top1=false;try{top1=window.top===window}catch(e){}const PUEDE=top1&&!!navigator.mediaDevices?.getUserMedia;
-let mst=null,msrc,oido=null,mon=false,afi=false,hear=-9,bajo=0;const reloj=()=>performance.now()/1000;
-const TR=tracker(e=>{if(!mon||afi)return;if(e.k=='nota')oi(e);else if(e.k=='bend')oiBend(e);else if(lastMic&&reloj()-lastMic<2)textoDe('posicion').textContent+=textoDe('posicion').textContent.includes('vibrato')?'':', vibrato'});let lastMic=0;
+const PUEDE=puedeUsarMicrofono();
+let mon=false,afi=false,hear=-9,bajo=0;const reloj=()=>performance.now()/1000;
+const TR=new SeguidorDeNotas(e=>{if(!mon||afi)return;if(e.k=='nota')oi(e);else if(e.k=='bend')oiBend(e);else if(lastMic&&reloj()-lastMic<2)textoDe('posicion').textContent+=textoDe('posicion').textContent.includes('vibrato')?'':', vibrato'});let lastMic=0;
 /* la misma altura está en varios lugares del mástil: elige el más cercano a donde venías tocando */
 // la misma altura está en varias cuerdas: se elige según dónde viene la mano (src/core/guitarra/ubicar)
 const donde=m=>{const mapa=new Set(MP(ch(cur.b)).map(n=>n.i));return ubicarNota(ALL.filter(n=>n.m==m&&ok60(n)),oidas,ahora(),n=>mapa.has(n.i))};
@@ -269,19 +256,18 @@ const sorda=()=>{if(act)hear=reloj();if(reloj()-hear<.35)return true;if(!run)ret
 function oi(e){if(sorda()||muda())return;lastMic=reloj();const n=donde(e.m);if(n)play1(n,true);else{textoDe('posicion').textContent=NOM[e.m%12]+(e.m>64+LS()?', traste '+(e.m-64):', fuera del mapa');textoDe('texto').textContent=`${NOM[e.m%12]} sobre ${cn(cur.b)}: ${({r:'reposo',c:'color',t:'tensión'})[kind(e.m,ch(cur.b))]}. Está fuera de los trastes que se ven.`}}
 function oiBend(e){if(sorda()||!last)return;lastMic=reloj();const k=kind(e.m,ch(cur.b));if(rec.length)Object.assign(rec[rec.length-1],{m:e.m,k});if(ph2.length)ph2[ph2.length-1]=k;textoDe('posicion').textContent=`${last.s}ª cuerda, ${tr(last.f)}, bend`;textoDe('texto').textContent=`Bend hasta ${NOM[e.m%12]} sobre ${cn(cur.b)}: ${IV[iv(e.m,ch(cur.b))]}, ${({r:'reposo',c:'color',t:'tensión'})[k]}.`}
 function micUI(x){tiendaMicrofono.setState({escuchando:mon,mensaje:x||(mon?'Escuchando. Tocá una nota por vez.':'El audio se analiza en tu computadora y no se guarda ni se envía.')})}
-async function micOpen(){audio();const q=id=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:S.parl,noiseSuppression:false,autoGainControl:false,...(id?{deviceId:{exact:id}}:{})}});
- try{try{mst=await q(S.dev)}catch(e){if(!S.dev)throw e;S.dev='';mst=await q('')}}catch(e){return e.name=='NotAllowedError'?'El navegador no dio permiso para usar el micrófono. Habilitalo en el ícono al lado de la dirección y probá de nuevo.':e.name=='NotFoundError'?'No encontré ningún micrófono ni placa conectada.':'No pude abrir la entrada de audio. Fijate si la está usando otro programa.'}
- msrc=C.createMediaStreamSource(mst);TR.reset();oido?.cerrar();try{oido=await abrirOido(msrc,escucha);oido.configurar(10**(S.gate/20),afi)}catch(e){mst.getTracks().forEach(t=>t.stop());mst=null;return'Este navegador no puede analizar el audio de la entrada. Probá con Chrome, Edge, Firefox o Safari actualizados.'}
- const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind=='audioinput'),cur=mst.getAudioTracks()[0]?.getSettings?.().deviceId;tiendaMicrofono.setState({dispositivos:l.map((d,i)=>({id:d.deviceId,nombre:d.label||'Entrada '+(i+1)})),actual:cur||''});mst.getAudioTracks()[0].onended=()=>{mon=false;micClose();micUI('La entrada se desconectó.')};return''}
-function micClose(){if(mon||afi)return;oido?.cerrar();oido=null;mst?.getTracks().forEach(t=>{t.onended=null;t.stop()});msrc?.disconnect();mst=null;tiendaMicrofono.setState({nivel:-99})}
-let abre=null;const micOn=()=>mst?Promise.resolve(''):(abre??=micOpen().finally(()=>abre=null));
+/* abrir, cerrar y escuchar la entrada: src/audio/entrada */
+const EG=new EntradaGuitarra(escucha,()=>{mon=false;micClose();micUI('La entrada se desconectó.')});
+async function micOpen(){audio();TR.reset();const r=await EG.abrir(C,{dispositivo:S.dev,ecos:S.parl,umbral:10**(S.gate/20),afinador:afi});if(r.error)return r.error;if(r.volvioAlSistema)S.dev='';tiendaMicrofono.setState({dispositivos:r.dispositivos,actual:r.actual});return''}
+function micClose(){if(mon||afi)return;EG.cerrar();tiendaMicrofono.setState({nivel:-99})}
+let abre=null;const micOn=()=>EG.abierta?Promise.resolve(''):(abre??=micOpen().finally(()=>abre=null));
 async function micToggle(){if(!PUEDE){S.aj='guitarra';save();abrirPanel('ps1');return}if(mon){mon=false;micClose();micUI();return}tiendaMicrofono.setState({mensaje:'Pidiendo permiso…'});const e=await micOn();mon=!e;micUI(e);if(e&&tiendaPantalla.getState().panel!='ps1'){S.aj='guitarra';save();abrirPanel('ps1')}}
 /* cada medida del oído (15 ms): niveles de la entrada y altura detectada */
-function escucha(z){if(!mst)return;const rms=z.rms,thr=10**(S.gate/20),db=20*Math.log10(rms+1e-6);bajo+=(db-bajo)*(db>bajo?.6:.12);if(tiendaPantalla.getState().panel=='ps1')tiendaMicrofono.setState({nivel:bajo});oido?.configurar(thr,afi);
+function escucha(z){const rms=z.rms,thr=10**(S.gate/20);bajo=suavizarNivel(bajo,rms);if(tiendaPantalla.getState().panel=='ps1')tiendaMicrofono.setState({nivel:bajo});EG.configurar(thr,afi);
  if(afi){afinador.oir({f:z.f,c:z.c},reloj());return}
- TR.step(z.f,z.c,rms,reloj(),thr,z.ahora,z.agudos)}
+ TR.paso(z.f,z.c,rms,reloj(),thr,z.ahora,z.agudos)}
 tiendaMicrofono.setState({puede:PUEDE});registrarAcciones({alternarMicrofono:micToggle});
-const reabre=async()=>{save();if(!mst)return;const m=mon,a=afi;mon=afi=false;micClose();const e=await micOn();mon=m&&!e;afi=a;micUI(e)};
+const reabre=async()=>{save();if(!EG.abierta)return;const m=mon,a=afi;mon=afi=false;micClose();const e=await micOn();mon=m&&!e;afi=a;micUI(e)};
 micUI();
 
 /* ---------- afinador ---------- */
