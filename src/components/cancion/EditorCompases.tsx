@@ -6,9 +6,18 @@
  * compases; y la mano derecha: el patrón, pintado casillero por casillero, y
  * su tablatura. La banda y el sonido son de la sesión (se le piden por
  * src/estado/puente); el compás elegido y lo que suena los publica ella
- * (src/estado/compas). Usa los ids de la app original para verse igual.
+ * (src/estado/compas).
  */
 import { useEffect, useRef, useState } from "react";
+
+import {
+  Campo,
+  Desplegable,
+  Nota,
+  Plegable,
+  Segmentado,
+} from "@/components/ajustes/controles";
+import { Button } from "@/components/ui/button";
 
 import {
   GOLPES,
@@ -22,6 +31,7 @@ import {
 import { useCompas } from "@/estado/compas";
 import { acciones } from "@/estado/puente";
 import { useZapada } from "@/estado/zapada";
+import { cn } from "@/lib/utils";
 
 import {
   MAX_COMPASES,
@@ -34,6 +44,7 @@ import {
   textoDelAcorde,
   textoDelCambio,
 } from "./compases";
+import { FILA } from "./DatosCancion";
 
 /** El compás elegido, dentro de la canción (que puede haber quedado más corta). */
 function useElegido() {
@@ -42,15 +53,34 @@ function useElegido() {
   return Math.max(0, Math.min(sel, n - 1));
 }
 
-/** Diagrama de la forma del acorde (como el de la app original). */
-function Diagrama({ v, zurdo }: { v: Version; zurdo: boolean }) {
+const TINTA = "#0a2126";
+const APAGADO = "#b3cbca";
+
+/** Diagrama de la forma del acorde. */
+function Diagrama({
+  v,
+  zurdo,
+  className,
+}: {
+  v: Version;
+  zurdo: boolean;
+  className?: string;
+}) {
   const [, f, d] = v;
   const hi = Math.max(...f);
   const st = hi > 4 ? Math.min(...f.filter((x) => x > 0)) : 1;
   const X = (x: number) => 18 + (zurdo ? 5 - x : x) * 16;
   const Y = (k: number) => 24 + k * 20;
   return (
-    <svg viewBox="0 0 116 108" aria-hidden="true">
+    <svg
+      viewBox="0 0 116 108"
+      aria-hidden="true"
+      className={className}
+      textAnchor="middle"
+      fontSize={13}
+      fontWeight={700}
+      fill={TINTA}
+    >
       {[0, 1, 2, 3, 4].map((k) => (
         <line
           key={"t" + k}
@@ -73,7 +103,7 @@ function Diagrama({ v, zurdo }: { v: Version; zurdo: boolean }) {
             strokeWidth="1.3"
           />
           {f[x] < 1 ? (
-            <text className="o" x={X(x)} y="16">
+            <text fill={APAGADO} x={X(x)} y="16">
               {f[x] ? "x" : "o"}
             </text>
           ) : (
@@ -87,7 +117,7 @@ function Diagrama({ v, zurdo }: { v: Version; zurdo: boolean }) {
         </g>
       ))}
       {st > 1 && (
-        <text className="o" x={zurdo ? 108 : 7} y={Y(0) + 15}>
+        <text fill={APAGADO} x={zurdo ? 108 : 7} y={Y(0) + 15}>
           {st}
         </text>
       )}
@@ -112,99 +142,155 @@ export function CompasPorCompas() {
   const otro = (r: number, q: string) =>
     acciones.cambiarAcordeCompas(r + ":" + q);
   return (
-    <div className={big ? undefined : "lar"} style={{ display: "contents" }}>
-      <h2>Compás por compás</h2>
-      <div id="cards">
+    <>
+      <h2 className="mt-8 mb-3">Compás por compás</h2>
+      <div id="cards" className="grid grid-cols-4 gap-2 max-[620px]:gap-1.25">
         {song.c.map((_, b) => {
           const v = forma(b);
           return (
             <button
               key={b}
+              type="button"
               aria-pressed={b == sel}
               aria-label={`Compás ${b + 1}: ${v[0]}`}
-              className={suena?.b == b ? "now" : undefined}
+              className={cn(
+                "flex rounded-[14px] border-2 border-transparent bg-deep transition-colors hover:border-field aria-pressed:border-moon aria-pressed:bg-deep aria-pressed:text-ink",
+                big
+                  ? "flex-col items-center gap-0.5 px-1.5 pt-2.5 pb-2 max-[620px]:px-0.5"
+                  : "min-h-12 items-baseline gap-2 px-3 py-2 max-[620px]:px-2",
+                suena?.b == b && "bg-field aria-pressed:bg-field",
+              )}
               onClick={() => acciones.elegirCompas(b)}
             >
-              {big ? <Diagrama v={v} zurdo={zurdo} /> : <small>{b + 1}</small>}
-              <b>{v[0]}</b>
+              {big ? (
+                <Diagrama
+                  v={v}
+                  zurdo={zurdo}
+                  className="h-auto w-full max-w-[150px]"
+                />
+              ) : (
+                <small className="text-[13px] text-soft">{b + 1}</small>
+              )}
+              <b
+                className={cn(
+                  "font-display leading-tight font-normal",
+                  big
+                    ? "text-[clamp(16px,3vw,25px)]"
+                    : "text-[clamp(16px,2.4vw,21px)]",
+                )}
+              >
+                {v[0]}
+              </b>
             </button>
           );
         })}
       </div>
-      <div className="ln2">
-        <div id="sd">{!big && <Diagrama v={o} zurdo={zurdo} />}</div>
-        <p className="n" id="chg" style={{ margin: 0 }}>
+      <div className={FILA}>
+        {!big && (
+          <div id="sd" className="w-[118px] flex-none">
+            <Diagrama v={o} zurdo={zurdo} className="block w-full" />
+          </div>
+        )}
+        <Nota id="chg" className="flex-[1_1_240px]">
           {textoDelCambio(o, forma((sel + 1) % N))}
-        </p>
+        </Nota>
       </div>
-      <div id="pickh">
-        <b id="ph">Compás {sel + 1}</b>
-        <div className="seg" id="vs">
-          {V.length > 1 &&
-            V.map((v, i) => (
-              <button
-                key={i}
-                aria-pressed={(song.v[sel] || 0) == i}
-                onClick={() => acciones.elegirVersion(i)}
-              >
-                {v[0]}
-                {i ? ", más atmósfera" : ", simple"}
-              </button>
-            ))}
-        </div>
+      <div
+        id="pickh"
+        className="mt-5 mb-2.5 flex flex-wrap items-center justify-between gap-x-4.5 gap-y-2"
+      >
+        <b id="ph" className="text-[17px] font-semibold">
+          Compás {sel + 1}
+        </b>
+        {V.length > 1 && (
+          <Segmentado
+            id="vs"
+            etiqueta="Forma del acorde"
+            valor={song.v[sel] || 0}
+            opciones={V.map(
+              (v, i) =>
+                [i, v[0] + (i ? ", más atmósfera" : ", simple")] as const,
+            )}
+            onCambio={(i) => acciones.elegirVersion(i)}
+          />
+        )}
       </div>
-      <div id="cho">
+      <div id="cho" className="grid grid-cols-7 gap-2 max-[620px]:grid-cols-4">
         {lista.map((c) => (
           <button
             key={c}
+            type="button"
             aria-pressed={song.c[sel] == c}
             onClick={() => acciones.cambiarAcordeCompas(c)}
+            className="group/ac flex flex-col items-center justify-center rounded-[14px] bg-field px-1.5 py-2.5 text-sm leading-snug font-normal transition-colors hover:bg-field/75 aria-pressed:bg-moon aria-pressed:text-[#132628]"
           >
-            <b>{nombreAcorde(acorde(c), cifrado)}</b>
-            {bien.includes(c) ? <em>Va bien</em> : <span>&nbsp;</span>}
+            <b className="font-display text-[21px] leading-tight font-normal">
+              {nombreAcorde(acorde(c), cifrado)}
+            </b>
+            {bien.includes(c) ? (
+              <em className="font-semibold text-moon not-italic group-aria-pressed/ac:text-inherit">
+                Va bien
+              </em>
+            ) : (
+              <span>&nbsp;</span>
+            )}
           </button>
         ))}
       </div>
-      <p className="n" id="chd">
+      <Nota id="chd" className="mt-2.5">
         {textoDelAcorde(song, sel)}
-      </p>
-      <div className="ln2">
-        <button
+      </Nota>
+      <div className={FILA}>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
           disabled={N >= MAX_COMPASES}
           onClick={() => acciones.agregarCompas()}
         >
           Agregar un compás
-        </button>
-        <button disabled={N < 2} onClick={() => acciones.quitarCompas()}>
+        </Button>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          disabled={N < 2}
+          onClick={() => acciones.quitarCompas()}
+        >
           Quitar este
-        </button>
+        </Button>
       </div>
-      <details>
-        <summary>Otro acorde</summary>
-        <div className="g2" style={{ paddingBottom: 10 }}>
-          <label>
-            <span>Fundamental</span>
-            <select value={A.r} onChange={(e) => otro(+e.target.value, A.q)}>
+      <Plegable titulo="Otro acorde">
+        <div className="grid grid-cols-4 items-end gap-x-4 gap-y-3.5 pb-2.5 max-[820px]:grid-cols-2">
+          <Campo titulo="Fundamental" etiqueta>
+            <Desplegable
+              className="bg-deep"
+              value={A.r}
+              onChange={(e) => otro(+e.target.value, A.q)}
+            >
               {cifrado.map((x, i) => (
                 <option key={i} value={i}>
                   {`${x} (${notas[i]})`}
                 </option>
               ))}
-            </select>
-          </label>
-          <label>
-            <span>Tipo</span>
-            <select value={A.q} onChange={(e) => otro(A.r, e.target.value)}>
+            </Desplegable>
+          </Campo>
+          <Campo titulo="Tipo" etiqueta>
+            <Desplegable
+              className="bg-deep"
+              value={A.q}
+              onChange={(e) => otro(A.r, e.target.value)}
+            >
               {TIPOS.map(([q, n]) => (
                 <option key={q} value={q}>
                   {n}
                 </option>
               ))}
-            </select>
-          </label>
+            </Desplegable>
+          </Campo>
         </div>
-      </details>
-    </div>
+      </Plegable>
+    </>
   );
 }
 
@@ -245,11 +331,16 @@ function TablaCompas({
       role="img"
       aria-label="Tablatura del compás"
       viewBox={w ? `0 0 ${w} 148` : undefined}
+      className="mt-3.5 block h-[148px] w-full"
+      textAnchor="middle"
+      fontSize={15}
+      fontWeight={700}
+      fill="#fff"
     >
       {w > 0 && (
         <>
           <rect
-            className="hl"
+            fill="#ffffff2e"
             x={paso == null ? -40 : X(paso) - 12}
             y="4"
             width="24"
@@ -257,7 +348,14 @@ function TablaCompas({
             rx="6"
           />
           {[0, 1, 2, 3, 4, 5].map((x) => (
-            <line key={"l" + x} x1="0" x2={w} y1={L(x)} y2={L(x)} />
+            <line
+              key={"l" + x}
+              x1="0"
+              x2={w}
+              y1={L(x)}
+              y2={L(x)}
+              stroke="#55797f"
+            />
           ))}
           {[...patron].map((k, i) => (
             <g key={i}>
@@ -268,6 +366,7 @@ function TablaCompas({
                     y={L(x) - 8}
                     width={f > 9 ? 17 : 12}
                     height="16"
+                    fill="var(--sea)"
                   />
                   <text x={X(i) + (f > 9 ? 2 : 0)} y={L(x) + 5.3}>
                     {k == "X" ? "x" : f}
@@ -275,7 +374,13 @@ function TablaCompas({
                 </g>
               ))}
               {i % 4 == 0 && (
-                <text className="ct" x={X(i)} y="138">
+                <text
+                  x={X(i)}
+                  y="138"
+                  fontSize={13}
+                  fontWeight={500}
+                  fill="var(--soft)"
+                >
                   {i / 4 + 1}
                 </text>
               )}
@@ -286,6 +391,15 @@ function TablaCompas({
     </svg>
   );
 }
+
+const ROTULO = "mt-3.5 mb-1.5 block text-sm font-semibold text-soft";
+
+/** El color de cada casillero pintado: golpe, apagado o nota suelta. */
+const PINTADO: Record<string, string> = {
+  R: "bg-moon text-[#132628]",
+  X: "bg-coral text-[#2b0f09]",
+  N: "bg-aqua text-[#0a2126]",
+};
 
 export function ManoDerecha() {
   const song = useZapada((s) => s.song);
@@ -302,48 +416,52 @@ export function ManoDerecha() {
     acciones.cambiarPatron(a.join(""), i);
   };
   return (
-    <details id="mdd">
-      <summary>La mano derecha</summary>
-      <span className="lab">Patrones</span>
-      <div className="seg" id="pre">
-        {Object.entries(PATRONES).map(([n, v]) => (
-          <button
-            key={n}
-            aria-pressed={v == p}
-            onClick={() => acciones.cambiarPatron(v)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-      <span className="lab">Golpe para pintar</span>
-      <div className="seg" id="br">
-        {GOLPES.map(([k, n]) => (
-          <button
-            key={k}
-            aria-pressed={k == pincel}
-            onClick={() => setPincel(k)}
-          >
-            {n}
-            {/[1-4]/.test(k) ? " cuerda" : ""}
-          </button>
-        ))}
-      </div>
-      <div id="cells">
+    <Plegable id="mdd" titulo="La mano derecha">
+      <span className={ROTULO}>Patrones</span>
+      <Segmentado
+        id="pre"
+        etiqueta="Patrones"
+        valor={Object.keys(PATRONES).find((n) => PATRONES[n] == p) ?? ""}
+        opciones={Object.keys(PATRONES).map((n) => [n, n] as const)}
+        onCambio={(n) => acciones.cambiarPatron(PATRONES[n])}
+      />
+      <span className={ROTULO}>Golpe para pintar</span>
+      <Segmentado
+        id="br"
+        etiqueta="Golpe para pintar"
+        valor={pincel}
+        opciones={GOLPES.map(
+          ([k, n]) => [k, n + (/[1-4]/.test(k) ? " cuerda" : "")] as const,
+        )}
+        onCambio={(k) => setPincel(String(k))}
+      />
+      <div
+        id="cells"
+        className="mt-3.5 grid grid-cols-16 gap-1 max-[620px]:grid-cols-8"
+      >
         {[...p].map((k, i) => {
           const c = casillero(k, i);
-          const ahora = suena?.i == i ? "now" : "";
           return (
             <button
               key={i}
-              className={
-                [c.clase, ahora].filter(Boolean).join(" ") || undefined
-              }
+              type="button"
+              className={cn(
+                "flex min-h-15 flex-col items-center justify-center rounded-lg p-0 leading-[1.15] font-bold",
+                PINTADO[c.clase] ?? (i % 4 ? "bg-deep" : "bg-[#203c3f]"),
+                suena?.i == i && "outline-3 -outline-offset-1 outline-white",
+              )}
               aria-label={`Casillero ${i + 1}: ${c.nombre}`}
               onClick={() => pintar(i)}
             >
               <span>{c.signo || " "}</span>
-              <small>{c.cuenta || " "}</small>
+              <small
+                className={cn(
+                  "text-[13px] font-medium",
+                  !c.clase && "text-soft",
+                )}
+              >
+                {c.cuenta || " "}
+              </small>
             </button>
           );
         })}
@@ -354,6 +472,6 @@ export function ManoDerecha() {
         id={song.c[b]}
         paso={suena ? suena.i : null}
       />
-    </details>
+    </Plegable>
   );
 }
