@@ -1,6 +1,6 @@
 /*
  * Lo que muestra el mástil de la app: qué notas se ven y cómo, qué se tocó
- * y qué conviene tocar después. Lo calcula la app original (src/legacy) con
+ * y qué conviene tocar después. Lo calcula la sesión (src/motor/sesion) con
  * la teoría y el acorde que suena, y lo dibuja el componente Mastil.
  */
 import { createStore } from "zustand/vanilla";

@@ -3,9 +3,9 @@ import type { AcordeId, GeneroId, ModoId } from "@/core";
 import type { AjusteRiff } from "./riff";
 
 /*
- * Acciones que React le pide a la app original y que todavía viven ahí
- * (la banda, cambiar de canción, el micrófono...). La app las registra al
- * iniciar con `registrarAcciones`; hasta entonces no hacen nada.
+ * Acciones que React le pide a la sesión (src/motor/sesion): la banda,
+ * cambiar de canción, el micrófono... La sesión las registra al iniciar con
+ * `registrarAcciones`; hasta entonces no hacen nada.
  */
 export interface Acciones {
   /** Elegir una canción de la lista: "t3" (incluida) o "m0" (propia). */

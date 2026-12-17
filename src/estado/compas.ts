@@ -1,6 +1,6 @@
 /*
  * Compás por compás. La canción vive en el estado de la zapada (song); acá la
- * app original publica lo que solo ella sabe: qué compás está elegido y, con
+ * sesión publica lo que solo ella sabe: qué compás está elegido y, con
  * la banda tocando, qué compás y qué casillero suenan.
  */
 import { createStore } from "zustand/vanilla";

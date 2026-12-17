@@ -4,8 +4,8 @@
  * El editor de canción, compás por compás: cada compás con su forma, qué
  * dedos quedan apoyados al cambiar, qué acordes van bien y agregar o quitar
  * compases; y la mano derecha: el patrón, pintado casillero por casillero, y
- * su tablatura. La banda y el sonido siguen en la app original
- * (src/estado/puente); el compás elegido y lo que suena los publica ella
+ * su tablatura. La banda y el sonido son de la sesión (se le piden por
+ * src/estado/puente); el compás elegido y lo que suena los publica ella
  * (src/estado/compas). Usa los ids de la app original para verse igual.
  */
 import { useEffect, useRef, useState } from "react";

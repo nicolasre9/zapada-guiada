@@ -1,5 +1,5 @@
 /*
- * Cómo está la entrada de la guitarra. Lo publica la app original, que abre
+ * Cómo está la entrada de la guitarra. Lo publica la sesión, que abre
  * el micrófono y analiza el audio; lo muestra el panel de Ajustes.
  */
 import { createStore } from "zustand/vanilla";

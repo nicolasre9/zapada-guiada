@@ -1,5 +1,5 @@
 /*
- * La tablatura de la frase (o del riff) que suena. La app original decide
+ * La tablatura de la frase (o del riff) que suena. La sesión decide
  * qué frase mostrar y la publica acá; el componente de React la dibuja.
  */
 import { createStore } from "zustand/vanilla";

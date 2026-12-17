@@ -2,9 +2,8 @@
 
 /*
  * El contenido del panel de Ajustes: pestañas Banda, Notas, Frases y
- * Guitarra. Lee y cambia el estado de la app (src/estado); lo que todavía
- * hace la app original (cambiar de canción, el micrófono) lo pide por el
- * puente.
+ * Guitarra. Lee y cambia el estado de la app (src/estado); lo que hace la
+ * sesión (cambiar de canción, el micrófono) lo pide por el puente.
  */
 import { useEffect, useRef } from "react";
 

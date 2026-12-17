@@ -1,6 +1,6 @@
 /*
  * El mapa del modo Solo: qué parte suena o está elegida, si se practica una
- * sola parte y por dónde va la banda. Lo publica la app original.
+ * sola parte y por dónde va la banda. Lo publica la sesión.
  */
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";

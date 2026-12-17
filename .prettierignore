@@ -1,12 +1,10 @@
-# Código original montado tal cual (etapa 1)
-public/legacy/
-src/legacy/markup.ts
+# CSS de la app tal como venía (se pasa a Tailwind en el rediseño)
+src/app/zapada.css
 index.html
 
 package-lock.json
 .next/
 AGENTS.md
-src/legacy/app.js
 
 # Fixtures generados (scripts/fixtures-generacion.ts)
 src/core/__fixtures__/generacion.json

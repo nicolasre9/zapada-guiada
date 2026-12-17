@@ -1,7 +1,7 @@
 /*
  * Estado de la app: lo que elige quien toca y lo que se guarda en el
  * navegador (localStorage.zapada). Vive en un store de Zustand para que los
- * componentes de React lo lean. La app original (src/legacy) lo usa como su
+ * componentes de React lo lean. La sesión (src/motor/sesion) lo usa como su
  * estado: lo cambia en el lugar y lo vuelve a publicar con `publicar` cada vez
  * que guarda.
  */
@@ -255,14 +255,14 @@ function navegador() {
 }
 
 /**
- * Publica el estado que la app original modificó en el lugar, como un objeto
+ * Publica el estado que la sesión modificó en el lugar, como un objeto
  * nuevo para que React se entere.
  * La copia pasa por JSON: queda igual a lo que se guarda.
  */
 export const publicar = (s: EstadoZapada) =>
   tiendaZapada.setState(JSON.parse(JSON.stringify(s)) as EstadoZapada, true);
 
-/** Cambia una parte del estado desde React; la app original se entera y reacciona. */
+/** Cambia una parte del estado desde React; la sesión se entera y reacciona. */
 export const cambiar = (parcial: Partial<EstadoZapada>) =>
   tiendaZapada.setState(parcial);
 
