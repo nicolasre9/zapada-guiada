@@ -3,13 +3,16 @@
 /*
  * Los paneles laterales (Afinador, Ayuda y Ajustes): se abre uno a la vez
  * desde la barra. Al abrirse toman el foco; Escape o la cruz los cierran y
- * el foco vuelve a su botón. Usan las clases de la app original (.pn).
+ * el foco vuelve a su botón. A la derecha en la pantalla grande; en el
+ * celular, una hoja que sube desde abajo.
  */
+import { X } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 import { PanelAfinador } from "@/components/afinador/PanelAfinador";
 import { PanelAjustes } from "@/components/ajustes/PanelAjustes";
 import { PanelAyuda } from "@/components/ayuda/PanelAyuda";
+import { Button } from "@/components/ui/button";
 import {
   cerrarPanel,
   tiendaPantalla,
@@ -79,31 +82,25 @@ function Panel(p: {
   return (
     <aside
       ref={caja}
-      className="pn"
+      className="fixed inset-y-0 right-0 z-20 flex w-[min(430px,100%)] flex-col bg-deep shadow-[-14px_0_40px_#0009] outline-none max-[620px]:top-auto max-[620px]:h-[68%] max-[620px]:w-full max-[620px]:rounded-t-[20px] max-[620px]:shadow-[0_-14px_40px_#000a]"
       id={p.id}
       role="dialog"
       aria-label={p.titulo}
       tabIndex={-1}
       hidden={!p.abierto}
     >
-      <header>
-        <h2>{p.titulo}</h2>
-        <button
+      <header className="flex items-center justify-between gap-3 px-5 pt-3.5 pb-3">
+        <h2 className="text-moon">{p.titulo}</h2>
+        <Button
           type="button"
+          variant="borde"
+          size="pildora-icon"
+          className="size-11"
           aria-label={`Cerrar ${p.titulo.toLowerCase()}`}
           onClick={() => cerrar(p.id)}
         >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
+          <X aria-hidden />
+        </Button>
       </header>
       {p.children}
     </aside>

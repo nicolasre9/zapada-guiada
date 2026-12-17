@@ -8,6 +8,7 @@
 import { useEffect, useRef } from "react";
 
 import { VARIANTES } from "@/components/mastil/geometria";
+import { Button } from "@/components/ui/button";
 import {
   PARAMETROS_DIFICULTAD,
   dificultad,
@@ -18,7 +19,20 @@ import { enMedidor, useMicrofono } from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, type EstadoZapada } from "@/estado/zapada";
 
-import { Casilla, Deslizador, Mezcla, Segmentado } from "./controles";
+import {
+  Campo,
+  Casilla,
+  Cuerpo,
+  Deslizador,
+  Desplegable,
+  Enlace,
+  Mezcla,
+  Nota,
+  Pestanas,
+  Seccion,
+  Segmentado,
+  Subtitulo,
+} from "./controles";
 import {
   ENLACES_TEXTO,
   NIVELES,
@@ -52,18 +66,18 @@ export function PanelAjustes() {
 
   return (
     <>
-      <Segmentado
+      <Pestanas
         etiqueta="Secciones de los ajustes"
         valor={pestana}
         opciones={PESTANAS}
         onCambio={(aj) => cambiar({ aj })}
       />
-      <div className="bd" ref={cuerpo}>
+      <Cuerpo ref={cuerpo}>
         {pestana == "banda" && <Banda s={s} />}
         {pestana == "notas" && <Notas s={s} />}
         {pestana == "frases" && <Frases s={s} />}
         {pestana == "guitarra" && <Guitarra s={s} />}
-      </div>
+      </Cuerpo>
     </>
   );
 }
@@ -71,12 +85,12 @@ export function PanelAjustes() {
 type Props = { s: EstadoZapada };
 
 function Banda({ s }: Props) {
+  const solo = s.mode == "solo";
   return (
     <>
-      <section id="o2">
-        <label className="f">
-          <span>Canción</span>
-          <select
+      <Seccion id="o2">
+        <Campo titulo="Canción" etiqueta>
+          <Desplegable
             value={s.song.id}
             onChange={(e) =>
               e.target.value && acciones.elegirTema(e.target.value)
@@ -92,40 +106,42 @@ function Banda({ s }: Props) {
                 ))}
               </optgroup>
             ))}
-          </select>
-        </label>
-        <p className="m">{textoDelTema(s.song)}</p>
-        <p className="m">
+          </Desplegable>
+        </Campo>
+        <Nota>{textoDelTema(s.song)}</Nota>
+        <Nota>
           Para escribir tus acordes o cambiar el tono, entrá a Canción.
-        </p>
+        </Nota>
         {!!s.song.rf && (
-          <div>
-            <p className="m">La banda está tocando tu riff.</p>
-            <button
+          <div className="space-y-2">
+            <Nota>La banda está tocando tu riff.</Nota>
+            <Button
               type="button"
-              style={{ marginTop: 8 }}
+              variant="campo"
+              size="pildora"
               onClick={() => acciones.sacarRiff()}
             >
               Sacar el riff
-            </button>
+            </Button>
           </div>
         )}
-      </section>
-      <section>
-        <div className="f" id="inf">
-          <span>Intensidad</span>
-          <Segmentado
-            etiqueta="Intensidad"
-            valor={s.int}
-            opciones={[
-              [0, "Íntima"],
-              [1, "Banda"],
-              [2, "Explosión"],
-              [3, "Va creciendo"],
-            ]}
-            onCambio={(int) => cambiar({ int })}
-          />
-        </div>
+      </Seccion>
+      <Seccion>
+        {!solo && (
+          <Campo titulo="Intensidad" id="inf">
+            <Segmentado
+              etiqueta="Intensidad"
+              valor={s.int}
+              opciones={[
+                [0, "Íntima"],
+                [1, "Banda"],
+                [2, "Explosión"],
+                [3, "Va creciendo"],
+              ]}
+              onCambio={(int) => cambiar({ int })}
+            />
+          </Campo>
+        )}
         <div id="mix">
           <Mezcla
             id="bpm"
@@ -147,10 +163,9 @@ function Banda({ s }: Props) {
             />
           ))}
         </div>
-      </section>
-      <section>
-        <div className="f">
-          <span>Sonido de la guitarra de la banda</span>
+      </Seccion>
+      <Seccion>
+        <Campo titulo="Sonido de la guitarra de la banda">
           <Segmentado
             etiqueta="Sonido de la guitarra de la banda"
             valor={s.snd}
@@ -162,29 +177,19 @@ function Banda({ s }: Props) {
             ]}
             onCambio={(snd) => cambiar({ snd })}
           />
-        </div>
-        <p className="m">
+        </Campo>
+        <Nota>
           Guitarras y bajo grabados:{" "}
-          <a
-            href="https://github.com/nbrosowsky/tonejs-instruments"
-            target="_blank"
-            rel="noopener"
-            style={{ color: "var(--moon)" }}
-          >
+          <Enlace href="https://github.com/nbrosowsky/tonejs-instruments">
             tonejs-instruments
-          </a>
+          </Enlace>
           , de Nicholaus Brosowsky (CC BY 3.0). Batería grabada:{" "}
-          <a
-            href="https://github.com/sfzinstruments/virtuosity_drums"
-            target="_blank"
-            rel="noopener"
-            style={{ color: "var(--moon)" }}
-          >
+          <Enlace href="https://github.com/sfzinstruments/virtuosity_drums">
             Virtuosity Drums
-          </a>
+          </Enlace>
           , de Versilian Studios y Karoryfer Samples (CC0).
-        </p>
-      </section>
+        </Nota>
+      </Seccion>
     </>
   );
 }
@@ -192,9 +197,8 @@ function Banda({ s }: Props) {
 function Notas({ s }: Props) {
   return (
     <>
-      <section>
-        <div className="f">
-          <span>Cuánto mástil se ve</span>
+      <Seccion>
+        <Campo titulo="Cuánto mástil se ve">
           <Segmentado
             etiqueta="Cuánto mástil se ve"
             valor={s.ran}
@@ -204,23 +208,22 @@ function Notas({ s }: Props) {
             ]}
             onCambio={(ran) => cambiar({ ran })}
           />
-        </div>
-      </section>
-      <section id="lvf">
-        <div className="f">
-          <span>Cuántas notas</span>
-          <Segmentado
-            etiqueta="Cuántas notas"
-            valor={s.lvl}
-            opciones={NIVELES.map((n, i) => [i, n] as const)}
-            onCambio={(lvl) => cambiar({ lvl })}
-          />
-          <p>{textoDelNivel(s.lvl, s.song)}</p>
-        </div>
-      </section>
-      <section>
-        <div className="f">
-          <span>Qué dicen los puntos</span>
+        </Campo>
+      </Seccion>
+      {s.mode != "solo" && (
+        <Seccion id="lvf">
+          <Campo titulo="Cuántas notas" ayuda={textoDelNivel(s.lvl, s.song)}>
+            <Segmentado
+              etiqueta="Cuántas notas"
+              valor={s.lvl}
+              opciones={NIVELES.map((n, i) => [i, n] as const)}
+              onCambio={(lvl) => cambiar({ lvl })}
+            />
+          </Campo>
+        </Seccion>
+      )}
+      <Seccion>
+        <Campo titulo="Qué dicen los puntos">
           <Segmentado
             etiqueta="Qué dicen los puntos"
             valor={s.lab}
@@ -231,14 +234,13 @@ function Notas({ s }: Props) {
             ]}
             onCambio={(lab) => cambiar({ lab })}
           />
-        </div>
+        </Campo>
         <Casilla marcada={s.left} onCambio={(left) => cambiar({ left })}>
           Soy zurdo
         </Casilla>
-      </section>
-      <section>
-        <div className="f">
-          <span>Cómo se ve el mástil</span>
+      </Seccion>
+      <Seccion>
+        <Campo titulo="Cómo se ve el mástil">
           <Segmentado
             etiqueta="Cómo se ve el mástil"
             valor={s.mv}
@@ -247,11 +249,10 @@ function Notas({ s }: Props) {
             )}
             onCambio={(mv) => cambiar({ mv })}
           />
-        </div>
-      </section>
-      <section>
-        <div className="f">
-          <span>Enlaces entre notas</span>
+        </Campo>
+      </Seccion>
+      <Seccion>
+        <Campo titulo="Enlaces entre notas" ayuda={ENLACES_TEXTO[s.enl]}>
           <Segmentado
             etiqueta="Enlaces entre notas"
             valor={s.enl}
@@ -261,30 +262,31 @@ function Notas({ s }: Props) {
             ]}
             onCambio={(enl) => cambiar({ enl })}
           />
-          <p>{ENLACES_TEXTO[s.enl]}</p>
+        </Campo>
+      </Seccion>
+      <Seccion>
+        <Subtitulo>Al tocar una nota</Subtitulo>
+        <div>
+          <Casilla
+            marcada={s.fx.onda}
+            onCambio={(onda) => cambiar({ fx: { ...s.fx, onda } })}
+          >
+            Onda sobre el mástil y la cuerda que vibra
+          </Casilla>
+          <Casilla
+            marcada={s.fx.salto}
+            onCambio={(salto) => cambiar({ fx: { ...s.fx, salto } })}
+          >
+            El punto salta
+          </Casilla>
+          <Casilla
+            marcada={s.fx.brillo}
+            onCambio={(brillo) => cambiar({ fx: { ...s.fx, brillo } })}
+          >
+            Brillo del color de la nota
+          </Casilla>
         </div>
-      </section>
-      <section>
-        <h3>Al tocar una nota</h3>
-        <Casilla
-          marcada={s.fx.onda}
-          onCambio={(onda) => cambiar({ fx: { ...s.fx, onda } })}
-        >
-          Onda sobre el mástil y la cuerda que vibra
-        </Casilla>
-        <Casilla
-          marcada={s.fx.salto}
-          onCambio={(salto) => cambiar({ fx: { ...s.fx, salto } })}
-        >
-          El punto salta
-        </Casilla>
-        <Casilla
-          marcada={s.fx.brillo}
-          onCambio={(brillo) => cambiar({ fx: { ...s.fx, brillo } })}
-        >
-          Brillo del color de la nota
-        </Casilla>
-      </section>
+      </Seccion>
     </>
   );
 }
@@ -312,38 +314,27 @@ function ElegirZonas({ zona }: { zona: string }) {
       ),
     });
   return (
-    <div className="seg" role="group" aria-label="Por dónde se mueven">
-      {ZONAS_OPCIONES.map(([v, n]) => (
-        <button
-          key={v}
-          type="button"
-          aria-pressed={v == "todo" ? zona == "todo" : elegidas.includes(+v)}
-          onClick={() =>
-            v == "todo" ? cambiar({ zona: "todo" }) : alternar(+v)
-          }
-        >
-          {n}
-        </button>
-      ))}
-    </div>
+    <Segmentado
+      etiqueta="Por dónde se mueven"
+      valor={zona}
+      opciones={ZONAS_OPCIONES}
+      pulsado={(v) => (v == "todo" ? zona == "todo" : elegidas.includes(+v))}
+      onCambio={(v) => (v == "todo" ? cambiar({ zona: "todo" }) : alternar(+v))}
+    />
   );
 }
 
 function Frases({ s }: Props) {
   return (
     <>
-      <p className="m" style={{ margin: "0 0 18px" }}>
-        Vale para Frases y Solo.
-      </p>
-      <section>
-        <div className="f">
-          <span>Por dónde se mueven</span>
+      <Nota className="mb-4.5">Vale para Frases y Solo.</Nota>
+      <Seccion>
+        <Campo titulo="Por dónde se mueven" ayuda={textoZonas(s.zona)}>
           <ElegirZonas zona={s.zona} />
-          <p>{textoZonas(s.zona)}</p>
-        </div>
-      </section>
-      <section>
-        <h3>Dificultad</h3>
+        </Campo>
+      </Seccion>
+      <Seccion>
+        <Subtitulo>Dificultad</Subtitulo>
         <div>
           <Deslizador
             id="dif"
@@ -367,13 +358,15 @@ function Frases({ s }: Props) {
             />
           ))}
         </div>
-        <Casilla id="up" marcada={s.up} onCambio={(up) => cambiar({ up })}>
-          Que suba sola, un punto por frase nueva
-        </Casilla>
-      </section>
-      <section>
-        <h3>Técnicas que aparecen</h3>
-        <div id="tk">
+        {s.mode != "solo" && (
+          <Casilla id="up" marcada={s.up} onCambio={(up) => cambiar({ up })}>
+            Que suba sola, un punto por frase nueva
+          </Casilla>
+        )}
+      </Seccion>
+      <Seccion>
+        <Subtitulo>Técnicas que aparecen</Subtitulo>
+        <div id="tk" className="grid grid-cols-2">
           {TECNICAS.map(([k, n]) => (
             <Casilla
               key={k}
@@ -384,12 +377,12 @@ function Frases({ s }: Props) {
             </Casilla>
           ))}
         </div>
-      </section>
-      <section>
+      </Seccion>
+      <Seccion>
         <Casilla marcada={s.ear} onCambio={(ear) => cambiar({ ear })}>
           De oído: no mostrar la frase
         </Casilla>
-      </section>
+      </Seccion>
     </>
   );
 }
@@ -398,36 +391,31 @@ function Guitarra({ s }: Props) {
   const m = useMicrofono((x) => x);
   if (!m.puede)
     return (
-      <section>
+      <Seccion>
         <p>
           Acá el micrófono está bloqueado. Para que la página escuche tu
           guitarra, abrila en{" "}
-          <a
-            href="https://zapada-guiada.vercel.app/"
-            target="_blank"
-            rel="noopener"
-            style={{ color: "var(--moon)" }}
-          >
+          <Enlace href="https://zapada-guiada.vercel.app/">
             zapada-guiada.vercel.app
-          </a>
+          </Enlace>
           .
         </p>
-      </section>
+      </Seccion>
     );
   return (
     <>
-      <section>
-        <button
+      <Seccion>
+        <Button
           type="button"
-          style={{ width: "100%" }}
+          variant="campo"
+          size="pildora"
+          className="w-full"
           aria-pressed={m.escuchando}
           onClick={() => acciones.alternarMicrofono()}
         >
           {m.escuchando ? "Dejar de escuchar" : "Escuchar mi guitarra"}
-        </button>
-        <p className="m" aria-live="polite">
-          {m.mensaje}
-        </p>
+        </Button>
+        <Nota aria-live="polite">{m.mensaje}</Nota>
         <Medidor umbral={s.gate} />
         <Deslizador
           id="gate"
@@ -438,11 +426,13 @@ function Guitarra({ s }: Props) {
           max={-24}
           onCambio={(gate) => cambiar({ gate })}
         />
-      </section>
-      <section>
-        <label className="f" htmlFor="dev">
-          <span>Entrada</span>
-          <select
+      </Seccion>
+      <Seccion>
+        <label className="block" htmlFor="dev">
+          <span className="mb-1.5 block text-sm font-semibold text-soft">
+            Entrada
+          </span>
+          <Desplegable
             id="dev"
             value={m.actual}
             onChange={(e) => cambiar({ dev: e.target.value })}
@@ -452,16 +442,16 @@ function Guitarra({ s }: Props) {
                 {d.nombre}
               </option>
             ))}
-          </select>
+          </Desplegable>
         </label>
         <Casilla marcada={s.parl} onCambio={(parl) => cambiar({ parl })}>
           Uso parlantes, no auriculares
         </Casilla>
-        <p className="m">
+        <Nota>
           Con auriculares escucha mucho mejor, porque no se le mezcla la banda.
           Si usás placa de audio, elegila en Entrada.
-        </p>
-      </section>
+        </Nota>
+      </Seccion>
     </>
   );
 }
@@ -470,9 +460,21 @@ function Guitarra({ s }: Props) {
 function Medidor({ umbral }: { umbral: number }) {
   const nivel = useMicrofono((x) => x.nivel);
   return (
-    <div id="mv" aria-hidden>
-      <div id="ml" style={{ width: enMedidor(nivel) + "%" }} />
-      <i id="mg" style={{ left: enMedidor(umbral) + "%" }} />
+    <div
+      id="mv"
+      aria-hidden
+      className="relative h-4 overflow-hidden rounded-lg bg-field"
+    >
+      <div
+        id="ml"
+        className="h-full bg-aqua"
+        style={{ width: enMedidor(nivel) + "%" }}
+      />
+      <i
+        id="mg"
+        className="absolute inset-y-0 w-0.75 bg-coral"
+        style={{ left: enMedidor(umbral) + "%" }}
+      />
     </div>
   );
 }
