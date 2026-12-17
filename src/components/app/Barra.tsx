@@ -2,22 +2,33 @@
 
 /*
  * Lo que dice la página (debajo del mástil) y la barra con los botones de la
- * banda y las herramientas. Usan los ids y clases de la app original.
+ * banda y las herramientas. Una sola acción principal (Empezar, en coral); las
+ * del modo son secundarias y las herramientas, íconos con borde.
  */
+import { CircleHelp, Mic, Play, SlidersHorizontal, Square } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
 import { useMicrofono } from "@/estado/microfono";
-import { acciones } from "@/estado/puente";
 import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
+import { acciones } from "@/estado/puente";
+import { useZapada } from "@/estado/zapada";
 
 export function Aviso() {
   const titulo = usePantalla((s) => s.titulo);
   const texto = usePantalla((s) => s.texto);
   return (
-    <div id="say">
-      <div className="in" aria-live="polite">
-        <b id="s1">{titulo}</b>
-        <p id="s2">{texto}</p>
+    <div id="say" className="bg-deep">
+      <div className="in min-h-22 py-3.5" aria-live="polite">
+        <b
+          id="s1"
+          className="block font-display text-2xl leading-tight font-normal text-moon"
+        >
+          {titulo}
+        </b>
+        <p id="s2" className="mt-1 max-w-[68ch] text-ink/90">
+          {texto}
+        </p>
       </div>
     </div>
   );
@@ -30,107 +41,127 @@ export function Barra() {
   const repetir = usePantalla((s) => s.repetir);
   const panel = usePantalla((s) => s.panel);
   const escuchando = useMicrofono((s) => s.escuchando);
+  const modo = useZapada((s) => s.mode);
 
   const herramienta = (
     id: string,
-    p: PanelId,
     nombre: string,
     icono: ReactNode,
+    p: { panel: PanelId } | { pulsado: boolean; onClick(): void },
   ) => (
-    <button
+    <Button
       type="button"
       id={id}
+      variant="borde"
+      size="pildora"
       title={nombre}
-      aria-expanded={panel == p}
-      aria-controls={p}
-      onClick={() => alternarPanel(p)}
+      className="max-[1230px]:size-12 max-[1230px]:px-0 max-[620px]:size-11"
+      {...("panel" in p
+        ? {
+            "aria-expanded": panel == p.panel,
+            "aria-controls": p.panel,
+            onClick: () => alternarPanel(p.panel),
+          }
+        : { "aria-pressed": p.pulsado, onClick: p.onClick })}
     >
       {icono}
-      <span>{nombre}</span>
-    </button>
+      <span className="max-[1230px]:sr-only">{nombre}</span>
+    </Button>
   );
 
   return (
-    <div id="bar">
-      <div className="in">
-        <button type="button" id="play" onClick={() => acciones.tocar()}>
+    <div id="bar" className="sticky top-0 z-3 bg-sea max-[700px]:static">
+      <div className="in flex flex-wrap items-center gap-2.5 py-2.5">
+        <Button
+          type="button"
+          id="play"
+          variant="coral"
+          size="pildora-lg"
+          className="max-[940px]:order-[-2] max-[620px]:min-w-0 max-[620px]:px-4"
+          onClick={() => acciones.tocar()}
+        >
+          {tocar == "Empezar" && <Play className="fill-current" />}
+          {tocar == "Parar" && <Square className="fill-current" />}
           {tocar}
-        </button>
+        </Button>
         {demo.visible && (
-          <button
+          <Button
             type="button"
             id="demo"
+            variant="campo"
+            size="pildora"
             aria-pressed={!!demo.activo}
             onClick={() => acciones.demo()}
           >
             {demo.texto}
-          </button>
+          </Button>
         )}
         {otra.visible && (
-          <button type="button" id="next" onClick={() => acciones.otra()}>
+          <Button
+            type="button"
+            id="next"
+            variant="campo"
+            size="pildora"
+            onClick={() => acciones.otra()}
+          >
             {otra.texto}
-          </button>
+          </Button>
         )}
         {repetir.visible && (
-          <button
+          <Button
             type="button"
             id="hold"
+            variant="campo"
+            size="pildora"
             aria-pressed={!!repetir.activo}
             onClick={() => acciones.repetir()}
           >
             {repetir.texto}
-          </button>
+          </Button>
         )}
-        <button type="button" id="zap" onClick={() => acciones.zapar()}>
-          Zapar encima
-        </button>
-        <div id="tools">
-          <button
+        {(modo == "base" || modo == "riff") && (
+          <Button
             type="button"
-            id="bm"
-            title="Escucharme"
-            aria-pressed={escuchando}
-            onClick={() => acciones.alternarMicrofono()}
+            id="zap"
+            variant="borde"
+            size="pildora"
+            onClick={() => acciones.zapar()}
           >
-            <Icono>
-              <rect x="9" y="3" width="6" height="11" rx="3" />
-              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
-            </Icono>
-            <span>Escucharme</span>
-          </button>
+            Zapar encima
+          </Button>
+        )}
+        <div
+          id="tools"
+          className="ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5"
+        >
+          {herramienta("bm", "Escucharme", <Mic />, {
+            pulsado: escuchando,
+            onClick: () => acciones.alternarMicrofono(),
+          })}
           {herramienta(
             "bt",
-            "pt1",
             "Afinador",
             <Icono>
               <path d="M8 3v6a4 4 0 0 0 8 0V3M12 13v8" />
             </Icono>,
+            { panel: "pt1" },
           )}
-          {herramienta(
-            "bh",
-            "ph1",
-            "Ayuda",
-            <Icono>
-              <circle cx="12" cy="12" r="9.5" />
-              <path d="M9.2 9.3a2.9 2.9 0 1 1 4.2 2.6c-.9.5-1.4 1-1.4 2M12 17.2v.1" />
-            </Icono>,
-          )}
-          {herramienta(
-            "bs",
-            "ps1",
-            "Ajustes",
-            <Icono>
-              <path d="M3 7h9M18 7h3M3 17h3M12 17h9" />
-              <circle cx="15" cy="7" r="3" />
-              <circle cx="9" cy="17" r="3" />
-            </Icono>,
-          )}
+          {herramienta("bh", "Ayuda", <CircleHelp />, { panel: "ph1" })}
+          {herramienta("bs", "Ajustes", <SlidersHorizontal />, {
+            panel: "ps1",
+          })}
         </div>
+        {/* en pantallas angostas, Empezar y las herramientas van en la primera fila */}
+        <span
+          aria-hidden="true"
+          className="hidden h-0 basis-full max-[940px]:order-[-1] max-[940px]:-mt-2.5 max-[940px]:block"
+        />
       </div>
     </div>
   );
 }
 
+/** El diapasón del afinador (lucide no tiene uno). */
 function Icono({ children }: { children: ReactNode }) {
   return (
     <svg

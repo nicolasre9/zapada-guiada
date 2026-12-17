@@ -19,18 +19,21 @@ import { Tablatura } from "@/components/tablatura/Tablatura";
 import { useEscenaMastil } from "@/estado/mastil";
 import { useZapada } from "@/estado/zapada";
 
-const sinCambios = () => () => {};
-/** Falso en el servidor (y al hidratar), verdadero en el cliente. */
-const useEnElCliente = () =>
-  useSyncExternalStore(
-    sinCambios,
-    () => true,
-    () => false,
-  );
-
 // La sesión (src/motor/sesion) se inicia una sola vez por carga de página,
 // aunque React monte el efecto dos veces en desarrollo (Strict Mode).
 let iniciada = false;
+/** Si la sesión ya arrancó (y cargó lo guardado en este navegador). */
+let lista = false;
+const oyentes = new Set<() => void>();
+const useLista = () =>
+  useSyncExternalStore(
+    (f) => {
+      oyentes.add(f);
+      return () => oyentes.delete(f);
+    },
+    () => lista,
+    () => false,
+  );
 
 /*
  * La app: el mástil con la cabecera, el aviso, la barra, el editor de la
@@ -40,35 +43,41 @@ let iniciada = false;
  *
  * El servidor manda solo las secciones vacías, que ya tienen su alto; el
  * contenido sale del estado guardado en este navegador, así que se dibuja recién
- * en el cliente (y no hay diferencias al hidratar).
+ * cuando la sesión lo cargó: no hay diferencias al hidratar ni se ven un
+ * instante los valores por defecto (otro modo, otra canción).
  */
 export function Zapada() {
-  const enElCliente = useEnElCliente();
+  const listo = useLista();
   useEffect(() => {
     if (iniciada) return;
     iniciada = true;
-    void import("@/motor/sesion").then(({ iniciarZapada }) => iniciarZapada());
+    void import("@/motor/sesion").then(({ iniciarZapada }) => {
+      iniciarZapada();
+      lista = true;
+      for (const f of oyentes) f();
+    });
   }, []);
   return (
     <>
       <section id="sc">
-        {enElCliente && (
+        {listo && (
           <>
-            <div id="mastil">
+            {/* el mástil llena la escena (la grilla estira a su único hijo) */}
+            <div id="mastil" className="absolute inset-0 grid">
               <MastilDeLaApp />
             </div>
             <Cabecera />
           </>
         )}
       </section>
-      {enElCliente && (
+      {listo && (
         <>
           <Aviso />
           <Barra />
         </>
       )}
       <section className="in" id="ed">
-        {enElCliente && (
+        {listo && (
           <>
             <DatosCancion />
             <CompasPorCompas />
@@ -77,14 +86,14 @@ export function Zapada() {
           </>
         )}
       </section>
-      {enElCliente && (
+      {listo && (
         <>
           <MapaSolo />
           <Tablatura />
         </>
       )}
       <section className="in" id="rf">
-        {enElCliente && <EditorRiff />}
+        {listo && <EditorRiff />}
       </section>
     </>
   );

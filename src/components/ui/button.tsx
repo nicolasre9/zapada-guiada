@@ -18,6 +18,13 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        /* las de Zapada: la acción principal, las secundarias (luna cuando
+           están activas) y las herramientas con borde */
+        coral: "bg-coral text-[#2b0f09] hover:bg-coral/90",
+        campo:
+          "bg-field text-ink hover:bg-field/75 aria-pressed:bg-moon aria-pressed:text-[#132628]",
+        borde:
+          "bg-transparent text-ink ring-[1.5px] ring-input ring-inset hover:bg-field aria-expanded:bg-moon aria-expanded:text-[#132628] aria-expanded:ring-moon aria-pressed:bg-moon aria-pressed:text-[#132628] aria-pressed:ring-moon",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
@@ -28,6 +35,13 @@ const buttonVariants = cva(
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",
+        /* píldoras de la app: 44 px de alto, para tocarlas con el dedo */
+        pildora:
+          "h-11 rounded-full px-4 text-base font-semibold [&_svg:not([class*='size-'])]:size-5",
+        "pildora-lg":
+          "h-13 min-w-32 rounded-full px-6 text-lg font-semibold [&_svg:not([class*='size-'])]:size-5",
+        "pildora-icon":
+          "size-12 rounded-full [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {
