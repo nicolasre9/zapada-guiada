@@ -324,7 +324,7 @@ export function dibujarEscena(
   for (let f = v.primerTraste; f <= v.ultimoTraste; f++) {
     const on = f > lo && f < hi;
     const marca = MARCAS.includes(f);
-    x.font = `${on || marca ? 700 : 500} ${on ? 18 : 15}px Figtree, system-ui, sans-serif`;
+    x.font = `${on || marca ? 700 : 500} ${on ? 18 : 15}px ${letra()}`;
     x.fillStyle = on ? "#f7dfc2" : marca ? "#d5e2e0" : "#9db3b1";
     const p = proyectar(U(f), 0, v);
     const q = proyectar(U(f), 1, v);
@@ -371,4 +371,17 @@ export function escalaDeDiscos(v: Vista) {
     (v.ancho * 0.86) / nf / (nf > 10 ? 54 : 69),
   );
   return Math.min(1.12, Math.max(0.72, z));
+}
+
+/**
+ * La fuente del texto para el canvas, que no entiende variables de CSS: la
+ * familia que next/font declara en --font-figtree (ver src/app/fuentes.ts).
+ */
+let familia: string | undefined;
+export function letra() {
+  if (familia === undefined && typeof document != "undefined")
+    familia = getComputedStyle(document.documentElement)
+      .getPropertyValue("--font-figtree")
+      .trim();
+  return `${familia || "Figtree"}, system-ui, sans-serif`;
 }
