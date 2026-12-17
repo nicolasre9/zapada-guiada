@@ -9,7 +9,7 @@ import {
   siente, tema as crearTema, tonoDe as tonoDeBase, versiones as versionesBase,
   CANTIDADES, DIBUJOS, Generador, NIVELES_DIFICULTAD, NOMBRES_DIFICULTAD, PARAMETROS_DIFICULTAD, REMATES,
   SECCIONES_SOLO, TODAS_LAS_NOTAS, TOQUES, VUELTAS_POR_SECCION, ZONAS, armar as armarRiff, nuevoRiff,
-  plano as planoRiff, porAltura, semilla,
+  plano as planoRiff, porAltura, semilla, ubicarNota,
 } from "@/core";
 import { MotorAudio, Reloj, abrirOido, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
 // El mástil es un componente de React (src/components/mastil): esta app calcula
@@ -208,7 +208,8 @@ const TN={h:'hammer-on',p:'pull-off',s:'slide'};
 const gid=n=>(n.s-1)*18+n.f,ok60=n=>n.f>=LI()&&n.f<=LS();
 let tap=null,tt,last=null,lastT=-9,seen=null,ph2=[],SUG=[],mio=null,pausa=null;
 /* una nota que suena (de quien toca, de la página o del micrófono) */
-const note=(n)=>{if(!ok60(n))return;last=n;lastT=ahora();registrarToque(gid(n),kind(n.m,ch(cur.b)));textoDe('posicion').textContent=`${n.s}ª cuerda, ${tr(n.f)}`;clearTimeout(pausa);pausa=setTimeout(closeP,1900)};
+// las últimas notas tocadas: dicen dónde está la mano (para ubicar las del micrófono)
+let oidas=[];const note=(n)=>{if(!ok60(n))return;last=n;lastT=ahora();oidas.push({s:n.s,f:n.f,t:lastT});if(oidas.length>8)oidas.shift();registrarToque(gid(n),kind(n.m,ch(cur.b)));textoDe('posicion').textContent=`${n.s}ª cuerda, ${tr(n.f)}`;clearTimeout(pausa);pausa=setTimeout(closeP,1900)};
 const neck=()=>dots();
 function dots(){const c=ch(cur.b),nx=run&&cur.i>=12?sig(cur.b)[1]:null,MC=MP(c),M=new Set(MC.map(n=>n.i)),gh=new Set(),hide=S.ear&&run,Z=S.mode=='solo'?new Set(curP().map(gid)):null;
  for(const n of MC)if(kind(n.m,c)=='t'&&n.f>LI()&&!M.has(n.i-1))gh.add(n.i-1);
@@ -253,7 +254,8 @@ let top1=false;try{top1=window.top===window}catch(e){}const PUEDE=top1&&!!naviga
 let mst=null,msrc,oido=null,mon=false,afi=false,hear=-9,bajo=0;const reloj=()=>performance.now()/1000;
 const TR=tracker(e=>{if(!mon||afi)return;if(e.k=='nota')oi(e);else if(e.k=='bend')oiBend(e);else if(lastMic&&reloj()-lastMic<2)textoDe('posicion').textContent+=textoDe('posicion').textContent.includes('vibrato')?'':', vibrato'});let lastMic=0;
 /* la misma altura está en varios lugares del mástil: elige el más cercano a donde venías tocando */
-const donde=m=>{const l=ALL.filter(n=>n.m==m&&ok60(n)),r=last&&ahora()-lastT<6?last:{s:3,f:7};const w=n=>Math.abs(n.f-r.f)+Math.abs(n.s-r.s)*.9+Math.max(0,n.f-11)*(n.s-1)*.35;return l.sort((a,b)=>w(a)-w(b))[0]};
+// la misma altura está en varias cuerdas: se elige según dónde viene la mano (src/core/guitarra/ubicar)
+const donde=m=>{const mapa=new Set(MP(ch(cur.b)).map(n=>n.i));return ubicarNota(ALL.filter(n=>n.m==m&&ok60(n)),oidas,ahora(),n=>mapa.has(n.i))};
 /* mientras la guitarra de la página suena, no la confunde con la tuya */
 const sorda=()=>{if(act)hear=reloj();if(reloj()-hear<.35)return true;if(!run)return false;if(!mark)return true;if(jam||(S.mode=='solo'&&S.who=='ej'))return true;return seeC()&&(mark.s&63)<31};
 function oi(e){if(sorda()||muda())return;lastMic=reloj();const n=donde(e.m);if(n)play1(n,true);else{textoDe('posicion').textContent=NOM[e.m%12]+(e.m>64+LS()?', traste '+(e.m-64):', fuera del mapa');textoDe('texto').textContent=`${NOM[e.m%12]} sobre ${cn(cur.b)}: ${({r:'reposo',c:'color',t:'tensión'})[kind(e.m,ch(cur.b))]}. Está fuera de los trastes que se ven.`}}
