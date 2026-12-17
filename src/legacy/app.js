@@ -30,6 +30,8 @@ import { abrirPanel, textoDe, tiendaPantalla } from "@/estado/pantalla";
 import * as afinador from "@/estado/afinador";
 // La tablatura es de React (src/components/tablatura): se publica en su store.
 import { tiendaTablatura } from "@/estado/tablatura";
+// El mapa del modo Solo es de React (src/components/solo).
+import { tiendaSolo } from "@/estado/solo";
 
 export function iniciar() {
 const $=i=>document.getElementById(i),OPEN=[64,59,55,50,45,40];
@@ -278,16 +280,12 @@ async function afOpen(o){if(o){if(run)stop();afinador.abrir();if(PUEDE){afi=true
 registrarAcciones({afinadorOyendo:()=>afi});
 
 /* ---------- mapa del solo ---------- */
-let AW=0;const AX=x=>x/LEN[S.len].reduce((a,b)=>a+b)*AW,AY=e=>118-e*96;let APT=[];
-function arc(){if(S.mode!='solo')return;AW=$('arc').clientWidth;if(!AW)return;$('arc').setAttribute('viewBox',`0 0 ${AW} 158`);let x=0,h='';APT=[[0,.08]];
- LEN[S.len].forEach((n,i)=>{const m=AX(x+n/2);h+=`<g data-s="${i}"><rect class="z" x="${AX(x)+1}" y="0" width="${AX(n)-2}" height="154" rx="10"/><text x="${m}" y="143">${SEC[i].n}</text></g>`;APT.push([x+n/2,SEC[i].e]);x+=n});APT.push([x,.04]);
- let d=`M0 ${AY(APT[0][1])}`;for(let i=1;i<APT.length;i++){const a=APT[i-1],b=APT[i],c=AX((a[0]+b[0])/2);d+=`C${c} ${AY(a[1])} ${c} ${AY(b[1])} ${AX(b[0])} ${AY(b[1])}`}
- $('arc').innerHTML=h+`<path class="ar" d="${d}"/><circle class="po" id="po" r="9" cx="-20" cy="0"/>`;arcS()}
-function arcS(){const c=curS();document.querySelectorAll('#arc g').forEach((g,i)=>g.classList.toggle('se',i==c));$('lp').setAttribute('aria-pressed',loopS);$('lp').textContent=loopS?'Volver al solo entero':'Practicar solo esta parte';$('lpt').textContent=loopS?`Se repite ${SEC[selS].n.toLowerCase()} hasta que pares.`:''}
-function arcP(r){const e=$('po');if(!e||!APT.length)return;const L=LEN[S.len],T=L.reduce((a,b)=>a+b);let x=r;if(loopS){const o=L.slice(0,selS).reduce((a,b)=>a+b,0);x=o+r%L[selS]}x=Math.min(x,T);let i=1;while(i<APT.length-1&&APT[i][0]<x)i++;const a=APT[i-1],b=APT[i],t=clamp((x-a[0])/(b[0]-a[0]),0,1);
- let lo=0,hi=1,u=t;for(let k=0;k<14;k++){u=(lo+hi)/2;const fx=3*(1-u)**2*u*.5+3*(1-u)*u*u*.5+u**3;fx<t?lo=u:hi=u}const y=u*u*(3-2*u);e.setAttribute('cx',AX(x));e.setAttribute('cy',AY(a[1]+(b[1]-a[1])*y))}
-$('arc').onclick=e=>{const g=e.target.closest('g');if(!g)return;if(run&&!loopS)return;const rr=run;if(rr)stop();selS=+g.dataset.s;still();idle();sheet();tab();dots();arc();if(rr)start()};
-$('lp').onclick=()=>{const c=curS(),rr=run;if(rr)stop();loopS=!loopS;selS=c;still();idle();sheet();tab();dots();arc();start()};
+// el mapa es de React (src/components/solo): acá se publica qué parte suena y por dónde va
+function arc(){if(S.mode!='solo')return;tiendaSolo.setState({progreso:-1});arcS()}
+function arcS(){tiendaSolo.setState({seccion:curS(),elegida:selS,practicando:loopS})}
+function arcP(r){tiendaSolo.setState({progreso:r})}
+registrarAcciones({elegirSeccion:i=>{if(run&&!loopS)return;const rr=run;if(rr)stop();selS=i;still();idle();sheet();tab();dots();arc();if(rr)start()},
+ practicarSeccion:()=>{const c=curS(),rr=run;if(rr)stop();loopS=!loopS;selS=c;still();idle();sheet();tab();dots();arc();start()}});
 
 /* ---------- armar la base ---------- */
 const ORD=['1ª','2ª','3ª','4ª','5ª','6ª'];
@@ -382,7 +380,6 @@ function redo(){const r=run;mk();base=null;SO=null;last=null;nsel=null;stop();tx
 // subir de nivel (ajuste 'up'): la barra de React lo ve en el store
 function setDif(d){S.dif=clamp(d,1,10);const v=DF[S.dif-1];S.df={n:v[0],f:v[1],j:v[2],t:v[3]};save()}
 function difNew(){save();hold=false;SO=null;if(run){if(S.mode=='solo')compose();else force=true;textoDe('texto').textContent='Cambia en la próxima vuelta.'}else{unsolo();base=null;still();sheet();tab();dots()}txt()}
-seg('who','who',[['yo','Toco yo'],['turno','Nos turnamos'],['ej','Ejemplo']],()=>{txt();act=null;sheet();tab();dots()});seg('len','len',[[0,'20 compases'],[1,'32 compases']],redo);
 const bl=()=>{$('tb2').textContent='Tempo: '+S.bpm;$('bp2').value=S.bpm},tem=v=>{S.bpm=S.song.bpm=+v;bl();sync();save()};bl();$('bp2').oninput=e=>tem(e.target.value);
 
 const alDemo=()=>{if(S.mode=='libre'){jam=!jam;jf=0;jr=0;txt();if(jam&&!run)start();return}if(S.mode=='riff'){S.call=S.call?0:1;save();txt();textoDe('texto').textContent=S.call?'La banda te deja el lugar: el riff lo tocás vos.':'El riff vuelve a sonar.';if(!run)start();return}S.demo=!S.demo;save();txt();sheet();tab()};
@@ -395,7 +392,7 @@ registrarAcciones({cambiarCancion:()=>{S.aj='banda';save();abrirPanel('ps1')},oi
 {let antes=null;tiendaPantalla.subscribe(({panel})=>{if(panel===antes)return;const era=antes=='pt1';antes=panel;if(era!=(panel=='pt1'))afOpen(!era)})}
 /* ---------- ajustes que cambian desde React (src/components/ajustes) ---------- */
 /* el panel cambia el store; acá se copia a S y se hace lo que hacía cada control */
-const DESDE_REACT=['mode','ay','afin','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
+const DESDE_REACT=['mode','who','len','ay','afin','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
 tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stringify(n[k])!==JSON.stringify(S[k]));if(!c.length)return;for(const k of c)S[k]=structuredClone(n[k]);const h=k=>c.includes(k);
  if(h('zona')&&!all4()&&!ZK().includes(+S.zona)){S.ran='todo';save()}
  if(h('ran')&&!all4()&&!ZK().includes(+S.zona)){S.zona='todo';save()}
@@ -406,6 +403,7 @@ tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stri
  /* la dificultad se aplica cuando se deja de mover el deslizador */
  if(h('dif')||h('df')){clearTimeout(difT);difT=setTimeout(difNew,300)}
  if(h('parl')||h('dev'))reabre();
- if(h('mode')||h('ran')||h('zona')||h('lvl'))redo();else if(h('left')||h('ear')){neck();sheet();tab()}else if(h('lab')||h('enl'))dots()});mk();txt();still();quieto();idle();let lw=0;const ro=new ResizeObserver(()=>{const w=$('sc').clientWidth+'x'+$('sc').clientHeight;if(w!=lw){lw=w;neck();sheet();tab();arc();if(S.mode=='base')ctab(shown)}});neck();sheet();tab();arc();if(S.mode=='base')ui();if(S.mode=='riff')rfU();ro.observe($('sc'));
+ if(h('who')){txt();act=null;sheet();tab();dots()}
+ if(h('mode')||h('len')||h('ran')||h('zona')||h('lvl'))redo();else if(h('left')||h('ear')){neck();sheet();tab()}else if(h('lab')||h('enl'))dots()});mk();txt();still();quieto();idle();let lw=0;const ro=new ResizeObserver(()=>{const w=$('sc').clientWidth+'x'+$('sc').clientHeight;if(w!=lw){lw=w;neck();sheet();tab();arc();if(S.mode=='base')ctab(shown)}});neck();sheet();tab();arc();if(S.mode=='base')ui();if(S.mode=='riff')rfU();ro.observe($('sc'));
 
 }

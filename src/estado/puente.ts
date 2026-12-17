@@ -38,6 +38,10 @@ export interface Acciones {
   escucharFrase(lenta: boolean): void;
   /** Elegir (o soltar) una nota del riff para editarla. */
   elegirNotaRiff(id: number): void;
+  /** Elegir una parte del solo (para verla o practicarla). */
+  elegirSeccion(i: number): void;
+  /** Practicar solo la parte elegida, o volver al solo entero. */
+  practicarSeccion(): void;
 }
 
 const nada = () => {};
@@ -60,6 +64,8 @@ export const acciones: Acciones = {
   afinadorOyendo: () => false,
   escucharFrase: nada,
   elegirNotaRiff: nada,
+  elegirSeccion: nada,
+  practicarSeccion: nada,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {
