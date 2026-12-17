@@ -12,7 +12,14 @@ import { acorde, adapta, iv, kind } from "../teoria/acordes";
 import { MODOS } from "../teoria/datos";
 import { md } from "../teoria/notas";
 import type { Acorde, AcordeId, NotaMidi } from "../teoria/tipos";
-import { RANGOS, TODAS_LAS_NOTAS, ZONAS, piso, porAltura } from "./mastil";
+import {
+  RANGOS,
+  TODAS_LAS_NOTAS,
+  ZONAS,
+  piso,
+  porAltura,
+  zonasElegidas,
+} from "./mastil";
 import {
   NOTAS_POR_NIVEL,
   RITMOS_FIJOS,
@@ -260,9 +267,12 @@ export class Generador {
         ZONAS[i][0] >= this.primerTraste && ZONAS[i][1] <= this.ultimoTraste,
     );
   }
-  /** Zonas vecinas visibles (veci). */
+  /** Zonas vecinas visibles (veci); con varias elegidas, solo entre ellas. */
   vecinas(z: number) {
-    return [z - 1, z + 1].filter((i) => this.zonasVisibles().includes(i));
+    const el = this.todas ? null : this.elegidas;
+    return [z - 1, z + 1].filter(
+      (i) => this.zonasVisibles().includes(i) && (!el || el.includes(i)),
+    );
   }
   /** Notas de donde salen las frases en una zona; se agranda si quedan pocas (pz). */
   zonaFrases(z: number): NotaMastil[] {
@@ -307,6 +317,17 @@ export class Generador {
   }
   private get todas() {
     return this.S.zona == "todo";
+  }
+  /** Las zonas elegidas que se ven (todas las visibles con "todo"). */
+  private get elegidas(): number[] {
+    const l = zonasElegidas(this.S.zona);
+    if (!l) return this.zonasVisibles();
+    const v = l.filter((z) => this.zonasVisibles().includes(z));
+    return v.length ? v : l;
+  }
+  /** Si las frases pueden cambiar de zona: todo el mástil o varias zonas. */
+  private get seMueve() {
+    return this.todas || this.elegidas.length > 1;
   }
 
   /* ---------- frases ---------- */
@@ -649,16 +670,21 @@ export class Generador {
 
   /** Una pregunta nueva, a veces en otra zona y a veces viajando a una vecina (newBase). */
   nuevaBase(): Evento[] {
+    const el = this.elegidas;
     this.zz = this.todas
       ? this.pick(
           [0, 1, 1, 2, 2, 2, 3, 3, 4, 5, 6].filter(
             (z) => z != this.zz && this.zonasVisibles().includes(z),
           ),
         )
-      : +this.S.zona;
+      : el.length > 1
+        ? this.pick(el.filter((z) => z != this.zz))
+        : el[0];
     const l = this.frase(0, false);
-    if (!this.todas || l.length < 3 || this.rnd() > 0.7) return l;
-    const z = this.pick(this.vecinas(this.zz));
+    if (!this.seMueve || l.length < 3 || this.rnd() > 0.7) return l;
+    const v = this.vecinas(this.zz);
+    if (!v.length) return l;
+    const z = this.pick(v);
     const t = this.viaja(l, z, 0, false);
     if (t != l) this.zz = z;
     return t;
@@ -667,9 +693,9 @@ export class Generador {
   /** Una respuesta nueva que cierra, a veces viajando a una zona vecina (newAns). */
   nuevaRespuesta(): Evento[] {
     const l = this.frase(2, true);
-    return this.todas && l.length > 2 && this.rnd() < 0.6
-      ? this.viaja(l, this.pick(this.vecinas(this.zz)), 2, true)
-      : l;
+    if (!this.seMueve || l.length < 3 || this.rnd() >= 0.6) return l;
+    const v = this.vecinas(this.zz);
+    return v.length ? this.viaja(l, this.pick(v), 2, true) : l;
   }
 
   /* ---------- solo entero ---------- */
@@ -752,7 +778,10 @@ export class Generador {
         () =>
           abre(this.nido(3, 9, 1), this.nido(3, 9, 3), this.caja(5, 8, 2, 4)),
       ][i]();
-    const [a, b] = ZONAS[+this.S.zona];
+    // con varias zonas, el solo usa desde la más grave hasta la más aguda
+    const el = this.elegidas;
+    const a = ZONAS[el[0]][0];
+    const b = ZONAS[el[el.length - 1]][1];
     const Q = this.caja(a, b, 1, 4);
     const top = Q[Q.length - 1].m;
     return [

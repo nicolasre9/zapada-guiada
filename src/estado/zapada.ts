@@ -18,6 +18,8 @@ import {
   type Riff,
   type Tecnicas,
   type Tema,
+  textoDeZonas,
+  zonasElegidas,
 } from "@/core";
 import { VARIANTES, type VarianteId } from "@/components/mastil/geometria";
 import type { Efectos, EstiloEnlaces } from "@/components/mastil/tipos";
@@ -183,7 +185,8 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   // en v3 se sumó la zona "al aire": las demás se corrieron un lugar
   if (!o.v3 && S.zona != "todo") S.zona = String(+S.zona + 1);
   S.v3 = 1;
-  if (S.zona != "todo" && !(+S.zona >= 0 && +S.zona < 7)) S.zona = "todo";
+  // una zona ("3") o varias ("3,4"); lo que no se entienda vuelve a todo
+  S.zona = textoDeZonas(zonasElegidas(String(S.zona)) ?? []);
 
   // versión anterior: una progresión fija o "mi base", siempre en La menor
   if (!o.song && prog) {

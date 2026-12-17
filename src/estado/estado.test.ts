@@ -79,6 +79,13 @@ describe("migrar lo guardado", () => {
     expect(s.v3).toBe(1);
   });
 
+  it("guarda varias zonas en orden y descarta las que no existen", () => {
+    const v = { v2: 1, v3: 1 };
+    expect(migrar(JSON.stringify({ ...v, zona: "4,3" })).zona).toBe("3,4");
+    expect(migrar(JSON.stringify({ ...v, zona: "3,9" })).zona).toBe("3");
+    expect(migrar(JSON.stringify({ ...v, zona: "x" })).zona).toBe("todo");
+  });
+
   it("convierte la progresión fija de la primera versión en una canción", () => {
     const s = migrar(JSON.stringify({ prog: "niebla", bpm: 80 }));
     expect(s.song).toEqual({ ...tema(1), bpm: 80 });

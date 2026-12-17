@@ -12,6 +12,7 @@ import {
   acorde,
   md,
   notacionDe,
+  zonasElegidas,
   type Dificultad,
   type Tema,
 } from "@/core";
@@ -97,6 +98,27 @@ export const ZONAS_TEXTO: Record<string, string> = {
   5: "Lo mismo que al aire hasta el 3, una octava más arriba.",
   6: "Bien agudo. Los trastes son más angostos: conviene tocar pocas notas y sostenerlas.",
 };
+
+const NOMBRE_ZONA = [
+  "al aire a 3",
+  "3 a 6",
+  "5 a 8",
+  "7 a 10",
+  "9 a 12",
+  "12 a 15",
+  "14 a 17",
+];
+
+/** La explicación de la zona o las zonas elegidas ("todo", "3" o "3,4"). */
+export function textoZonas(zona: string) {
+  const l = zonasElegidas(zona);
+  if (!l) return ZONAS_TEXTO.todo;
+  if (l.length == 1) return ZONAS_TEXTO[l[0]];
+  const nombres = l.map((z) => NOMBRE_ZONA[z]);
+  const lista =
+    nombres.slice(0, -1).join(", ") + " y " + nombres[nombres.length - 1];
+  return `Las frases van y vienen entre ${lista}, y cambian de zona con un slide cuando son vecinas. Tocá una zona para sumarla o sacarla.`;
+}
 
 export const ENLACES_TEXTO = {
   renovados:

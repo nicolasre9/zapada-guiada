@@ -10,6 +10,8 @@ import {
   CANTIDADES, DIBUJOS, Generador, NIVELES_DIFICULTAD, NOMBRES_DIFICULTAD, PARAMETROS_DIFICULTAD, REMATES,
   SECCIONES_SOLO, TODAS_LAS_NOTAS, TOQUES, VUELTAS_POR_SECCION, ZONAS, armar as armarRiff, nuevoRiff,
   plano as planoRiff, porAltura, semilla, ubicarNota,
+  textoDeZonas,
+  zonasElegidas,
 } from "@/core";
 import { MotorAudio, Reloj, abrirOido, bajarMuestras, fantasma, matiz, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
 // El mástil es un componente de React (src/components/mastil): esta app calcula
@@ -74,7 +76,7 @@ const pz=z=>G.zonaFrases(z);
 const DF=NIVELES_DIFICULTAD,DN=NOMBRES_DIFICULTAD,DP=PARAMETROS_DIFICULTAD;
 
 /* ---------- frases (src/core/generacion) ---------- */
-const encaja=(l,off)=>G.encaja(l,off),ending=call=>G.respuestaQueCierra(call),newBase=()=>G.nuevaBase(),newAns=()=>G.nuevaRespuesta(),all4=()=>S.zona=='todo';
+const encaja=(l,off)=>G.encaja(l,off),ending=call=>G.respuestaQueCierra(call),newBase=()=>G.nuevaBase(),newAns=()=>G.nuevaRespuesta(),all4=()=>S.zona=='todo',zonasVen=()=>(zonasElegidas(S.zona)??[]).every(z=>ZK().includes(z));
 
 /* ---------- solo entero (src/core/generacion) ---------- */
 const SEC=SECCIONES_SOLO,LEN=VUELTAS_POR_SECCION;
@@ -404,8 +406,8 @@ registrarAcciones({cambiarCancion:()=>{S.aj='banda';save();abrirPanel('ps1')},oi
 /* el panel cambia el store; acá se copia a S y se hace lo que hacía cada control */
 const DESDE_REACT=['mode','who','len','ay','afin','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
 tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stringify(n[k])!==JSON.stringify(S[k]));if(!c.length)return;for(const k of c)S[k]=structuredClone(n[k]);const h=k=>c.includes(k);
- if(h('zona')&&!all4()&&!ZK().includes(+S.zona)){S.ran='todo';save()}
- if(h('ran')&&!all4()&&!ZK().includes(+S.zona)){S.zona='todo';save()}
+ if(h('zona')&&!all4()&&!zonasVen()){S.ran='todo';save()}
+ if(h('ran')&&!all4()&&!zonasVen()){const v=zonasElegidas(S.zona).filter(z=>ZK().includes(z));S.zona=textoDeZonas(v);save()}
  if(h('bpm')){S.song.bpm=S.bpm;bl();sync();save()}
  if(h('vol'))vols();
  if(h('snd')){audio();if(!run){S.mode=='riff'?verR(true):strum(0)}}

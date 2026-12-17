@@ -9,7 +9,12 @@
 import { useEffect, useRef } from "react";
 
 import { VARIANTES } from "@/components/mastil/geometria";
-import { PARAMETROS_DIFICULTAD, dificultad } from "@/core";
+import {
+  PARAMETROS_DIFICULTAD,
+  dificultad,
+  textoDeZonas,
+  zonasElegidas,
+} from "@/core";
 import { enMedidor, useMicrofono } from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, type EstadoZapada } from "@/estado/zapada";
@@ -20,7 +25,7 @@ import {
   NIVELES,
   TECNICAS,
   VOLUMENES,
-  ZONAS_TEXTO,
+  textoZonas,
   gruposDeTemas,
   textoDelNivel,
   textoDelTema,
@@ -296,6 +301,35 @@ const ZONAS_OPCIONES = [
   ["6", "14 a 17"],
 ] as const;
 
+/** Todo el mástil, o una o varias zonas (se prenden y apagan de a una). */
+function ElegirZonas({ zona }: { zona: string }) {
+  const elegidas = zonasElegidas(zona) ?? [];
+  const alternar = (z: number) =>
+    cambiar({
+      zona: textoDeZonas(
+        elegidas.includes(z)
+          ? elegidas.filter((x) => x != z)
+          : [...elegidas, z],
+      ),
+    });
+  return (
+    <div className="seg" role="group" aria-label="Por dónde se mueven">
+      {ZONAS_OPCIONES.map(([v, n]) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={v == "todo" ? zona == "todo" : elegidas.includes(+v)}
+          onClick={() =>
+            v == "todo" ? cambiar({ zona: "todo" }) : alternar(+v)
+          }
+        >
+          {n}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Frases({ s }: Props) {
   return (
     <>
@@ -305,13 +339,8 @@ function Frases({ s }: Props) {
       <section>
         <div className="f">
           <span>Por dónde se mueven</span>
-          <Segmentado
-            etiqueta="Por dónde se mueven"
-            valor={s.zona}
-            opciones={ZONAS_OPCIONES}
-            onCambio={(zona) => cambiar({ zona })}
-          />
-          <p>{ZONAS_TEXTO[s.zona]}</p>
+          <ElegirZonas zona={s.zona} />
+          <p>{textoZonas(s.zona)}</p>
         </div>
       </section>
       <section>
