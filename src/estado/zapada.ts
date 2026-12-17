@@ -246,7 +246,8 @@ export function iniciarEstado(almacen: Storage | null = navegador()) {
   return tiendaZapada.getState();
 }
 
-function navegador() {
+/** El localStorage del navegador, o null si no hay (en el servidor) o no deja. */
+export function navegador(): Storage | null {
   try {
     return typeof localStorage == "undefined" ? null : localStorage;
   } catch {

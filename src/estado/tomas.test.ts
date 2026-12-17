@@ -1,0 +1,120 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { insertarNota, tema, tomaVacia, type Toma } from "@/core";
+
+import {
+  CLAVE_TOMAS,
+  borrarToma,
+  duplicarToma,
+  guardarToma,
+  iniciarTomas,
+  leerTomas,
+  renombrarToma,
+  textoDeTomas,
+  tiendaTomas,
+  tomaGuardada,
+} from "./tomas";
+
+/** Un almacén en memoria con la forma de localStorage. */
+function almacen(inicial?: string): Storage & { m: Map<string, string> } {
+  const m = new Map<string, string>();
+  if (inicial !== undefined) m.set(CLAVE_TOMAS, inicial);
+  return {
+    m,
+    get length() {
+      return m.size;
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, v),
+  };
+}
+
+const toma = (id: string, n = "Toma " + id): Toma =>
+  insertarNota(
+    tomaVacia({
+      id,
+      n,
+      creada: 1,
+      bpm: 80,
+      acomp: "clic",
+      cancion: tema(0),
+      compases: 1,
+    }),
+    { b: 0, d: 4, s: 3, f: 7 },
+  )!.toma;
+
+let dejar = () => {};
+afterEach(() => {
+  dejar();
+  tiendaTomas.setState({ lista: [] }, true);
+});
+
+describe("tomas guardadas", () => {
+  it("lo que no se entiende queda como una lista vacía", () => {
+    for (const x of [null, "", "{", "[]", '{"tomas":3}', '{"v":1}'])
+      expect(leerTomas(x)).toEqual([]);
+  });
+
+  it("descarta las tomas rotas y las repetidas, una por una", () => {
+    const a = toma("a");
+    const texto = JSON.stringify({
+      v: 1,
+      tomas: [a, { ...toma("b"), bpm: -1 }, { ...a, n: "otra" }, toma("c")],
+    });
+    expect(leerTomas(texto).map((t) => t.id)).toEqual(["a", "c"]);
+  });
+
+  it("carga lo guardado y guarda cada cambio en su propia clave", () => {
+    const A = almacen(textoDeTomas([toma("a")]));
+    dejar = iniciarTomas(A);
+    expect(tiendaTomas.getState().lista.map((t) => t.id)).toEqual(["a"]);
+
+    guardarToma(toma("b"));
+    expect(leerTomas(A.m.get(CLAVE_TOMAS)).map((t) => t.id)).toEqual([
+      "b",
+      "a",
+    ]);
+    expect(A.m.has("zapada")).toBe(false);
+  });
+
+  it("guardar una toma que ya estaba la reemplaza en su lugar", () => {
+    dejar = iniciarTomas(almacen());
+    guardarToma(toma("a"));
+    guardarToma(toma("b"));
+    guardarToma({ ...toma("a"), bpm: 120 });
+    const l = tiendaTomas.getState().lista;
+    expect(l.map((t) => t.id)).toEqual(["b", "a"]);
+    expect(l[1].bpm).toBe(120);
+  });
+
+  it("renombrar, duplicar y borrar", () => {
+    const A = almacen();
+    dejar = iniciarTomas(A);
+    guardarToma(toma("a"));
+    renombrarToma("a", "  Solo en La  ");
+    renombrarToma("a", "   ");
+    expect(tomaGuardada("a")!.n).toBe("Solo en La");
+
+    const c = duplicarToma("a", { id: "c", creada: 5 })!;
+    expect(c).toMatchObject({ id: "c", creada: 5, n: "Solo en La (copia)" });
+    expect(c.notas).toEqual(tomaGuardada("a")!.notas);
+    expect(c.notas).not.toBe(tomaGuardada("a")!.notas);
+    expect(duplicarToma("x")).toBeNull();
+
+    borrarToma("a");
+    expect(leerTomas(A.m.get(CLAVE_TOMAS)).map((t) => t.id)).toEqual(["c"]);
+  });
+
+  it("si el almacén falla, se sigue sin guardar", () => {
+    const A = almacen();
+    A.setItem = () => {
+      throw new Error("lleno");
+    };
+    dejar = iniciarTomas(A);
+    expect(() => guardarToma(toma("a"))).not.toThrow();
+    expect(tiendaTomas.getState().lista).toHaveLength(1);
+  });
+});
