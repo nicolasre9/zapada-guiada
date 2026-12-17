@@ -31,7 +31,8 @@ export interface EstadoSonido {
   /** En Riff: la banda te deja el riff a vos. */
   call?: number;
   riff: Riff | null;
-  song: { g: GeneroId; p?: string | null; rf?: Riff | null };
+  /** El riff de la canción (como se guarda). */
+  song: { g: GeneroId; p?: string | null; rf?: unknown };
 }
 
 /**
@@ -251,7 +252,7 @@ export class SonidoDeLaApp {
     const X = S.mode == "solo" ? this.d.seccion(R) : null;
     const riff = S.mode == "riff" || (!!S.song.rf && S.mode != "base");
     if (riff) {
-      const rf = (S.mode == "riff" ? S.riff : S.song.rf)!;
+      const rf = (S.mode == "riff" ? S.riff : S.song.rf) as Riff;
       if (!(st & 31) || !this.riff.length)
         this.riff = this.d.armarRiff(rf, ((st >> 5) & 1) * 2);
       if (S.mode != "riff" || !S.call) {
