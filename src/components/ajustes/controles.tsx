@@ -1,30 +1,73 @@
 "use client";
 
 /*
- * Controles del panel: botones segmentados, casillas y deslizadores. Usan las
- * clases de la app original (seg, ck, dx, mx) para verse igual que el resto
- * mientras se migra.
+ * Controles de los paneles: pestañas, botones segmentados, casillas,
+ * deslizadores, desplegables y las piezas del cuerpo (secciones, campos y
+ * notas al pie). Todos con Tailwind, en la estética de la app.
  */
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+/** Las pestañas de arriba de un panel: una pista con el botón elegido en luna. */
+export function Pestanas<const T extends string>(p: {
+  etiqueta: string;
+  valor: T;
+  opciones: readonly (readonly [T, string])[];
+  onCambio(v: T): void;
+}) {
+  return (
+    <div className="border-b border-line px-5 pb-3">
+      <div
+        role="group"
+        aria-label={p.etiqueta}
+        className="flex gap-0.5 rounded-full bg-sea p-1"
+      >
+        {p.opciones.map(([v, n]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={p.valor == v}
+            onClick={() => p.onCambio(v)}
+            className="min-h-10 flex-1 rounded-full bg-transparent px-2 py-0 text-[15px] text-ink/85 transition-colors hover:bg-field/70 hover:text-ink aria-pressed:bg-moon aria-pressed:text-[#132628]"
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Opciones sueltas, de a una elegida (o varias, si se pasa `pulsado`). */
 export function Segmentado<const T extends string | number>(p: {
   etiqueta: string;
   valor: T;
   opciones: readonly (readonly [T, string])[];
   onCambio(v: T): void;
   id?: string;
+  /** Si una opción está prendida; por defecto, si es el valor. */
+  pulsado?(v: T): boolean;
 }) {
   return (
-    <div className="seg" id={p.id} role="group" aria-label={p.etiqueta}>
+    <div
+      className="flex flex-wrap gap-1.5"
+      id={p.id}
+      role="group"
+      aria-label={p.etiqueta}
+    >
       {p.opciones.map(([v, n]) => (
-        <button
+        <Button
           key={v}
           type="button"
-          aria-pressed={p.valor == v}
+          variant="campo"
+          size="pildora"
+          aria-pressed={p.pulsado ? p.pulsado(v) : p.valor == v}
           onClick={() => p.onCambio(v)}
         >
           {n}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -37,12 +80,13 @@ export function Casilla(p: {
   id?: string;
 }) {
   return (
-    <label className="ck">
+    <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
       <input
         type="checkbox"
         id={p.id}
         checked={p.marcada}
         onChange={(e) => p.onCambio(e.target.checked)}
+        className="size-5.5 flex-none accent-moon"
       />
       {p.children}
     </label>
@@ -60,9 +104,10 @@ export function Deslizador(p: {
   onCambio(v: number): void;
 }) {
   return (
-    <label className="dx" htmlFor={p.id}>
-      <span>
-        {p.nombre} <b>{p.texto}</b>
+    <label className="mt-2.5 block" htmlFor={p.id}>
+      <span className="flex justify-between gap-2.5">
+        {p.nombre}{" "}
+        <b className="text-right font-semibold text-moon">{p.texto}</b>
       </span>
       <input
         id={p.id}
@@ -86,7 +131,10 @@ export function Mezcla(p: {
   onCambio(v: number): void;
 }) {
   return (
-    <label className="mx" htmlFor={p.id}>
+    <label
+      className="grid grid-cols-[118px_minmax(0,1fr)] items-center"
+      htmlFor={p.id}
+    >
       <span>{p.nombre}</span>
       <input
         id={p.id}
@@ -99,3 +147,88 @@ export function Mezcla(p: {
     </label>
   );
 }
+
+export function Desplegable({ className, ...p }: ComponentProps<"select">) {
+  return (
+    <select
+      className={cn(
+        "min-h-11.5 w-full rounded-[10px] border-[1.5px] border-[#7fa9a9] bg-sea px-3 py-2 text-ink focus-visible:outline-3 focus-visible:outline-white",
+        className,
+      )}
+      {...p}
+    />
+  );
+}
+
+/** El cuerpo de un panel: lo que se desplaza. */
+export function Cuerpo({
+  ref,
+  children,
+}: {
+  children: ReactNode;
+  ref?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <div
+      ref={ref}
+      className="flex-1 overflow-y-auto overscroll-contain px-5 pt-4.5 pb-8"
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Un grupo de ajustes; del segundo en adelante, con una raya arriba. */
+export function Seccion({ className, ...p }: ComponentProps<"section">) {
+  return (
+    <section
+      className={cn(
+        "space-y-3 [section+&]:mt-6.5 [section+&]:border-t [section+&]:border-line [section+&]:pt-5.5",
+        className,
+      )}
+      {...p}
+    />
+  );
+}
+
+export const Subtitulo = (p: { children: ReactNode }) => (
+  <h3 className="text-[17px] leading-snug font-semibold">{p.children}</h3>
+);
+
+/** Texto de ayuda, más chico y suave. */
+export function Nota({ className, ...p }: ComponentProps<"p">) {
+  return <p className={cn("text-[15px] text-soft", className)} {...p} />;
+}
+
+/** Un ajuste con su nombre arriba y, si hace falta, una explicación abajo. */
+export function Campo(p: {
+  titulo: string;
+  children: ReactNode;
+  ayuda?: ReactNode;
+  id?: string;
+  /** Si es un <label> (para un desplegable sin id). */
+  etiqueta?: boolean;
+}) {
+  const Caja = p.etiqueta ? "label" : "div";
+  return (
+    <Caja className="block" id={p.id}>
+      <span className="mb-1.5 block text-sm font-semibold text-soft">
+        {p.titulo}
+      </span>
+      {p.children}
+      {p.ayuda && <Nota className="mt-2">{p.ayuda}</Nota>}
+    </Caja>
+  );
+}
+
+/** Enlace a otro sitio, en luna. */
+export const Enlace = (p: { href: string; children: ReactNode }) => (
+  <a
+    href={p.href}
+    target="_blank"
+    rel="noopener"
+    className="text-moon underline underline-offset-2"
+  >
+    {p.children}
+  </a>
+);

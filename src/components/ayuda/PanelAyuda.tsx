@@ -2,11 +2,18 @@
 
 /*
  * El contenido del panel de Ayuda: qué se hace en el modo actual, qué dice
- * cada punto del mapa y las técnicas. Usa las clases de la app original.
+ * cada punto del mapa y las técnicas.
  */
 import { useEffect, useRef } from "react";
 
-import { Segmentado } from "@/components/ajustes/controles";
+import {
+  Cuerpo,
+  Nota,
+  Pestanas,
+  Seccion,
+  Subtitulo,
+} from "@/components/ajustes/controles";
+import { Button } from "@/components/ui/button";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 
@@ -30,20 +37,23 @@ export function PanelAyuda() {
   }, [ay]);
   return (
     <>
-      <Segmentado
+      <Pestanas
         etiqueta="Secciones de la ayuda"
         valor={ay}
         opciones={PESTANAS}
         onCambio={(v) => cambiar({ ay: v })}
       />
-      <div className="bd" ref={cuerpo}>
+      <Cuerpo ref={cuerpo}>
         {ay == "modo" && <EsteModo />}
         {ay == "mapa" && <ElMapa />}
         {ay == "tec" && <Tecnicas />}
-      </div>
+      </Cuerpo>
     </>
   );
 }
+
+/** Viñetas, con aire entre punto y punto. */
+const LISTA = "list-disc pl-5 [&>li+li]:mt-2.25";
 
 /** Texto fijo de la app con <b> para resaltar. */
 const Rico = ({ html }: { html: string }) => (
@@ -54,89 +64,116 @@ function EsteModo() {
   const modo = useZapada((s) => s.mode);
   const { titulo, intro, pasos } = AYUDA_MODOS[modo];
   return (
-    <section>
-      <h3>{titulo}</h3>
+    <Seccion>
+      <Subtitulo>{titulo}</Subtitulo>
       <p>{intro}</p>
-      <ul>
+      <ul className={LISTA}>
         {pasos.map((x) => (
           <li key={x}>
             <Rico html={x} />
           </li>
         ))}
       </ul>
-    </section>
+    </Seccion>
   );
 }
 
 function ElMapa() {
   return (
     <>
-      <section>
-        <h3>Qué te dice cada nota</h3>
-        <p className="m">Tocá una para escucharla sobre el acorde.</p>
-        <div id="kinds">
+      <Seccion>
+        <Subtitulo>Qué te dice cada nota</Subtitulo>
+        <Nota>Tocá una para escucharla sobre el acorde.</Nota>
+        <div id="kinds" className="grid gap-2">
           {TIPOS_DE_NOTA.map((t) => (
             <button
               key={t.k}
               type="button"
               onClick={() => acciones.oirTipo(t.k)}
+              className="block w-full rounded-[14px] bg-field px-3.5 py-3 text-start text-[15px] leading-snug font-normal transition-colors hover:bg-field/75"
             >
-              <b>
-                <i style={t.punto} />
+              <b className="mb-0.75 flex items-center gap-2 text-[17px] font-semibold">
+                <i
+                  className="size-4.5 flex-none rounded-full"
+                  style={t.punto}
+                />
                 {t.nombre}
               </b>
               {t.texto}
             </button>
           ))}
         </div>
-      </section>
-      <section>
-        <h3>Otras señales</h3>
-        <ul>
+      </Seccion>
+      <Seccion>
+        <Subtitulo>Otras señales</Subtitulo>
+        <ul className={LISTA}>
           {SENALES.map(([n, t]) => (
             <li key={n}>
               <b>{n}:</b> {t}
             </li>
           ))}
         </ul>
-      </section>
+      </Seccion>
     </>
   );
 }
 
 function Tecnicas() {
   return (
-    <section>
-      <p className="m" style={{ marginTop: 0 }}>
-        Cada botón toca primero sin la técnica y después con ella.
-      </p>
-      <div id="tl">
+    <Seccion>
+      <Nota>Cada botón toca primero sin la técnica y después con ella.</Nota>
+      <div id="tl" className="grid gap-5.5">
         {AYUDA_TECNICAS.map((t) => (
-          <div key={t.k}>
-            <h3>{t.nombre}</h3>
-            <svg viewBox="0 0 150 54" aria-hidden="true">
-              <line x1="0" x2="150" y1="30" y2="30" />
-              <rect x="27" y="18" width="22" height="24" />
-              <text x="38" y="37">
-                {t.antes}
-              </text>
-              {t.despues && (
-                <>
-                  <rect x="101" y="18" width="22" height="24" />
-                  <text x="112" y="37">
-                    {t.despues}
-                  </text>
-                </>
-              )}
-              <path d={t.trazo} />
+          <div
+            key={t.k}
+            className="grid gap-2 [div+&]:border-t [div+&]:border-line [div+&]:pt-4.5"
+          >
+            <Subtitulo>{t.nombre}</Subtitulo>
+            <svg
+              viewBox="0 0 150 54"
+              aria-hidden="true"
+              className="block h-[54px] w-[170px]"
+            >
+              <line x1="0" x2="150" y1="30" y2="30" stroke="#7f9ea0" />
+              <g className="fill-white text-xl font-bold" textAnchor="middle">
+                <rect x="27" y="18" width="22" height="24" fill="var(--deep)" />
+                <text x="38" y="37">
+                  {t.antes}
+                </text>
+                {t.despues && (
+                  <>
+                    <rect
+                      x="101"
+                      y="18"
+                      width="22"
+                      height="24"
+                      fill="var(--deep)"
+                    />
+                    <text x="112" y="37">
+                      {t.despues}
+                    </text>
+                  </>
+                )}
+              </g>
+              <path
+                d={t.trazo}
+                fill="none"
+                stroke="var(--moon)"
+                strokeWidth={2.4}
+              />
             </svg>
-            <p>{t.texto}</p>
-            <button type="button" onClick={() => acciones.oirTecnica(t.k)}>
+            <p className="text-[15px]">{t.texto}</p>
+            <Button
+              type="button"
+              variant="campo"
+              size="pildora"
+              onClick={() => acciones.oirTecnica(t.k)}
+            >
               Escuchar la diferencia
-            </button>
+            </Button>
           </div>
         ))}
       </div>
-    </section>
+    </Seccion>
   );
 }
