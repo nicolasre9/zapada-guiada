@@ -11,7 +11,7 @@ import {
   SECCIONES_SOLO, TODAS_LAS_NOTAS, TOQUES, VUELTAS_POR_SECCION, ZONAS, armar as armarRiff, nuevoRiff,
   plano as planoRiff, porAltura, semilla, ubicarNota,
 } from "@/core";
-import { MotorAudio, Reloj, abrirOido, bajarMuestras, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
+import { MotorAudio, Reloj, abrirOido, bajarMuestras, fantasma, matiz, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
 // El mástil es un componente de React (src/components/mastil): esta app calcula
 // qué notas se ven y lo publica en su store (src/estado/mastil).
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";
@@ -109,6 +109,8 @@ const W_=b=>GE[S.song.g].sw?conSwing(b):b;
 /* notas ligadas: una sola púa para todo el ligado, con bends y vibrato */
 const chain=(l,k,t,sp,to=bus.li)=>M.ligada(l,k,t,sp,W_,!!S.tec.v,to);
 const osc=(ty,f0,f1,t,d,v,to,cut,at)=>M.oscilador(ty,f0,f1,t,d,v,to,cut,at),nz=(t,d,v,ty,f)=>M.ruido(t,d,v,ty,f),pad=(c,t,d,v=1)=>M.colchon(c.p,t,d,v);
+// un golpe de la batería grabada; si todavía no cargó, la versión sintetizada
+const gp=(p,t,v,sint)=>{if(!M.golpe(p,t,v))sint()};
 const LO=[40,45,50,55,59,64],GOL='RKXB4321OMQZ',patr=()=>S.song.p||PT[GE[S.song.g].p],gb=()=>({limpia:bus.ci,crunch:bus.cr,pesada:bus.hv})[S.snd=='auto'?GE[S.song.g].snd:S.snd];
 /* qué cuerdas y trastes toca cada golpe; o: orden en que las recorre la púa */
 function golpe(k,i,b){const f=shape(b)[1],c=ch(b),on=[0,1,2,3,4,5].filter(x=>f[x]>=0);if(k=='.')return[];if('OMQZ'.includes(k)){const n0=md(c.r-4),x=n0>7?1:0,n=x?md(c.r-9):n0,v=c.fi-5;return k=='O'?[[x,n],[x+1,n+v],[x+2,n+2]]:[[x,n],[x+1,n+(k=='Z'?4:v)]]}
@@ -123,14 +125,14 @@ function band(st,t,sp){const i=st&15,b=(st>>4)&3,R=st>>6,c=ch(b),g=GE[S.song.g],
  if(S.mode=='riff'||(S.song.rf&&S.mode!='base')){const rf=S.mode=='riff'?S.riff:S.song.rf;if(!(st&31)||!RL.length)RL=armar(rf,(st>>5&1)*2);if(S.mode!='riff'||!S.call)RL.forEach((e,k)=>{if(Math.floor(e.b+.001)==(st&31))tocaR(RL,k,t+(W_(e.b)-W_(st&31))*sp,sp)})}else hit(b,i,t,sp);
  if(I<1)return;
  {const B=b==3&&g.b4||g.b,k=B[i];if(k!='.'){let j=i+1;while(j<16&&B[j]=='.')j++;const d=Math.min(W_(j)-W_(i),7)*sp*.9,n=c.b+VB[k](c);M.bajo(n,t,d)}}
- const llena=b==3&&(I>1||X?.f)&&i>11&&g.s;{const K=(b%2&&g.k2||g.k)[i];if(K!='.')osc('sine',135,42,t,.28,K=='x'?.85:.5,bus.d)}
- if(!llena){const K=V('s');if(K&&K!='.'){const v=K=='x'?1:.3;nz(t,.3*(v<1?.4:1),.4*v,'highpass',1200);osc('triangle',195,140,t,.16,.4*v,bus.d)}}
- else if(i%2==0||sp>.17){osc('sine',[220,190,150,120][i-12],70,t,.25,.6,bus.d);nz(t,.08,.15,'highpass',1500)}
- {const K=V('h');if(K&&K!='.')nz(t,I>1&&g.wi?.2:.05,K=='x'?.1:.055,'highpass',I>1&&g.wi?6000:8000)}
- if(!i&&!b&&I>1)nz(t,1.9,.22,'highpass',4200)}
+ const llena=b==3&&(I>1||X?.f)&&i>11&&g.s;{const K=(b%2&&g.k2||g.k)[i];if(K!='.'){const h=matiz('bombo',i);gp('bombo',t+h.dt,(K=='x'?.95:.55)*h.v,()=>osc('sine',135,42,t+h.dt,.28,(K=='x'?.85:.5)*h.v,bus.d))}}
+ if(!llena){const K=V('s');if(K&&K!='.'){const h=matiz('caja',i),v=K=='x'?1:.3;gp('caja',t+h.dt,(K=='x'?.97:.45)*h.v,()=>{nz(t+h.dt,.3*(v<1?.4:1),.4*v*h.v,'highpass',1200);osc('triangle',195,140,t+h.dt,.16,.4*v*h.v,bus.d)})}else if(g.s&&fantasma(g.s,i,g.fa||0)){const v=.09+Math.random()*.04;gp('caja',t+.006,v,()=>{nz(t+.006,.07,v,'highpass',1400);osc('triangle',195,150,t+.006,.06,v*.8,bus.d)})}}
+ else if(i%2==0||sp>.17){const h=matiz('caja',i);gp(i<14?'tomAgudo':'tomGrave',t+h.dt,.8*h.v,()=>{osc('sine',[220,190,150,120][i-12],70,t,.25,.6,bus.d);nz(t,.08,.15,'highpass',1500)})}
+ {const K=V('h');if(K&&K!='.'){const h=matiz('hat',i),abre=I>1&&g.wi&&i==14;gp(abre?'hatAbierto':'hat',t+h.dt,(abre?.75:K=='x'?.85:.45)*h.v,()=>nz(t+h.dt,I>1&&g.wi?.2:.05,(K=='x'?.1:.055)*h.v,'highpass',I>1&&g.wi?6000:8000))}}
+ if(!i&&!b&&I>1)gp('crash',t,.85,()=>nz(t,1.9,.22,'highpass',4200))}
 
 /* ---------- reloj ---------- */
-let end=null;function finale(t){const c=acorde(casa());pad(c,t,5);osc('triangle',hz(c.b+12),hz(c.b+12),t,5,.45,bus.b,400,.02);versiones(c.id,G.cf)[0][1].forEach((f,x)=>{if(f>=0)str(LO[x]+f,t+x*.07,5,.5,bus.ci,6,.5)});nz(t,1.9,.14,'highpass',4500)}
+let end=null;function finale(t){const c=acorde(casa());pad(c,t,5);osc('triangle',hz(c.b+12),hz(c.b+12),t,5,.45,bus.b,400,.02);versiones(c.id,G.cf)[0][1].forEach((f,x)=>{if(f>=0)str(LO[x]+f,t+x*.07,5,.5,bus.ci,6,.5)});gp('crash',t,.6,()=>nz(t,1.9,.14,'highpass',4500))}
 let run=false,st=0,q=[],cur={b:0,R:-1,i:0},mark=null,rec=[],act=null;
 /* el reloj (src/audio) llama a cuenta en cada negra de la entrada y a paso en cada semicorchea */
 const cuenta=(n,t)=>{const f=n==4?1500:1100;osc('triangle',f,f,t,.06,.3,bus.out);q.push({t,c:5-n})};

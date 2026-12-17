@@ -38,6 +38,8 @@ export interface Genero {
   b4?: string;
   /** Cuánto suena el viento (pad con ruido). */
   wi: number;
+  /** Cuántos golpes fantasma mete el redoblante (0–1; sin dato, ninguno). */
+  fa?: number;
 }
 
 /** [nombre, género, tónica, modo, acordes, descripción, bpm?] */

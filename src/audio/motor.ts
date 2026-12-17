@@ -23,7 +23,11 @@ import {
 
 import { cuerdaSintetica } from "./cuerda";
 import {
+  KIT,
   MUESTRAS,
+  capaPara,
+  rutaGolpe,
+  type PiezaKit,
   hz,
   midiDeNombre,
   muestraPara,
@@ -84,6 +88,16 @@ interface Banco {
 }
 
 const PICO = 0.8;
+/** Nivel de la capa más fuerte de cada pieza de la batería. */
+const NIVEL: Record<PiezaKit, number> = {
+  bombo: 0.95,
+  caja: 0.7,
+  hat: 0.32,
+  hatAbierto: 0.28,
+  crash: 0.38,
+  tomAgudo: 0.6,
+  tomGrave: 0.65,
+};
 
 export class MotorAudio {
   /** Contexto de audio (el de Tone). Existe después de iniciar(). */
@@ -97,6 +111,9 @@ export class MotorAudio {
   private sinteticas = new Map<string, AudioBuffer>();
   private bancos: Partial<Record<InstrumentoId, Banco>> = {};
   private listo = false;
+  /** Capas de cada pieza de la batería y su ganancia para igualarlas. */
+  private kit: Partial<Record<PiezaKit, { capas: AudioBuffer[]; nf: number }>> =
+    {};
 
   /** Arranca (o reanuda) el audio. Llamar desde un gesto del usuario. */
   iniciar() {
@@ -113,6 +130,7 @@ export class MotorAudio {
     const a = this.ruidoBuf.getChannelData(0);
     for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1;
     for (const id of Object.keys(MUESTRAS) as InstrumentoId[]) this.cargar(id);
+    for (const p of Object.keys(KIT) as PiezaKit[]) this.cargarPieza(p);
   }
 
   /** Segundos del reloj de audio. */
@@ -226,6 +244,54 @@ export class MotorAudio {
         // sin muestras: sigue sonando sintetizado
       },
     });
+  }
+
+  private cargarPieza(p: PiezaKit) {
+    const urls = Object.fromEntries(
+      Array.from({ length: KIT[p] }, (_, k) => [k, rutaGolpe(p, k + 1)]),
+    );
+    const bs = new ToneAudioBuffers({
+      urls,
+      onload: () => {
+        const capas = Array.from({ length: KIT[p] }, (_, k) => bs.get(k).get());
+        if (capas.some((c) => !c)) return;
+        const lista = capas as AudioBuffer[];
+        // la capa más fuerte marca el nivel de la pieza; las demás quedan
+        // más suaves, como se grabaron
+        this.kit[p] = {
+          capas: lista,
+          nf: NIVEL[p] / pico(lista[lista.length - 1]),
+        };
+      },
+      onerror: () => {
+        // sin muestras: la batería sigue sintetizada
+      },
+    });
+  }
+
+  /** ¿Ya cargó la batería grabada? */
+  get bateriaLista() {
+    return (Object.keys(KIT) as PiezaKit[]).every((p) => this.kit[p]);
+  }
+
+  /**
+   * Un golpe de la batería grabada, con fuerza v (0–1): elige la capa según la
+   * fuerza y afina el volumen dentro de ella. Devuelve false si todavía no
+   * cargó (para tocar la versión sintetizada).
+   */
+  golpe(p: PiezaKit, t: number, v: number) {
+    const k = this.kit[p];
+    if (!k || !this.listo) return false;
+    const x = Math.max(0, Math.min(1, v));
+    const buffer = k.capas[capaPara(x, k.capas.length)];
+    const s = this.reg(this.ctx.createBufferSource());
+    const g = this.ctx.createGain();
+    s.buffer = buffer;
+    g.gain.value = k.nf * (0.7 + 0.3 * x);
+    s.connect(g);
+    this.a(g, this.bus.d);
+    s.start(Math.max(t, this.ctx.currentTime));
+    return true;
   }
 
   /** ¿Ya cargaron las muestras de este instrumento? */

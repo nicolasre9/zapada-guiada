@@ -90,20 +90,55 @@ export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
 /**
  * Baja las muestras apenas abre la página (sin audio todavía: el navegador no
  * deja arrancarlo sin un gesto), para que al primer toque ya estén en la caché
- * y suenen enseguida. Primero la guitarra eléctrica, que es la que más se usa.
+ * y suenen enseguida. Primero la guitarra eléctrica, que es la que más se usa, y la batería.
  */
 export function bajarMuestras() {
   if (typeof fetch != "function") return;
-  const orden: InstrumentoId[] = ["electrica", "bajo", "nylon"];
-  void orden.reduce(
-    (antes, id) =>
+  const bateria = Object.entries(KIT).flatMap(([p, n]) =>
+    Array.from({ length: n }, (_, k) => rutaGolpe(p as PiezaKit, k + 1)),
+  );
+  const tandas = [
+    MUESTRAS.electrica.map((n) => rutaMuestra("electrica", n)),
+    bateria,
+    MUESTRAS.bajo.map((n) => rutaMuestra("bajo", n)),
+    MUESTRAS.nylon.map((n) => rutaMuestra("nylon", n)),
+  ];
+  void tandas.reduce(
+    (antes, urls) =>
       antes.then(() =>
         Promise.all(
-          MUESTRAS[id].map((n) =>
-            fetch(rutaMuestra(id, n), { priority: "low" }).catch(() => null),
-          ),
+          urls.map((u) => fetch(u, { priority: "low" }).catch(() => null)),
         ).then(() => undefined),
       ),
     Promise.resolve(),
   );
+}
+
+/* ---------- batería ---------- */
+
+/** Piezas de la batería grabada. */
+export type PiezaKit =
+  "bombo" | "caja" | "hat" | "hatAbierto" | "crash" | "tomAgudo" | "tomGrave";
+
+/**
+ * Cuántas capas (de más suave a más fuerte) tiene cada pieza. Son de
+ * Virtuosity Drums (CC0, ver public/audio/CREDITOS.md).
+ */
+export const KIT: Record<PiezaKit, number> = {
+  bombo: 4,
+  caja: 5,
+  hat: 3,
+  hatAbierto: 2,
+  crash: 2,
+  tomAgudo: 2,
+  tomGrave: 2,
+};
+
+/** Ruta pública de una capa (desde 1) de una pieza. */
+export const rutaGolpe = (pieza: PiezaKit, capa: number) =>
+  `/audio/bateria/${pieza}${capa}.mp3`;
+
+/** Qué capa (desde 0) usar para una fuerza v (0–1) entre n capas. */
+export function capaPara(v: number, n: number) {
+  return Math.max(0, Math.min(n - 1, Math.floor(v * n)));
 }

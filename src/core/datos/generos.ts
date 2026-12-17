@@ -57,6 +57,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r.....r.r.......",
     b4: "r.....r.r.....5.",
     wi: 1,
+    fa: 0.15,
   },
   ambiental: {
     n: "Ambiental",
@@ -84,6 +85,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r...3...5...7...",
     b4: "r...3...5...8...",
     wi: 0,
+    fa: 0.7,
   },
   rock: {
     n: "Rock",
@@ -98,6 +100,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r.r.r.r.r.r.r.r.",
     b4: "r.r.r.r.r.r.5.8.",
     wi: 0.8,
+    fa: 0.5,
   },
   metal: {
     n: "Metal",
@@ -123,6 +126,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     h: "xoxoxoxoxoxoxoxo",
     b: "r..r..8...r.5.8.",
     wi: 0,
+    fa: 1,
   },
   pop: {
     n: "Pop",
@@ -136,6 +140,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r.....r.r.....r.",
     b4: "r.....r.r...5.5.",
     wi: 0.6,
+    fa: 0.4,
   },
   reggae: {
     n: "Reggae",
@@ -148,6 +153,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     h: "o.x.o.x.o.x.o.x.",
     b: "r..r..5...r.8...",
     wi: 0,
+    fa: 0.3,
   },
   // agregados después del original
   power: {
@@ -163,6 +169,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r.......r.r.....",
     b4: "r.......r...5.8.",
     wi: 0.8,
+    fa: 0.25,
   },
   grunge: {
     n: "Grunge",
@@ -177,6 +184,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r.r.r.r.r.r.r.r.",
     b4: "r.r.r.r.r.r.5.8.",
     wi: 0.5,
+    fa: 0.4,
   },
   grungeLento: {
     n: "Grunge lento",
@@ -190,6 +198,7 @@ export const GENEROS: Record<GeneroId, Genero> = {
     b: "r.......r..r....",
     b4: "r.......r..r5.8.",
     wi: 0.7,
+    fa: 0.15,
   },
   grungeLimpio: {
     n: "Grunge limpio",
@@ -202,5 +211,6 @@ export const GENEROS: Record<GeneroId, Genero> = {
     h: "o.o.o.o.o.o.o.o.",
     b: "r...r...r...5...",
     wi: 0.3,
+    fa: 0.35,
   },
 };
