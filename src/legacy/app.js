@@ -312,22 +312,21 @@ const QN={M:'mayor',m:'menor','7':'7',m7:'m7',j:'maj7',s2:'sus2',s4:'sus4',a9:'a
 /* al tocar un tema de la lista pasa a ser una versión propia */
 function toca_(){const s=S.song;if(s.id[0]=='t'){s.n+=' (mía)';s.t='';s.id=''}}
 const tonoN=()=>`${NOM[S.song.k.r]} ${MO[S.song.k.mo].n}`;
-function temas(){const s=S.song,h=(s.id?'':`<option value="" selected>${esc(s.n)}, sin guardar</option>`)+(S.mis.length?`<optgroup label="Mis canciones">${opt(S.mis.map((m,i)=>['m'+i,esc(m.n)]),s.id)}</optgroup>`:'')+Object.keys(GE).map(g=>`<optgroup label="${GE[g].n}">${opt(TE.map((t,i)=>[i,t]).filter(([,t])=>t[1]==g).map(([i,t])=>['t'+i,t[0]]),s.id)}</optgroup>`).join('');$('tem').innerHTML=h;textoDe('cancion').textContent=`${s.n}, en ${tonoN()}`}
+function temas(){const s=S.song;textoDe('cancion').textContent=`${s.n}, en ${tonoN()}`}
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function pon(s){S.song=JSON.parse(JSON.stringify(s));S.bpm=S.song.bpm;sel=0;G.bo=0;save();bl();sync();txU();redo()}
-const elegir=v=>{if(v)pon(v[0]=='t'?tema(+v.slice(1)):S.mis[+v.slice(1)])};$('tem').onchange=e=>elegir(e.target.value);registrarAcciones({elegirTema:elegir});
-/* los acordes escritos, con "x" para los compases repetidos */
-function escrito(){const c=S.song.c.map(x=>acorde(x).n),o=[];for(let i=0;i<c.length;){let j=i;while(c[j]==c[i]&&j<c.length)j++;o.push(c[i]+(j-i>1?' x'+(j-i):''));i=j}return o.join('  ')}
-function txU(){if(document.activeElement!=$('txc'))$('txc').value=escrito()}
-function cambia(f){toca_();f(S.song);const s=S.song;if(s.a)s.k=tonoDe(s.c);while(s.v.length<s.c.length)s.v.push(s.v[s.v.length-1]||0);s.v.length=s.c.length;sel=Math.min(sel,s.c.length-1);save();redo();txU()}
-let txT;function leeTx(){const{c,mal,mas}=lee($('txc').value);if(!c.length){$('txm').textContent=$('txc').value.trim()?'No encontré acordes ahí. Probá con algo como: Am F C G':'Escribí al menos un acorde.';return}if(c.join()!=S.song.c.join()){if(S.song.id[0]=='t')Object.assign(S.song,{n:'Mi canción',t:'',id:''});cambia(s=>{s.v=c.map((x,i)=>s.c[i]==x?s.v[i]:0);s.c=c;s.a=1})}$('txm').textContent=(mas?'Entran 32 compases: tomé los primeros. ':'')+(mal.length?`No entendí: ${mal.slice(0,4).join(', ')}. `:'')+info()}
-const info=()=>`${NC()} ${NC()>1?'compases':'compás'}. ${S.song.a?'Por los acordes, parece estar en':'Está en'} ${tonoN()}.`;
-$('txc').oninput=()=>{clearTimeout(txT);txT=setTimeout(leeTx,700)};$('txc').onblur=()=>{clearTimeout(txT);leeTx();txU()};$('txc').onkeydown=e=>{if(e.key=='Enter'){e.preventDefault();clearTimeout(txT);leeTx()}};
-$('kr').onchange=e=>{const v=e.target.value;cambia(s=>{if(v=='a')s.a=1;else{s.a=0;s.k={...s.k,r:+v}}})};$('km').onchange=e=>cambia(s=>{s.a=0;s.k={...s.k,mo:e.target.value}});
-const sube=d=>{cambia(s=>{s.c=s.c.map(x=>{const[r,q]=x.split(':');return md(+r+d)+':'+q});s.k={...s.k,r:md(s.k.r+d)}});$('txm').textContent=info()};$('tdn').onclick=()=>sube(-1);$('tup').onclick=()=>sube(1);
-$('gen').onchange=e=>{const g=e.target.value;toca_();const s=S.song;s.g=g;s.p=null;s.bpm=S.bpm=GE[g].bpm;save();bl();sync();redo()};
-function ui(){const s=S.song,N=NC(),k=s.k,o=sh_(sel),q=sh_((sel+1)%N),pv=s.c[(sel+N-1)%N],me=s.c[sel],big=N<5;document.body.classList.toggle('lar',!big);temas();txU();if(!$('txm').textContent.startsWith('No '))$('txm').textContent=info();
- $('kr').innerHTML=opt([['a',s.a?`${NOM[k.r]} (auto)`:'Detectar'],...NOM.map((n,i)=>[i,n])],s.a?'a':k.r);$('km').innerHTML=opt(Object.entries(MO).map(([a,b])=>[a,b.n]),k.mo);$('gen').innerHTML=opt(Object.entries(GE).map(([a,b])=>[a,b.n]),s.g);$('tb2').textContent='Tempo: '+S.bpm;$('bp2').value=S.bpm;
+function pon(s){S.song=JSON.parse(JSON.stringify(s));S.bpm=S.song.bpm;sel=0;G.bo=0;save();sync();redo()}
+const elegir=v=>{if(v)pon(v[0]=='t'?tema(+v.slice(1)):S.mis[+v.slice(1)])};registrarAcciones({elegirTema:elegir});
+/* cambios de la canción; los datos de arriba y guardar los dibuja React (src/components/cancion) */
+function cambia(f){toca_();f(S.song);const s=S.song;if(s.a)s.k=tonoDe(s.c);while(s.v.length<s.c.length)s.v.push(s.v[s.v.length-1]||0);s.v.length=s.c.length;sel=Math.min(sel,s.c.length-1);save();redo()}
+registrarAcciones({
+ cambiarAcordes:c=>{if(S.song.id[0]=='t')Object.assign(S.song,{n:'Mi canción',t:'',id:''});cambia(s=>{s.v=c.map((x,i)=>s.c[i]==x?s.v[i]:0);s.c=c;s.a=1})},
+ cambiarTono:v=>cambia(s=>{if(v=='a')s.a=1;else{s.a=0;s.k={...s.k,r:+v}}}),
+ cambiarEscala:mo=>cambia(s=>{s.a=0;s.k={...s.k,mo}}),
+ transponer:d=>cambia(s=>{s.c=s.c.map(x=>{const[r,q]=x.split(':');return md(+r+d)+':'+q});s.k={...s.k,r:md(s.k.r+d)}}),
+ cambiarGenero:g=>{toca_();const s=S.song;s.g=g;s.p=null;s.bpm=S.bpm=GE[g].bpm;save();sync();redo()},
+ guardarCancion:nombre=>{const n=nombre.trim()||'Mi canción',s=S.song;s.n=n;let i=S.mis.findIndex(m=>m.n==n);if(i<0)i=S.mis.length;s.id='m'+i;s.bpm=S.bpm;S.mis[i]=JSON.parse(JSON.stringify(s));save();ui();idle();textoDe('texto').textContent=`Guardada en este navegador como “${n}”.`},
+ borrarCancion:()=>{const i=+S.song.id.slice(1);S.mis.splice(i,1);S.song.id='';save();ui();textoDe('texto').textContent='Se borró de tus canciones. Sigue abierta por si querés guardarla de nuevo.'}});
+function ui(){const s=S.song,N=NC(),k=s.k,o=sh_(sel),q=sh_((sel+1)%N),pv=s.c[(sel+N-1)%N],me=s.c[sel],big=N<5;document.body.classList.toggle('lar',!big);temas();
  $('cards').innerHTML=s.c.map((c,b)=>{const v=sh_(b);return`<button data-b="${b}" aria-pressed="${b==sel}" aria-label="Compás ${b+1}: ${v[0]}">${big?diag(v):`<small>${b+1}</small>`}<b>${v[0]}</b></button>`}).join('');$('sd').innerHTML=big?'':diag(o);
  const same=[0,1,2,3,4,5].filter(x=>o[1][x]>0&&o[1][x]==q[1][x]&&o[2][x]==q[2][x]).reverse().map(x=>`${ORD[5-x]} cuerda, traste ${o[1][x]}`);
  $('chg').textContent=o[0]==q[0]?`${o[0]} sigue igual en el próximo compás: podés variar el ritmo.`:same.length?`Al pasar de ${o[0]} a ${q[0]} dejá apoyado: ${same.join('; ')}. El resto se mueve alrededor.`:`De ${o[0]} a ${q[0]} se mueven todos los dedos. Llegá primero con el bajo y completá después.`;
@@ -337,7 +336,7 @@ function ui(){const s=S.song,N=NC(),k=s.k,o=sh_(sel),q=sh_((sel+1)%N),pv=s.c[(se
  $('cho').innerHTML=[...new Set(L)].map(c=>`<button data-c="${c}" aria-pressed="${me==c}"><b>${acorde(c).n}</b>${bien.includes(c)?'<em>Va bien</em>':'<span>&nbsp;</span>'}</button>`).join('');
  const A=acorde(me),B=acorde(pv),com=A.t.map(i=>md(i+A.r)).filter(x=>B.t.some(i=>md(i+B.r)==x)).map(x=>NOM[x]);$('chd').textContent=siente(me,k)+(com.length&&me!=pv?` Con ${B.n}, el anterior, comparte ${yy(com)}.`:'');
  $('or').innerHTML=opt(CI.map((n,i)=>[i,`${n} (${NOM[i]})`]),A.r);$('oq').innerHTML=opt(Object.entries(QN),A.q);$('bmas').disabled=N>31;$('bmen').disabled=N<2;
- $('nom').value=s.n;$('bor').hidden=s.id[0]!='m';pats();shown=run?ix(cur.b):sel;ctab(shown)}
+ pats();shown=run?ix(cur.b):sel;ctab(shown)}
 function pats(){const p=patr();$('pre').innerHTML=Object.entries(PT).map(([n,v])=>`<button data-p="${v}" aria-pressed="${v==p}">${n}</button>`).join('');
  $('br').innerHTML=BR.map(([k,n])=>`<button data-k="${k}" aria-pressed="${k==brush}">${n}${k>0?' cuerda':''}</button>`).join('');
  $('cells').innerHTML=[...p].map((k,i)=>{const c=i%4?(i%2?'':'y'):i/4+1,g={R:i%2?'↑':'↓',K:i%2?'↑':'↓',X:'x',O:'5ª',M:'5x',Q:'5',Z:'6','.':''}[k]??k;return`<button data-i="${i}" class="${k=='.'?'':'RKO'.includes(k)?'R':'XM'.includes(k)?'X':'N'}" aria-label="Casillero ${i+1}: ${k=='.'?'vacío':BR.find(b=>b[0]==k)[1]}"><span>${g||' '}</span><small>${c||' '}</small></button>`}).join('')}
@@ -356,8 +355,6 @@ $('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;pat(b.datas
 $('br').onclick=e=>{const b=e.target.closest('button');if(!b)return;brush=b.dataset.k;pats();foco('br','[aria-pressed=true]')};
 $('cells').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=[...patr()];a[i]=a[i]==brush?'.':brush;pat(a.join(''));if(!run){audio();conBO(sel,()=>hit(0,i,C.currentTime+.02,.12))}foco('cells',`[data-i="${i}"]`)};
 $('mdd').ontoggle=()=>{if($('mdd').open)ctab(shown)};
-$('gua').onclick=()=>{const n=$('nom').value.trim()||'Mi canción',s=S.song;s.n=n;let i=S.mis.findIndex(m=>m.n==n);if(i<0)i=S.mis.length;s.id='m'+i;s.bpm=S.bpm;S.mis[i]=JSON.parse(JSON.stringify(s));save();ui();idle();textoDe('texto').textContent=`Guardada en este navegador como “${n}”.`};
-$('bor').onclick=()=>{const i=+S.song.id.slice(1);S.mis.splice(i,1);S.song.id='';save();ui();textoDe('texto').textContent='Se borró de tus canciones. Sigue abierta por si querés guardarla de nuevo.'};
 /* acordes nuevos dentro del mismo tono */
 function surprise(){const k=S.song.k,P=propios(k).filter(x=>!acorde(x).t.includes(6)&&!acorde(x).t.includes(8)),T=P[0],q=GE[S.song.g].snd=='pesada'?x=>acorde(x).r+':5':x=>x;let c,t=0;do{c=[rnd()<.6?T:pick(P)];while(c.length<4){const l=P.map(x=>[x,pega(c[c.length-1],x,k)]).filter(([,w])=>w>0);let r=rnd()*l.reduce((a,b)=>a+b[1],0),i=0;while(i<l.length-1&&(r-=l[i][1])>0)i++;c.push(l[i][0])}}while(++t<60&&(!c.includes(T)||c[3]==c[0]||new Set(c).size<3||c.map(q).join()==S.song.c.join()));cambia(s=>{s.a=0;s.c=c.map(q);s.v=c.map(()=>['balada','ambiental'].includes(s.g)?1:0)})}
 const alZapar=()=>{if(S.mode=='riff')S.song.rf=JSON.parse(JSON.stringify(S.riff));S.mode='libre';const r=run;if(r)stop();save();segs();redo();if(!run)start();scrollTo({top:0})};
@@ -392,7 +389,7 @@ function redo(){const r=run;mk();base=null;SO=null;last=null;nsel=null;stop();tx
 // subir de nivel (ajuste 'up'): la barra de React lo ve en el store
 function setDif(d){S.dif=clamp(d,1,10);const v=DF[S.dif-1];S.df={n:v[0],f:v[1],j:v[2],t:v[3]};save()}
 function difNew(){save();hold=false;SO=null;if(run){if(S.mode=='solo')compose();else force=true;textoDe('texto').textContent='Cambia en la próxima vuelta.'}else{unsolo();base=null;still();sheet();tab();dots()}txt()}
-const bl=()=>{$('tb2').textContent='Tempo: '+S.bpm;$('bp2').value=S.bpm},tem=v=>{S.bpm=S.song.bpm=+v;bl();sync();save()};bl();$('bp2').oninput=e=>tem(e.target.value);
+
 
 const alDemo=()=>{if(S.mode=='libre'){jam=!jam;jf=0;jr=0;txt();if(jam&&!run)start();return}if(S.mode=='riff'){S.call=S.call?0:1;save();txt();textoDe('texto').textContent=S.call?'La banda te deja el lugar: el riff lo tocás vos.':'El riff vuelve a sonar.';if(!run)start();return}S.demo=!S.demo;save();txt();sheet();tab()};
 const alOtra=()=>{if(S.mode=='solo'){SO=null;if(run){stop();start()}else{unsolo();still();sheet();tab();dots()}return}
@@ -408,7 +405,7 @@ const DESDE_REACT=['mode','who','len','ay','afin','ran','zona','lvl','lab','left
 tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stringify(n[k])!==JSON.stringify(S[k]));if(!c.length)return;for(const k of c)S[k]=structuredClone(n[k]);const h=k=>c.includes(k);
  if(h('zona')&&!all4()&&!zonasVen()){S.ran='todo';save()}
  if(h('ran')&&!all4()&&!zonasVen()){const v=zonasElegidas(S.zona).filter(z=>ZK().includes(z));S.zona=textoDeZonas(v);save()}
- if(h('bpm')){S.song.bpm=S.bpm;bl();sync();save()}
+ if(h('bpm')){S.song.bpm=S.bpm;sync();save()}
  if(h('vol'))vols();
  if(h('snd')){audio();if(!run){S.mode=='riff'?verR(true):strum(0)}}
  if(h('tec')){SO=null;if(run)force=true;else{base=null;still();sheet();tab()}}

@@ -1,3 +1,5 @@
+import type { AcordeId, GeneroId, ModoId } from "@/core";
+
 import type { AjusteRiff } from "./riff";
 
 /*
@@ -61,6 +63,18 @@ export interface Acciones {
   elegirRiffGuardado(i: number): void;
   /** Borrar el guardado igual al riff que suena. */
   borrarRiffGuardado(): void;
+  /** Cambiar los acordes de la canción (ya leídos), un acorde por compás. */
+  cambiarAcordes(c: AcordeId[]): void;
+  /** Elegir el tono, o "a" para detectarlo de los acordes. */
+  cambiarTono(v: number | "a"): void;
+  cambiarEscala(mo: ModoId): void;
+  cambiarGenero(g: GeneroId): void;
+  /** Correr toda la canción d semitonos. */
+  transponer(d: number): void;
+  /** Guardar la canción en este navegador con ese nombre. */
+  guardarCancion(nombre: string): void;
+  /** Borrarla de las canciones propias. */
+  borrarCancion(): void;
 }
 
 const nada = () => {};
@@ -94,6 +108,13 @@ export const acciones: Acciones = {
   guardarRiff: nada,
   elegirRiffGuardado: nada,
   borrarRiffGuardado: nada,
+  cambiarAcordes: nada,
+  cambiarTono: nada,
+  cambiarEscala: nada,
+  cambiarGenero: nada,
+  transponer: nada,
+  guardarCancion: nada,
+  borrarCancion: nada,
 };
 
 export function registrarAcciones(a: Partial<Acciones>) {
