@@ -16,6 +16,7 @@ import { Mastil } from "@/components/mastil/Mastil";
 import { EditorRiff } from "@/components/riff/EditorRiff";
 import { MapaSolo } from "@/components/solo/MapaSolo";
 import { Tablatura } from "@/components/tablatura/Tablatura";
+import { ListaTomas } from "@/components/toma/ListaTomas";
 import { useEscenaMastil } from "@/estado/mastil";
 import { useZapada, type Modo } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
@@ -116,6 +117,9 @@ export function Zapada() {
       )}
       <section className="in pt-1.5 pb-8.5" id="rf" hidden={modo != "riff"}>
         {listo && <EditorRiff />}
+      </section>
+      <section className="in pt-3 pb-8.5" id="tm" hidden={modo != "libre"}>
+        {listo && <ListaTomas />}
       </section>
     </>
   );

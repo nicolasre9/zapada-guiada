@@ -291,6 +291,20 @@ export class Banda {
     this.m.oscilador("triangle", f, f, t, 0.06, 0.3, this.m.bus.out);
   }
 
+  /** Un golpe del metrónomo; el del 1 del compás, más agudo y fuerte. */
+  clic(t: number, fuerte: boolean) {
+    const f = fuerte ? 1500 : 1100;
+    this.m.oscilador(
+      "triangle",
+      f,
+      f,
+      t,
+      0.05,
+      fuerte ? 0.3 : 0.2,
+      this.m.bus.out,
+    );
+  }
+
   /** El acorde final, largo, con platillo. */
   final(t: number, c: Acorde, trastes: readonly number[]) {
     const m = this.m;

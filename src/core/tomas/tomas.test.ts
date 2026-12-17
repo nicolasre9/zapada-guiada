@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { tema } from "../datos/temas";
 import {
+  acordeDelCompas,
   alturaDe,
   notaDeLaApp,
   paraSonar,
@@ -111,6 +112,16 @@ describe("conversión", () => {
   });
 });
 
+describe("acordes de la toma", () => {
+  it("siguen la canción desde el compás en que empieza, en vuelta", () => {
+    const t = { ...vacia(), desde: 2 };
+    const c = t.cancion.c;
+    expect(acordeDelCompas(t, 0)).toBe(c[2 % c.length]);
+    expect(acordeDelCompas(t, c.length)).toBe(c[2 % c.length]);
+    expect(acordeDelCompas(t, 1)).toBe(c[3 % c.length]);
+  });
+});
+
 describe("esquema", () => {
   it("una toma va y vuelve igual por JSON", () => {
     let t = con([0, 2, 3, 5], [2, 2, 3, 7], [4, 4, 2, 5]);
@@ -135,6 +146,8 @@ describe("esquema", () => {
       { ...t, compases: 0 },
       { ...t, compases: MAX_COMPASES + 1 },
       { ...t, acomp: "orquesta" },
+      { ...t, desde: -1 },
+      { ...t, desde: t.cancion.c.length },
       { ...t, notas: [{ ...n, f: 23 }] },
       { ...t, notas: [{ ...n, s: 7 }] },
       { ...t, notas: [{ ...n, b: 1.5 }] },

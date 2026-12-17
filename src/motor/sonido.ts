@@ -33,6 +33,8 @@ export interface EstadoSonido {
   riff: Riff | null;
   /** El riff de la canción (como se guarda). */
   song: { g: GeneroId; p?: string | null; rf?: unknown };
+  /** En Libre: en vez de la banda, solo el clic del metrónomo. */
+  clic?: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export type MotorDeLaApp = Pick<
 export interface DependenciasSonido {
   estado: () => EstadoSonido;
   motor: MotorDeLaApp;
-  banda: Pick<Banda, "paso" | "rasguear" | "golpeDeMano" | "bus">;
+  banda: Pick<Banda, "paso" | "rasguear" | "golpeDeMano" | "bus" | "clic">;
   reloj: Pick<Reloj, "tempo">;
   /** El acorde de cada compás de la ventana y cómo lo toca la guitarra. */
   acorde: (b: number) => Acorde;
@@ -247,6 +249,10 @@ export class SonidoDeLaApp {
   /** La banda en la semicorchea st de la tocada (y el riff, si suena). */
   paso(st: number, t: number, sp: number) {
     const S = this.d.estado();
+    if (S.mode == "libre" && S.clic) {
+      if (!(st & 3)) this.d.banda.clic(t, !(st & 15));
+      return;
+    }
     const b = (st >> 4) & 3;
     const R = st >> 6;
     const X = S.mode == "solo" ? this.d.seccion(R) : null;

@@ -46,6 +46,8 @@ export interface Toma {
   acomp: Acompanamiento;
   /** Copia de la canción al grabar: acordes, género y tono. */
   cancion: Tema;
+  /** En qué compás de la canción empieza (los acordes siguen desde ahí). */
+  desde: number;
   /** Cuántos compases dura. */
   compases: number;
   /** Ordenadas por comienzo y, a la vez, de la cuerda aguda a la grave. */

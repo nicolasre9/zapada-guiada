@@ -9,6 +9,7 @@ import {
   guardarToma,
   iniciarTomas,
   leerTomas,
+  nombreNuevo,
   renombrarToma,
   textoDeTomas,
   tiendaTomas,
@@ -106,6 +107,16 @@ describe("tomas guardadas", () => {
 
     borrarToma("a");
     expect(leerTomas(A.m.get(CLAVE_TOMAS)).map((t) => t.id)).toEqual(["c"]);
+  });
+
+  it("el nombre de una toma nueva no repite número aunque se borren", () => {
+    dejar = iniciarTomas(almacen());
+    expect(nombreNuevo("Vuelta a casa")).toBe("Toma 1 · Vuelta a casa");
+    guardarToma(toma("a", "Toma 1 · Vuelta a casa"));
+    guardarToma(toma("b", "Toma 2 · Vuelta a casa"));
+    guardarToma(toma("c", "Mi solo"));
+    borrarToma("a");
+    expect(nombreNuevo("Niebla")).toBe("Toma 3 · Niebla");
   });
 
   it("si el almacén falla, se sigue sin guardar", () => {

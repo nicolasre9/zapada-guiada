@@ -60,6 +60,8 @@ export interface EstadoZapada {
   snd: "auto" | "limpia" | "crunch" | "pesada";
   /** Intensidad de la banda: 0 íntima, 1 banda, 2 explosión, 3 va creciendo. */
   int: number;
+  /** En Libre: en vez de la banda, solo el clic del metrónomo. */
+  clic: boolean;
   /** Notas a la vista: 0 tres, 1 cinco, 2 pentatónica, 3 escala completa. */
   lvl: number;
   zona: string;
@@ -111,6 +113,7 @@ export function porDefecto(): EstadoZapada {
     vol: { l: 75, c: 68, a: 60, b: 65, d: 60 },
     snd: "auto",
     int: 1,
+    clic: false,
     lvl: 1,
     zona: "todo",
     ran: "todo",

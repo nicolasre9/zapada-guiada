@@ -26,6 +26,7 @@ import {
   semilla,
   tema,
   textoDeZonas,
+  tomaVacia,
   versiones as versionesBase,
   zonasElegidas,
   type Acorde,
@@ -43,6 +44,12 @@ import { registrarAcciones } from "@/estado/puente";
 import { tiendaRiff } from "@/estado/riff";
 import { tiendaSolo } from "@/estado/solo";
 import { tiendaTablatura } from "@/estado/tablatura";
+import {
+  guardarToma,
+  iniciarTomas,
+  nombreNuevo,
+  nuevoId,
+} from "@/estado/tomas";
 import {
   iniciarEstado,
   publicar,
@@ -74,6 +81,7 @@ import {
   type NotaDeFrase,
 } from "./escena";
 import { EditorDeRiff } from "./fabrica";
+import { Grabadora } from "./grabadora";
 import { Improvisador } from "./improvisacion";
 import { OidoDeLaApp, tapaLaGuitarra } from "./oido";
 import { Rondas } from "./rondas";
@@ -85,6 +93,7 @@ import {
   vePregunta,
   veRespuesta,
   type AcordeConNombre,
+  type Aviso,
 } from "./tocada";
 import { LoQueTocas, idDeNota } from "./toques";
 import { botones, compases, notaDelRiff, tablatura } from "./vista";
@@ -121,6 +130,11 @@ export function iniciarZapada() {
      en el lugar y guardar() lo publica (una copia nueva, para que React se
      entere); cuando la tienda cambia, S y el generador apuntan al estado nuevo. */
   let S: EstadoZapada = iniciarEstado();
+  iniciarTomas();
+  /* la grabadora de tomas (en Libre): se usa desde la tocada, el mástil y la barra */
+  const GR = new Grabadora();
+  /** La canción, el tempo y el acompañamiento con que empezó la grabación. */
+  let alGrabar: { cancion: Tema; bpm: number; clic: boolean } | null = null;
   /** El compás elegido en el editor de la canción. */
   let sel = 0;
   let formas: Record<string, ReturnType<typeof versiones>> = {};
@@ -264,6 +278,9 @@ export function iniciarZapada() {
     ligar: (l, k, t, sp) => SO.ligada(l as never, k, t, sp),
     banda: (st, t, sp) => SO.paso(st, t, sp),
     final: (t) => finale(t),
+    anotar: (st, e) => {
+      if (GR.grabando) GR.deLaPagina(st, e);
+    },
   });
   /* el reloj llama a cuenta en cada negra de la entrada y a paso en cada semicorchea */
   const cuenta = (n: number, t: number) => {
@@ -303,6 +320,10 @@ export function iniciarZapada() {
         if (!TOC.marca) textoDe("tocar").textContent = "Parar";
         TOC.marca = x;
         alPaso(x.s);
+        if (GR.llena(x.s)) {
+          const a = terminarToma();
+          decir(a.titulo, a.texto);
+        }
       }
     }
     const z = TOC.progreso(now);
@@ -335,6 +356,8 @@ export function iniciarZapada() {
     if (S.mode == "riff") publicarRiff();
   }
   function parar(termino?: boolean) {
+    // la toma se cierra antes de olvidar dónde iba; su aviso, al final
+    const aviso = GR.grabando ? terminarToma() : null;
     TOC.parar();
     tiendaCompas.setState({ suena: null });
     RJ.parar();
@@ -352,6 +375,7 @@ export function iniciarZapada() {
     dibujarMastil();
     mostrarTablatura();
     if (S.mode == "riff") publicarRiff();
+    if (aviso) decir(aviso.titulo, aviso.texto);
   }
   const alternar = () => (TOC.corriendo ? parar() : empezar());
   function quieta() {
@@ -607,6 +631,14 @@ export function iniciarZapada() {
       SO.notaDelMastil(n.m);
     }
     LT.tocar(n, mic);
+    // en esta versión se graba lo que tocás en la pantalla, no el micrófono
+    if (!mic && GR.grabando) {
+      const st = TOC.semicorcheaDe(
+        C.currentTime - (C.outputLatency || 0),
+        false,
+      );
+      if (st != null) GR.tuya(st, n);
+    }
   }
   tiendaMastil.setState({
     alTocar: (i) => tocarNota(TODAS_LAS_NOTAS[i], false),
@@ -1082,7 +1114,66 @@ export function iniciarZapada() {
       } else empezar();
     } else textoDe("texto").textContent = "Cambia en la próxima vuelta.";
   };
+  /* ---------- tomas: grabar lo que se toca en Libre ---------- */
+  const publicarGrabacion = () =>
+    tiendaPantalla.setState({ grabando: GR.grabando });
+  function grabar() {
+    if (S.mode != "libre") return;
+    if (GR.grabando) {
+      const a = terminarToma();
+      decir(a.titulo, a.texto);
+      return;
+    }
+    alGrabar = {
+      cancion: JSON.parse(JSON.stringify(S.song)) as Tema,
+      bpm: S.bpm,
+      clic: !!S.clic,
+    };
+    if (!TOC.corriendo) {
+      empezar();
+      GR.empezar(0);
+    } else GR.empezar(TOC.marca ? TOC.marca.s : 0);
+    publicarGrabacion();
+    decir(
+      "Grabando",
+      "Tocá en el mástil o dejá que improvise la página. Para terminar, apretá Grabar otra vez o Parar.",
+    );
+  }
+  /** Deja de grabar y guarda la toma (si se tocó algo). Devuelve qué avisar. */
+  function terminarToma(): Aviso {
+    const r = GR.terminar(TOC.marca ? TOC.marca.s + 1 : TOC.st);
+    publicarGrabacion();
+    const x = alGrabar;
+    alGrabar = null;
+    if (!r || !x)
+      return {
+        titulo: "No se grabó nada",
+        texto:
+          "Mientras grabás, tocá notas en el mástil o dejá que improvise la página.",
+      };
+    const n = nombreNuevo(x.cancion.n);
+    guardarToma({
+      ...tomaVacia({
+        id: nuevoId(),
+        n,
+        creada: Date.now(),
+        bpm: x.bpm,
+        acomp: x.clic ? "clic" : "banda",
+        cancion: x.cancion,
+        // en Libre la banda recorre la canción en orden desde el primer compás
+        desde: r.compas % x.cancion.c.length,
+        compases: r.compases,
+      }),
+      notas: r.notas,
+    });
+    return {
+      titulo: "Toma guardada",
+      texto: `${n}: ${r.notas.length} ${r.notas.length == 1 ? "nota" : "notas"} en ${r.compases} ${r.compases == 1 ? "compás" : "compases"}.`,
+    };
+  }
+
   registrarAcciones({
+    grabar,
     tocar: alternar,
     demo: alDemo,
     otra: alOtra,

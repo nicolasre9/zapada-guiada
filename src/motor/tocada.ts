@@ -17,7 +17,11 @@ import {
   type SECCIONES_SOLO,
 } from "@/core";
 
-import type { Improvisador, TecnicasPermitidas } from "./improvisacion";
+import type {
+  Improvisador,
+  NotaImprovisada,
+  TecnicasPermitidas,
+} from "./improvisacion";
 import type { Rondas, Vuelta } from "./rondas";
 import {
   INTERVALOS,
@@ -124,6 +128,8 @@ export interface Dependencias {
   banda: (st: number, t: number, sp: number) => void;
   /** El acorde final del solo. */
   final: (t: number) => void;
+  /** Cada nota que improvisa la página, con la semicorchea en que empieza. */
+  anotar?: (st: number, e: NotaImprovisada) => void;
 }
 
 export class Tocada {
@@ -215,8 +221,8 @@ export class Tocada {
     const l = d.improvisador.paso(st, c, d.mapa(c), d.estado().tec);
     if (!l) return;
     d.ligar(l as never, 0, t, sp);
-    for (const e of l)
-      this.cola.push({
+    for (const e of l) {
+      const x: NotaImprovisadaEnCola = {
         ...e,
         tipo: "nota",
         t2: 1,
@@ -224,7 +230,11 @@ export class Tocada {
         t: t + (d.swing(e.b) - d.swing(b0)) * sp,
         x: e.x,
         k: e.t,
-      });
+      };
+      this.cola.push(x);
+      // e.b cuenta desde la negra de st
+      d.anotar?.(st - b0 + e.b, e);
+    }
     this.cola.sort((a, b) => a.t - b.t);
   }
 
@@ -251,6 +261,20 @@ export class Tocada {
       (m.s & 63) +
         Math.min(1, Math.max(0, (ahora - m.t) / m.sp)) -
         (mic ? 0.09 / m.sp : 0),
+    );
+  }
+
+  /**
+   * En qué semicorchea desde que arrancó la banda (con fracción) cayó una
+   * nota tuya tocada en `ahora`, o null si todavía no sonó ninguna.
+   */
+  semicorcheaDe(ahora: number, mic: boolean): number | null {
+    const m = this.marca;
+    if (!m) return null;
+    return (
+      m.s +
+      Math.min(1, Math.max(0, (ahora - m.t) / m.sp)) -
+      (mic ? 0.09 / m.sp : 0)
     );
   }
 

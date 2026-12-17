@@ -83,6 +83,16 @@ export function nuevoId(): string {
   }
 }
 
+/** El nombre de una toma nueva: "Toma 3 · Vuelta a casa" (sin repetir número). */
+export function nombreNuevo(cancion: string) {
+  const usados = tiendaTomas
+    .getState()
+    .lista.map((t) => /^Toma (\d+)/.exec(t.n)?.[1])
+    .map(Number)
+    .filter((k) => k > 0);
+  return `Toma ${Math.max(0, ...usados) + 1} · ${cancion}`;
+}
+
 /** Guarda una toma: si ya estaba (mismo id) la reemplaza; si no, va primera. */
 export function guardarToma(t: Toma) {
   tiendaTomas.setState(({ lista }) => {

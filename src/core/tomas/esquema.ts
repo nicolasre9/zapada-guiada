@@ -70,8 +70,12 @@ export const esquemaToma: z.ZodType<Toma> = z
     bpm: z.number().positive(),
     acomp: z.enum(["banda", "clic"]),
     cancion: esquemaTema,
+    desde: z.int().min(0),
     compases: z.int().min(1).max(MAX_COMPASES),
     notas: z.array(esquemaNota),
+  })
+  .refine((t) => t.desde < t.cancion.c.length, {
+    error: "La toma empieza en un compás que la canción no tiene.",
   })
   .refine(
     (t) =>

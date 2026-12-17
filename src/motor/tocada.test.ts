@@ -21,10 +21,14 @@ import {
   parteDe,
   type AcordeConNombre,
   type DatosDelPaso,
+  type Dependencias,
   type EstadoTocada,
 } from "./tocada";
 
-const crear = (o: Partial<Omit<EstadoTocada, "tec">> = {}) => {
+const crear = (
+  o: Partial<Omit<EstadoTocada, "tec">> = {},
+  extra: Partial<Dependencias> = {},
+) => {
   const e = ESCENARIOS[4];
   const S = {
     ...structuredClone(e.estado),
@@ -60,6 +64,7 @@ const crear = (o: Partial<Omit<EstadoTocada, "tec">> = {}) => {
     ligar: (l, k) => sonidos.push("nota " + l[k].m),
     banda: (st) => sonidos.push("banda " + st),
     final: () => sonidos.push("final"),
+    ...extra,
   });
   return { S, g, rondas, T, ch, sonidos };
 };
@@ -133,6 +138,31 @@ describe("la tocada", () => {
     expect(T.progreso(11)).toBe(21);
     expect(T.dondeCae(10.075, false)).toBeCloseTo(20.5);
     expect(T.dondeCae(10.075, true)).toBeCloseTo(20.5 - 0.6);
+    // desde que arrancó la banda, no desde la vuelta
+    expect(T.semicorcheaDe(10.075, false)).toBeCloseTo(84.5);
+    expect(T.semicorcheaDe(10.075, true)).toBeCloseTo(84.5 - 0.6);
+    T.marca = null;
+    expect(T.semicorcheaDe(10, false)).toBeNull();
+  });
+
+  it("en Libre anota cada nota que improvisa la página, en su semicorchea", () => {
+    const anotadas: { st: number; m: number; t: string }[] = [];
+    const { T } = crear(
+      { mode: "libre" },
+      { anotar: (st, e) => anotadas.push({ st, m: e.m, t: e.t }) },
+    );
+    T.improvisa = true;
+    T.empezar();
+    for (let k = 0; k < 128; k++) T.programar(k * 0.15);
+    const enCola = T.cola.filter((x) => x.tipo == "nota");
+    expect(anotadas.length).toBeGreaterThan(4);
+    expect(anotadas).toHaveLength(enCola.length);
+    // con la cola ordenada por hora, la semicorchea de cada una da su hora
+    const porHora = [...anotadas].sort((a, b) => a.st - b.st);
+    porHora.forEach((a, k) => {
+      expect(enCola[k].t).toBeCloseTo(a.st * 0.15);
+      expect(enCola[k]).toMatchObject({ m: a.m, k: a.t });
+    });
   });
 
   it("qué se ve: la pregunta siempre, la respuesta según el modo", () => {

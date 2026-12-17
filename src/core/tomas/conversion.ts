@@ -23,6 +23,12 @@ export const sonidoDe = (n: NotaToma) =>
 export const largoDe = (t: Pick<Toma, "compases">) =>
   t.compases * SEMICORCHEAS_POR_COMPAS;
 
+/** El acorde (su id) del compás k de la toma. */
+export const acordeDelCompas = (
+  t: Pick<Toma, "cancion" | "desde">,
+  k: number,
+) => t.cancion.c[(t.desde + k) % t.cancion.c.length];
+
 /** Orden de las notas: por comienzo y, a la vez, de la cuerda aguda a la grave. */
 export const ordenarNotas = (l: readonly NotaToma[]) =>
   [...l].sort((a, b) => a.b - b.b || a.s - b.s);

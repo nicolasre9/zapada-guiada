@@ -39,6 +39,8 @@ const crear = (o: Partial<DependenciasSonido> = {}) => {
     rasguear: (tr: readonly number[], t: number, s: string) =>
       log.push(`rasguear ${tr.join(",")} ${s}`),
     golpeDeMano: (...a: unknown[]) => log.push("golpe " + a[0]),
+    clic: (t: number, fuerte: boolean) =>
+      log.push(`clic ${t} ${fuerte ? "fuerte" : "suave"}`),
     bus: (s: string) => ({ limpia: "ci", crunch: "cr", pesada: "hv" })[s],
   };
   const S = {
@@ -51,6 +53,7 @@ const crear = (o: Partial<DependenciasSonido> = {}) => {
     call: 0,
     riff: null as Riff | null,
     song: { g: "balada" as const, p: null, rf: null as Riff | null },
+    clic: false,
   };
   const sonadas: (number | null)[] = [];
   const so = new SonidoDeLaApp({
@@ -159,6 +162,26 @@ describe("el sonido", () => {
     expect(pasos[1]).toMatchObject({ i: 1, mano: false });
     // la nota apagada con la palma suena corta en el bus de la guitarra
     expect(log.at(-1)).toBe("cuerda 55 1.100 ci");
+  });
+
+  it("en Libre con clic: en vez de la banda, un golpe por negra", () => {
+    const { so, S, pasos, log } = crear();
+    so.iniciar();
+    S.mode = "libre";
+    S.clic = true;
+    for (let st = 0; st < 20; st++) so.paso(st, st, 0.1);
+    expect(pasos).toHaveLength(0);
+    expect(log.filter((l) => l.startsWith("clic"))).toEqual([
+      "clic 0 fuerte",
+      "clic 4 suave",
+      "clic 8 suave",
+      "clic 12 suave",
+      "clic 16 fuerte",
+    ]);
+    // en los otros modos, el clic no cambia nada
+    S.mode = "preg";
+    so.paso(0, 30, 0.1);
+    expect(pasos).toHaveLength(1);
   });
 
   it("en el solo, la sección marca la intensidad y el redoble", () => {

@@ -218,6 +218,8 @@ export interface DatosDeToma {
   bpm: number;
   acomp: Toma["acomp"];
   cancion: Toma["cancion"];
+  /** En qué compás de la canción empieza (si falta, el primero). */
+  desde?: number;
   compases?: number;
 }
 
@@ -230,6 +232,7 @@ export function tomaVacia(x: DatosDeToma): Toma {
     bpm: x.bpm,
     acomp: x.acomp,
     cancion: JSON.parse(JSON.stringify(x.cancion)) as Toma["cancion"],
+    desde: x.desde ?? 0,
     compases: Math.min(MAX_COMPASES, Math.max(1, x.compases ?? 1)),
     notas: [],
   };

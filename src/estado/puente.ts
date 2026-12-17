@@ -16,6 +16,8 @@ export interface Acciones {
   alternarMicrofono(): void;
   /** Empezar o parar la banda. */
   tocar(): void;
+  /** En Libre: empezar a grabar una toma, o terminarla y guardarla. */
+  grabar(): void;
   /** El segundo botón: que improvise la página, ver una respuesta, etc. */
   demo(): void;
   /** Otra frase, otro solo, otro riff, otra consigna o sorprendeme. */
@@ -95,6 +97,7 @@ export const acciones: Acciones = {
   sacarRiff: nada,
   alternarMicrofono: nada,
   tocar: nada,
+  grabar: nada,
   demo: nada,
   otra: nada,
   repetir: nada,
