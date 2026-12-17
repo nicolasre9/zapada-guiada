@@ -4,7 +4,7 @@
 
 /*
  * Tokens de diseño de Zapada guiada.
- * La paleta sale de la app original (src/app/(app)/zapada.css): mar de noche,
+ * La paleta sale de la app original: mar de noche,
  * luna, coral y agua. Los nombres de shadcn (background, primary, ...) apuntan
  * a esos colores, así cualquier componente nuevo ya nace con la estética.
  * La app es oscura por diseño: no hay tema claro.
@@ -92,6 +92,79 @@
     *::after {
       animation: none !important;
       transition: none !important;
+    }
+  }
+}
+
+/* El ancho de la app: hasta 1240px, centrada, con aire a los costados. */
+@utility in {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: max(4vw, 16px);
+}
+
+/*
+ * Lo que la app da por hecho en cada elemento (la página "/" va dentro de
+ * .zapada): botones de 44px redondeados sobre el verde del campo, el elegido
+ * en luna; títulos en Marcellus; párrafos de 68 caracteres; el foco en
+ * blanco. Están en la capa base, así cualquier clase de Tailwind les gana.
+ */
+@layer base {
+  .zapada {
+    overflow-x: clip;
+
+    & * {
+      min-width: 0;
+    }
+    & :is(h1, h2) {
+      font-family: var(--font-display);
+      font-weight: 400;
+      line-height: 1.05;
+    }
+    & h2 {
+      font-size: 28px;
+    }
+    & h3 {
+      font-weight: bold;
+    }
+    & :is(ul, ol) {
+      list-style: revert;
+    }
+    & a {
+      text-decoration: revert;
+    }
+    & p {
+      max-width: 68ch;
+    }
+    & input {
+      margin: revert;
+      background-color: revert;
+    }
+    & input[type="range"] {
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      accent-color: var(--moon);
+    }
+    & button {
+      cursor: pointer;
+      min-height: 44px;
+      border-radius: 22px;
+      padding: 8px 16px;
+      background: var(--field);
+      font-weight: 600;
+    }
+    & button[aria-pressed="true"] {
+      background: var(--moon);
+      color: #132628;
+    }
+    & button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    & :is(button, input):focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 2px;
     }
   }
 }

@@ -5,7 +5,7 @@ import { Figtree, Marcellus } from "next/font/google";
  * Google desde el navegador). El layout raíz declara sus variables en <html>:
  * - --font-figtree: el texto y los controles.
  * - --font-marcellus: títulos y acordes.
- * Tanto Tailwind (globals.css) como el CSS de la app (zapada.css) las usan.
+ * Tailwind (globals.css) las expone como font-sans y font-display.
  */
 export const figtree = Figtree({
   subsets: ["latin"],

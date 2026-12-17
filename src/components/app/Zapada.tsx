@@ -17,7 +17,8 @@ import { EditorRiff } from "@/components/riff/EditorRiff";
 import { MapaSolo } from "@/components/solo/MapaSolo";
 import { Tablatura } from "@/components/tablatura/Tablatura";
 import { useEscenaMastil } from "@/estado/mastil";
-import { useZapada } from "@/estado/zapada";
+import { useZapada, type Modo } from "@/estado/zapada";
+import { cn } from "@/lib/utils";
 
 // La sesión (src/motor/sesion) se inicia una sola vez por carga de página,
 // aunque React monte el efecto dos veces en desarrollo (Strict Mode).
@@ -46,6 +47,20 @@ const useLista = () =>
  * cuando la sesión lo cargó: no hay diferencias al hidratar ni se ven un
  * instante los valores por defecto (otro modo, otra canción).
  */
+/**
+ * El alto de la escena en cada modo: grande donde se toca sobre el mástil,
+ * casi la pantalla entera en Libre y una franja en Canción y Riffs. Mientras
+ * carga, uno intermedio.
+ */
+const ALTO_DE_LA_ESCENA: Record<Modo, string> = {
+  libre:
+    "h-[clamp(480px,calc(100vh_-_168px),780px)] max-[940px]:h-[clamp(480px,calc(100vh_-_222px),780px)] max-[700px]:h-[clamp(440px,calc(100vh_-_236px),640px)]",
+  preg: "h-[clamp(480px,66vh,640px)] max-[620px]:h-[575px]",
+  solo: "h-[clamp(480px,66vh,640px)] max-[620px]:h-[575px]",
+  base: "h-[176px] max-[620px]:h-[196px]",
+  riff: "h-[176px] max-[620px]:h-[196px]",
+};
+
 export function Zapada() {
   const listo = useLista();
   const modo = useZapada((s) => s.mode);
@@ -60,7 +75,13 @@ export function Zapada() {
   }, []);
   return (
     <>
-      <section id="sc">
+      <section
+        id="sc"
+        className={cn(
+          "relative overflow-hidden bg-[#132628]",
+          listo ? ALTO_DE_LA_ESCENA[modo] : "h-[clamp(480px,66vh,640px)]",
+        )}
+      >
         {listo && (
           <>
             {/* el mástil llena la escena (la grilla estira a su único hijo) */}
