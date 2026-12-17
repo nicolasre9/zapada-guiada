@@ -36,9 +36,9 @@ Variables de entorno: copiá `.env.example` a `.env.local`. Hoy ninguna es oblig
 src/
   app/
     layout.tsx        layout raíz, neutro (sin CSS global)
-    page.tsx          "/": la app
-    zapada.css        estilos de la app (pasan a Tailwind en el rediseño)
-    (app)/            rutas nuevas: Tailwind, tokens y fuentes
+    (app)/            todas las rutas: Tailwind, tokens y fuentes
+      page.tsx        "/": la app
+      zapada.css      estilos de la app (pasan a Tailwind en el rediseño)
       sistema/        referencia viva del sistema de diseño
     globals.css       tokens de marca + shadcn
   audio/             motor de audio (Tone.js), reloj y muestras

@@ -1,7 +1,8 @@
 import { Zapada } from "@/components/app/Zapada";
 import { Paneles } from "@/components/paneles/Paneles";
 
-// Los estilos de la app, tal como venían; el rediseño los pasa a Tailwind.
+// Los estilos de la app, tal como venían (pisan el reset de Tailwind); el
+// rediseño los pasa a clases de Tailwind componente por componente.
 import "./zapada.css";
 
 /*
