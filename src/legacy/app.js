@@ -194,14 +194,13 @@ $('solo').onclick=()=>{audio();unsolo();playAlone(TL,15/S.bpm)};$('slow').onclic
 
 /* ---------- técnicas ---------- */
 const G5={s:3,f:5,m:60},G7={s:3,f:7,m:62},E=(b,d,n,t='',x='',m=n.m)=>({b,d,n,t,x,m,ok:1});
-const TC=[['h','Hammer-on','Ligado ascendente. Tocás el 5 con púa y martillás el 7 con otro dedo, sin volver a tocar la cuerda. En algunas tablaturas aparece como 5-(7).','5','7','<path d="M44 20Q75 2 106 20"/>',[[E(0,4,G5),E(4,7,G7)],[E(0,4,G5),E(4,7,G7,'h')]]],
-['p','Pull-off','Ligado descendente. Con los dos dedos puestos, tocás el 7 y lo soltás tirando apenas la cuerda hacia abajo: suena el 5 solo.','7','5','<path d="M44 20Q75 2 106 20"/>',[[E(0,4,G7),E(4,7,G5)],[E(0,4,G7),E(4,7,G5,'p')]]],
-['s','Slide','Tocás el 5 y arrastrás el mismo dedo hasta el 7 sin aflojar la presión. Se oye el recorrido.','5','7','<path d="M56 38L94 22"/>',[[E(0,4,G5),E(4,7,G7)],[E(0,4,G5),E(4,7,G7,'s')]]],
-['b','Bend','Tocás el 7 y empujás la cuerda hacia arriba hasta que suene como el 9. Usá tres dedos juntos para tener fuerza y afiná de oído.','7','','<path d="M52 30C74 30 78 24 78 8M72 13l6 -7l6 7"/>',[[E(0,8,G7)],[E(0,11,G7,'','b',64)]]],
-['v','Vibrato','Con la nota sonando, hacé bends chiquitos y parejos, siempre volviendo al punto de partida. Lento, en balada.','7','',`<path d="${wave(52,30,70)}"/>`,[[E(0,8,G7)],[E(0,12,G7,'','v')]]]];
-function tecs(){$('tl').innerHTML=TC.map(([k,n,d,a,b,g])=>`<div><h3>${n}</h3><svg viewBox="0 0 150 54" aria-hidden="true"><line x1="0" x2="150" y1="30" y2="30"/><rect x="27" y="18" width="22" height="24"/><text x="38" y="37">${a}</text>${b?`<rect x="101" y="18" width="22" height="24"/><text x="112" y="37">${b}</text>`:''}${g}</svg><p>${d}</p><button data-k="${k}">Escuchar la diferencia</button></div>`).join('');}
-$('tl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(run)stop();audio();unsolo();const x=TC.find(t=>t[0]==b.dataset.k),z=x[6][0].at(-1),sp=.14;playAlone(x[6][0],sp);playAlone(x[6][1],sp,(z.b+z.d)*sp+.7)};
-tecs();
+// Las notas de cada técnica (sin y con la técnica); los textos están en src/components/ayuda/textos.ts.
+const TC={h:[[E(0,4,G5),E(4,7,G7)],[E(0,4,G5),E(4,7,G7,'h')]],
+p:[[E(0,4,G7),E(4,7,G5)],[E(0,4,G7),E(4,7,G5,'p')]],
+s:[[E(0,4,G5),E(4,7,G7)],[E(0,4,G5),E(4,7,G7,'s')]],
+b:[[E(0,8,G7)],[E(0,11,G7,'','b',64)]],
+v:[[E(0,8,G7)],[E(0,12,G7,'','v')]]};
+registrarAcciones({oirTecnica:k=>{if(run)stop();audio();unsolo();const x=TC[k],z=x[0].at(-1),sp=.14;playAlone(x[0],sp);playAlone(x[1],sp,(z.b+z.d)*sp+.7)}});
 
 /* ---------- el mástil ---------- */
 /* qué notas se ven y cómo: lo dibuja el componente Mastil (React) sobre el mar */
@@ -226,11 +225,11 @@ function play1(n,mic){if(!mic){audio();if(jam){jam=false;txt()}lead(n.m,C.curren
  if(run&&mark){const o=Math.max(0,(mark.s&63)+clamp((C.currentTime-(C.outputLatency||0)-mark.t)/mark.sp,0,1)-(mic?.09/mark.sp:0));if(S.mode=='libre'||(S.mode=='solo'&&S.who=='yo')||o>=31){rec.push({o,m:n.m,k});if(S.mode=='solo')all.push({m:n.m,sec:curS()});textoDe('texto').textContent=msg}}else textoDe('texto').textContent=msg}
 tiendaMastil.setState({alTocar:i=>play1(ALL[i])});
 function closeP(){if(ph2.length>2){const k=ph2[ph2.length-1];S.luces=(S.luces+k).slice(-40);save();if(S.mode=='libre')textoDe('texto').textContent=`Frase de ${ph2.length} notas: ${({r:'cerró en reposo.',c:'quedó flotando.',t:'quedó abierta, en tensión.'})[k]} Se prendió una luz en la costa.`}ph2=[]}
-$('kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;audio();let c=ch(cur.b),n=MP(c).find(n=>n.m>=57&&kind(n.m,c)==b.dataset.k)||null,m=n?.m;
- if(m==null)for(let x=60;x<72;x++)if(FU(c).has(x%12)&&kind(x,c)==b.dataset.k){m=x;break}
+const oirTipo=k=>{audio();let c=ch(cur.b),n=MP(c).find(n=>n.m>=57&&kind(n.m,c)==k)||null,m=n?.m;
+ if(m==null)for(let x=60;x<72;x++)if(FU(c).has(x%12)&&kind(x,c)==k){m=x;break}
  if(m==null)return;const t=C.currentTime+.02;if(!run){pad(c,t,2.6);osc('triangle',hz(c.b+12),hz(c.b+12),t,2.6,.4,bus.b,400,.03)}
- const T=b.dataset.k=='t';lead(m,t+(run?0:.5),T?1.1:2);if(T)lead(m-1,t+(run?1.1:1.6),1.6);
- textoDe('texto').textContent=`${NOM[m%12]} sobre ${c.n}: ${IV[iv(m,c)]}${T?', y baja a '+NOM[(m-1)%12]:''}.`;if(n){tap=n.i;note(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},900)}};
+ const T=k=='t';lead(m,t+(run?0:.5),T?1.1:2);if(T)lead(m-1,t+(run?1.1:1.6),1.6);
+ textoDe('texto').textContent=`${NOM[m%12]} sobre ${c.n}: ${IV[iv(m,c)]}${T?', y baja a '+NOM[(m-1)%12]:''}.`;if(n){tap=n.i;note(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},900)}};registrarAcciones({oirTipo});
 
 /* ---------- oído: detecta qué nota suena ---------- */
 /* la altura se detecta en un AudioWorklet (src/audio/oido-worklet.ts) */
@@ -386,7 +385,7 @@ $('rgs').onclick=e=>{const b=e.target.closest('button');if(!b)return;hist_.push(
 /* ---------- controles ---------- */
 const SG=[],segs=()=>SG.forEach(f=>f());
 function seg(id,key,opts,cb){const d=()=>{$(id).innerHTML=opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[key]==v}">${n}</button>`).join('')};d();SG.push(d);$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=typeof S[key]=='number'?+b.dataset.v:b.dataset.v;d();save();cb();$(id).querySelector('[aria-pressed=true]').focus()}}
-function txt(){help();temas();const m=S.mode,p=m=='preg',lb=m=='libre',ri=m=='riff',D=ri?(S.call?'Que suene el riff':'Lo toco yo'):lb?(jam?'Ahora toco yo':'Que improvise la página'):S.demo?'Ahora contesto yo':'Ver una respuesta';document.body.dataset.m=m;
+function txt(){temas();const m=S.mode,p=m=='preg',lb=m=='libre',ri=m=='riff',D=ri?(S.call?'Que suene el riff':'Lo toco yo'):lb?(jam?'Ahora toco yo':'Que improvise la página'):S.demo?'Ahora contesto yo':'Ver una respuesta';document.body.dataset.m=m;
  tiendaPantalla.setState({demo:{visible:p||lb||ri,texto:D,activo:ri?!!S.call:lb?jam:S.demo},otra:{visible:!(m=='solo'&&S.who=='yo'),texto:{preg:'Otra frase',solo:'Otro solo',base:'Sorprendeme',riff:'Otro riff',libre:'Otra consigna'}[m]},repetir:{visible:p,texto:'Repetirla',activo:hold}})}
 function redo(){const r=run;mk();base=null;SO=null;last=null;nsel=null;stop();txt();if(S.mode=='base')ui();if(S.mode=='riff')rfU();if(r)start();neck();sheet();arc();if(!run)tab()}
 function difUI(){const m=DF[S.dif-1].join()==DP.map(d=>S.df[d[0]]).join();$('dl').textContent=m?`Dificultad: ${S.dif} de 10`:'Dificultad: a medida';$('dm').disabled=m&&S.dif<2;$('dp').disabled=m&&S.dif>9}
@@ -394,17 +393,10 @@ function setDif(d){S.dif=clamp(d,1,10);const v=DF[S.dif-1];S.df={n:v[0],f:v[1],j
 function difNew(){difUI();save();hold=false;SO=null;if(run){if(S.mode=='solo')compose();else force=true;textoDe('texto').textContent='Cambia en la próxima vuelta.'}else{unsolo();base=null;still();sheet();tab();dots()}txt()}
 $('dm').onclick=()=>{setDif(S.dif-1);difNew()};$('dp').onclick=()=>{setDif(S.dif+1);difNew()};
 difUI();
-const HM={libre:['Improvisar libre','La banda suena en loop y vos tocás lo que quieras, en la pantalla o en tu guitarra.',['Dale a <b>Empezar</b> y mirá qué cuerdas bajan: ahí podés descansar.','Tocá pocas notas y dejá silencios. Una <b>frase</b> es una idea corta que empieza, dice algo y para, como una oración.','Cada ocho compases aparece una <b>consigna</b>. Es opcional: cambiala con Otra consigna.','<b>Que improvise la página</b> toca sola por todo el mástil. Apenas tocás un punto, seguís vos.','Con la banda parada, tocá un acorde de arriba para ver su mapa.','Para cambiar de canción, tono o género, tocá el nombre arriba a la izquierda o entrá a <b>Canción</b>.']],
-preg:['Contestar frases','La página toca una frase de dos compases y te deja dos para contestar. Cada frase se trabaja en tres vueltas.',['Primera vuelta: la imitás.','Segunda: mismo comienzo, otro final.','Tercera: contestás con una idea tuya.','<b>Ver una respuesta</b> toca una posible, por si te quedás en blanco.','Con la banda parada, <b>Escuchar lenta</b> sirve para sacarla de a poco.','En la tablatura: h es hammer-on, p es pull-off, una raya inclinada es slide, la flecha es bend y la onda, vibrato.']],
-solo:['Armar un solo entero','Cinco momentos que suben hasta el clímax y vuelven. La banda acompaña sola.',['<b>Ejemplo:</b> la página toca todo. Escuchá cómo vuelve la idea del arranque.','<b>Nos turnamos:</b> dos compases ella, dos vos.','<b>Toco yo:</b> solo la banda y el mapa.','La zona clara muestra las notas de ese momento. Las demás las podés usar igual.','Con la banda parada, tocá un momento de la curva y después <b>Practicar solo esta parte</b> para repetirlo.']],
-riff:['Fabricar un riff','Un riff es una idea corta que se repite. Acá son cuatro piezas, y cada una se cambia sin tocar las demás.',['<b>Ritmo:</b> cuántos golpes y dónde caen.','<b>Dibujo:</b> cómo se mueven las notas sobre ese ritmo.','<b>Remate:</b> qué pasa en los últimos dos tiempos, antes de volver a empezar.','<b>Toque:</b> PM quiere decir palm mute, la mano derecha apoyada sobre el puente.','Con la banda parada, tocá una nota de la tablatura para moverla o silenciarla.','<b>Lo toco yo</b> lo saca de la banda para que lo toques vos. <b>Zapar encima</b> lo deja sonando y te lleva al mapa.','<b>Sigue los acordes</b> corre el riff con cada acorde. Sin eso, queda quieto en el tono.']],
-base:['Tu canción','Todo sale de acá: el mapa, las frases, el solo y los riffs usan este tono y estos acordes.',['Escribí o pegá los acordes, uno por compás: <b>Am F C G</b>. También sirve <b>Lam Fa Do Sol</b>. Para repetir, <b>Am x2</b> o <b>%</b>.','Si en un compás hay dos acordes, escribilos como dos compases y duplicá el tempo.','Entran hasta 32 compases. Si la estrofa y el estribillo son distintos, guardalos como dos canciones.','El tono se deduce de los acordes. A veces hay dos respuestas posibles: si sabés cuál es, elegilo vos.','<b>Más grave</b> y <b>Más agudo</b> corren todo medio tono, para que quede cómodo o coincida con la grabación.','El género cambia la batería, el bajo, la guitarra y el tempo.']]};
-function help(){const[a,b,l]=HM[S.mode];$('hm').innerHTML=`<h3>${a}</h3><p>${b}</p><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul>`}
-const PA=[['bt','pt1','-'],['bh','ph1','ay'],['bs','ps1','aj']],tabsP=()=>PA.forEach(([,p,k])=>$(p).querySelectorAll('[data-t]').forEach(e=>e.hidden=e.dataset.t!=S[k]));
-function panel(p,back){queueMicrotask(()=>tiendaPantalla.setState({panel:PA.find(([,q])=>!$(q).hidden)?.[1]??null}));for(const[b,q]of PA){const o=q==p&&$(q).hidden;$(q).hidden=!o;if(q=='pt1')afOpen(o);if(o){help();$(q).focus({preventScroll:true})}else if(back&&q==p)$(b).focus({preventScroll:true})}}
+const PA=[['bt','pt1'],['bh','ph1'],['bs','ps1']];
+function panel(p,back){queueMicrotask(()=>tiendaPantalla.setState({panel:PA.find(([,q])=>!$(q).hidden)?.[1]??null}));for(const[b,q]of PA){const o=q==p&&$(q).hidden;$(q).hidden=!o;if(q=='pt1')afOpen(o);if(o){$(q).focus({preventScroll:true})}else if(back&&q==p)$(b).focus({preventScroll:true})}}
 for(const[,p]of PA)$(p).querySelector('[data-x]').onclick=()=>panel(p,true);registrarAcciones({panel:p=>panel(p,true)});
 addEventListener('keydown',e=>{if(e.key=='Escape'){const o=PA.find(([,p])=>!$(p).hidden);if(o)panel(o[1],true)}});
-seg('ay','ay',[['modo','Este modo'],['mapa','El mapa'],['tec','Técnicas']],()=>{tabsP();$('ph1').querySelector('.bd').scrollTop=0});tabsP();
 seg('afin','afin',Object.entries(AF).map(([k,v])=>[k,v[0]]),()=>{fija=null;okS.clear();hist=[];afUI();if(PUEDE&&afi)afCero()});afUI();
 seg('who','who',[['yo','Toco yo'],['turno','Nos turnamos'],['ej','Ejemplo']],()=>{txt();act=null;sheet();tab();dots()});seg('len','len',[[0,'20 compases'],[1,'32 compases']],redo);
 const bl=()=>{$('tb2').textContent='Tempo: '+S.bpm;$('bp2').value=S.bpm},tem=v=>{S.bpm=S.song.bpm=+v;bl();sync();save()};bl();$('bp2').oninput=e=>tem(e.target.value);
@@ -417,7 +409,7 @@ addEventListener('keydown',e=>{if(e.key==' '&&!e.target.matches('input,button,te
 registrarAcciones({cambiarCancion:()=>{S.aj='banda';save();if($('ps1').hidden)panel('ps1')}});
 /* ---------- ajustes que cambian desde React (src/components/ajustes) ---------- */
 /* el panel cambia el store; acá se copia a S y se hace lo que hacía cada control */
-const DESDE_REACT=['mode','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
+const DESDE_REACT=['mode','ay','ran','zona','lvl','lab','left','mv','enl','fx','int','snd','vol','bpm','dif','df','up','tec','ear','gate','parl','dev','aj'];let difT;
 tiendaZapada.subscribe(n=>{if(eco)return;const c=DESDE_REACT.filter(k=>JSON.stringify(n[k])!==JSON.stringify(S[k]));if(!c.length)return;for(const k of c)S[k]=structuredClone(n[k]);const h=k=>c.includes(k);
  if(h('zona')&&!all4()&&!ZK().includes(+S.zona)){S.ran='todo';save()}
  if(h('ran')&&!all4()&&!ZK().includes(+S.zona)){S.zona='todo';save()}

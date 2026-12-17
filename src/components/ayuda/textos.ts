@@ -1,0 +1,177 @@
+/*
+ * Los textos del panel de Ayuda: qué se hace en cada modo y las técnicas de
+ * la mano izquierda, con su dibujo. Los textos traen <b> para resaltar.
+ */
+import type { Modo } from "@/estado/zapada";
+
+export interface AyudaModo {
+  titulo: string;
+  intro: string;
+  /** Cada paso puede traer <b> para resaltar. */
+  pasos: string[];
+}
+
+export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
+  libre: {
+    titulo: "Improvisar libre",
+    intro:
+      "La banda suena en loop y vos tocás lo que quieras, en la pantalla o en tu guitarra.",
+    pasos: [
+      "Dale a <b>Empezar</b> y mirá qué cuerdas bajan: ahí podés descansar.",
+      "Tocá pocas notas y dejá silencios. Una <b>frase</b> es una idea corta que empieza, dice algo y para, como una oración.",
+      "Cada ocho compases aparece una <b>consigna</b>. Es opcional: cambiala con Otra consigna.",
+      "<b>Que improvise la página</b> toca sola por todo el mástil. Apenas tocás un punto, seguís vos.",
+      "Con la banda parada, tocá un acorde de arriba para ver su mapa.",
+      "Para cambiar de canción, tono o género, tocá el nombre arriba a la izquierda o entrá a <b>Canción</b>.",
+    ],
+  },
+  preg: {
+    titulo: "Contestar frases",
+    intro:
+      "La página toca una frase de dos compases y te deja dos para contestar. Cada frase se trabaja en tres vueltas.",
+    pasos: [
+      "Primera vuelta: la imitás.",
+      "Segunda: mismo comienzo, otro final.",
+      "Tercera: contestás con una idea tuya.",
+      "<b>Ver una respuesta</b> toca una posible, por si te quedás en blanco.",
+      "Con la banda parada, <b>Escuchar lenta</b> sirve para sacarla de a poco.",
+      "En la tablatura: h es hammer-on, p es pull-off, una raya inclinada es slide, la flecha es bend y la onda, vibrato.",
+    ],
+  },
+  solo: {
+    titulo: "Armar un solo entero",
+    intro:
+      "Cinco momentos que suben hasta el clímax y vuelven. La banda acompaña sola.",
+    pasos: [
+      "<b>Ejemplo:</b> la página toca todo. Escuchá cómo vuelve la idea del arranque.",
+      "<b>Nos turnamos:</b> dos compases ella, dos vos.",
+      "<b>Toco yo:</b> solo la banda y el mapa.",
+      "La zona clara muestra las notas de ese momento. Las demás las podés usar igual.",
+      "Con la banda parada, tocá un momento de la curva y después <b>Practicar solo esta parte</b> para repetirlo.",
+    ],
+  },
+  riff: {
+    titulo: "Fabricar un riff",
+    intro:
+      "Un riff es una idea corta que se repite. Acá son cuatro piezas, y cada una se cambia sin tocar las demás.",
+    pasos: [
+      "<b>Ritmo:</b> cuántos golpes y dónde caen.",
+      "<b>Dibujo:</b> cómo se mueven las notas sobre ese ritmo.",
+      "<b>Remate:</b> qué pasa en los últimos dos tiempos, antes de volver a empezar.",
+      "<b>Toque:</b> PM quiere decir palm mute, la mano derecha apoyada sobre el puente.",
+      "Con la banda parada, tocá una nota de la tablatura para moverla o silenciarla.",
+      "<b>Lo toco yo</b> lo saca de la banda para que lo toques vos. <b>Zapar encima</b> lo deja sonando y te lleva al mapa.",
+      "<b>Sigue los acordes</b> corre el riff con cada acorde. Sin eso, queda quieto en el tono.",
+    ],
+  },
+  base: {
+    titulo: "Tu canción",
+    intro:
+      "Todo sale de acá: el mapa, las frases, el solo y los riffs usan este tono y estos acordes.",
+    pasos: [
+      "Escribí o pegá los acordes, uno por compás: <b>Am F C G</b>. También sirve <b>Lam Fa Do Sol</b>. Para repetir, <b>Am x2</b> o <b>%</b>.",
+      "Si en un compás hay dos acordes, escribilos como dos compases y duplicá el tempo.",
+      "Entran hasta 32 compases. Si la estrofa y el estribillo son distintos, guardalos como dos canciones.",
+      "El tono se deduce de los acordes. A veces hay dos respuestas posibles: si sabés cuál es, elegilo vos.",
+      "<b>Más grave</b> y <b>Más agudo</b> corren todo medio tono, para que quede cómodo o coincida con la grabación.",
+      "El género cambia la batería, el bajo, la guitarra y el tempo.",
+    ],
+  },
+};
+
+export type Tecnica = "h" | "p" | "s" | "b" | "v";
+
+export interface AyudaTecnica {
+  k: Tecnica;
+  nombre: string;
+  texto: string;
+  /** Los trastes que muestra el dibujo, antes y después ("" si no hay). */
+  antes: string;
+  despues: string;
+  /** El trazo SVG del ligado, slide, bend o vibrato. */
+  trazo: string;
+}
+
+export const AYUDA_TECNICAS: AyudaTecnica[] = [
+  {
+    k: "h",
+    nombre: "Hammer-on",
+    texto:
+      "Ligado ascendente. Tocás el 5 con púa y martillás el 7 con otro dedo, sin volver a tocar la cuerda. En algunas tablaturas aparece como 5-(7).",
+    antes: "5",
+    despues: "7",
+    trazo: "M44 20Q75 2 106 20",
+  },
+  {
+    k: "p",
+    nombre: "Pull-off",
+    texto:
+      "Ligado descendente. Con los dos dedos puestos, tocás el 7 y lo soltás tirando apenas la cuerda hacia abajo: suena el 5 solo.",
+    antes: "7",
+    despues: "5",
+    trazo: "M44 20Q75 2 106 20",
+  },
+  {
+    k: "s",
+    nombre: "Slide",
+    texto:
+      "Tocás el 5 y arrastrás el mismo dedo hasta el 7 sin aflojar la presión. Se oye el recorrido.",
+    antes: "5",
+    despues: "7",
+    trazo: "M56 38L94 22",
+  },
+  {
+    k: "b",
+    nombre: "Bend",
+    texto:
+      "Tocás el 7 y empujás la cuerda hacia arriba hasta que suene como el 9. Usá tres dedos juntos para tener fuerza y afiná de oído.",
+    antes: "7",
+    despues: "",
+    trazo: "M52 30C74 30 78 24 78 8M72 13l6 -7l6 7",
+  },
+  {
+    k: "v",
+    nombre: "Vibrato",
+    texto:
+      "Con la nota sonando, hacé bends chiquitos y parejos, siempre volviendo al punto de partida. Lento, en balada.",
+    antes: "7",
+    despues: "",
+    trazo:
+      "M52 30q3.5 -6 7 0q3.5 6 7 0q3.5 -6 7 0q3.5 6 7 0q3.5 -6 7 0q3.5 6 7 0q3.5 -6 7 0q3.5 6 7 0q3.5 -6 7 0q3.5 6 7 0",
+  },
+];
+
+/** Las señales del mapa, además de los tres tipos de nota. */
+export const SENALES: [string, string][] = [
+  ["Flecha coral", "a dónde resuelve una nota de tensión."],
+  ["Círculo punteado", "nota que va a descansar en el acorde que viene."],
+  ["Zona clara", "dónde estás. Se mueve con la última nota."],
+  [
+    "Luces en la costa",
+    "frases tuyas de tres notas o más, tocadas en la pantalla o, con el micrófono, en tu guitarra.",
+  ],
+];
+
+export const TIPOS_DE_NOTA = [
+  {
+    k: "r",
+    nombre: "Reposo",
+    texto:
+      "La cuerda baja. Son notas del acorde: si terminás acá, suena resuelto.",
+    punto: { background: "var(--moon)" },
+  },
+  {
+    k: "c",
+    nombre: "Color",
+    texto:
+      "La cuerda queda pareja. No están en el acorde, pero flotan bien encima.",
+    punto: { background: "#2f5557", border: "2.5px solid #7fa9a9" },
+  },
+  {
+    k: "t",
+    nombre: "Tensión",
+    texto:
+      "La cuerda sube. Primero tocás esta y después resolvés: seguí la flecha, un traste más abajo.",
+    punto: { border: "3px solid var(--coral)" },
+  },
+] as const;
