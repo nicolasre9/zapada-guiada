@@ -25,11 +25,12 @@ import { Improvisador } from "@/motor/improvisacion";
 import { Rondas } from "@/motor/rondas";
 import { OidoDeLaApp, tapaLaGuitarra } from "@/motor/oido";
 import { LoQueTocas, idDeNota } from "@/motor/toques";
+import { botones, compases, notaDelRiff, tablatura } from "@/motor/vista";
 import { MAX_COMPASES, abrir, actualizarPropia, agregarCompas, borrarCancion, cambiarAcordes, cambiarEscala, cambiarGenero, cambiarTono, guardarCancion, ponerAcorde, quitarCompas, sorprender, transponer } from "@/motor/cancion";
 import { EditorDeRiff } from "@/motor/fabrica";
 import { Tocada, avisosDelPaso, parteDe, vePregunta, veRespuesta } from "@/motor/tocada";
-import { escenaDelMastil, notasDeTablatura, tecnicaDe, tituloDeTablatura, zonaDelSolo } from "@/motor/escena";
-import { INTERVALOS, consignaDeRespuesta, traste, notasEnOrden, resumenDelSolo, textoDeTipo, textoDelCierre, textoEnReposo } from "@/motor/textos";
+import { escenaDelMastil, tecnicaDe, zonaDelSolo } from "@/motor/escena";
+import { INTERVALOS, consignaDeRespuesta, notasEnOrden, resumenDelSolo, textoDeTipo, textoDelCierre, textoEnReposo } from "@/motor/textos";
 // Los Ajustes son de React (src/components/ajustes): lo que todavía hace esta
 // app se registra en el puente, y el micrófono se publica en su store.
 import { tiendaMicrofono } from "@/estado/microfono";
@@ -76,7 +77,7 @@ const NC=()=>S.song.c.length,ix=b=>md(G.bo+b,NC()),cid=b=>S.song.c[ix(b)],ch=b=>
 const conBO=(b,f)=>G.conVentana(b,f),TO=()=>S.song.k.r,casa=()=>{const k=S.song.k,i=S.song.c.findIndex(c=>acorde(c).r==k.r&&!acorde(c).t.includes(6));return i<0?k.r+':'+(MO[k.mo].m?'m':'M'):S.song.c[i]},muda=()=>S.mode=='base'||S.mode=='riff';
 /* notas del mapa sobre cada acorde (PC) y escala completa sobre ese acorde (FU) */
 const FU=c=>G.escalaSobre(c),vale=G.vale,MP=G.notasSobre;
-const ALL=TODAS_LAS_NOTAS,tr=traste;
+const ALL=TODAS_LAS_NOTAS;
 const ZN=ZONAS;
 /* primer y último traste a la vista, y qué zonas entran ahí */
 const LI=()=>G.primerTraste,LS=()=>G.ultimoTraste,NF=()=>G.trastesVisibles,ZK=()=>G.zonasVisibles(),veci=z=>G.vecinas(z);
@@ -153,7 +154,7 @@ function idle(){const x=textoEnReposo({modo:S.mode,seccion:SEC[RO.seccion],tonic
 
 /* ---------- acordes del compás ---------- */
 function sky(){const b=TOC.actual.b;tiendaPantalla.setState({acorde:cn(b),despues:sig(b)[0],actual:b})}
-function sheet(){const n=NC(),k=Math.max(n<4?n:4,TOC.corriendo||S.mode!='base'?4:1);tiendaPantalla.setState({compases:[0,1,2,3].slice(0,k).map(b=>cn(b)),siguientes:n>4&&!TOC.corriendo&&S.mode=='libre'?`Compases ${ix(0)+1} a ${ix(3)+1} de ${n}. Ver los que siguen`:null});sky()}
+function sheet(){tiendaPantalla.setState(compases({total:NC(),modo:S.mode,corriendo:!!TOC.corriendo,cifrado:cn,indice:ix}));sky()}
 function moon(o){if(tiendaPantalla.getState().progreso!==o)tiendaPantalla.setState({progreso:o})}
 registrarAcciones({verSiguientes:()=>{G.bo=G.bo+4>=NC()?0:G.bo+4;TOC.actual.b=0;sheet();dots();textoDe('texto').textContent=`Compases ${ix(0)+1} a ${ix(3)+1} de ${NC()}.`},tocarCompas:b=>{if(S.mode=='base'){if(TOC.corriendo)return;sel=ix(b);quieto();strum(sel);ui();sheet();return}if(TOC.corriendo)return;audio();TOC.actual.b=b;const c=ch(b),t=C.currentTime+.02;pad(c,t,2.4);shape(b)[1].map((f,x)=>f<0?0:LO[x]+f).filter(Boolean).forEach((m,i)=>str(m,t+i*.14,2,.5,bus.ci,5,.5));sky();dots();textoDe('texto').textContent=`${cn(b)}: las cuerdas bajan en las notas de este acorde.`}});
 
@@ -162,10 +163,8 @@ registrarAcciones({verSiguientes:()=>{G.bo=G.bo+4>=NC()?0:G.bo+4;TOC.actual.b=0;
 
 /* ---------- tablatura ---------- */
 let TL=[];
-function tab(){const p=RO.vueltas[TOC.actual.R],RI=S.mode=='riff',ve=seeC();if(!ve||!p?.call){tiendaTablatura.setState({visible:ve});return}const me=TOC.corriendo&&TOC.marca&&(TOC.marca.s&63)>=32,ans=me&&seeA();TL=ans?p.ans:p.call;
- tiendaTablatura.setState({visible:true,titulo:tituloDeTablatura({modo:S.mode,segunda:!!me,respuesta:!!ans,acordesDelRiff:RI&&S.riff.sg?[cn(me?2:0),cn(me?3:1)]:null,oido:!!S.ear,seccion:S.mode=='solo'?SEC[p.sec].n:undefined}),
-  cantidad:S.ear||RI?'':TL.length+' notas',parado:!TOC.corriendo,riff:RI,oido:S.ear&&!RI,atenuada:!!(me&&!ans),seleccionada:ER.elegida??null,activa:TL.indexOf(TOC.sonando),
-  notas:notasDeTablatura(TL)})}
+/* qué muestra la tablatura: src/motor/vista */
+function tab(){const x=tablatura({modo:S.mode,oido:!!S.ear,riffSigueLosAcordes:!!S.riff?.sg,vePregunta:seeC(),veRespuesta:seeA(),vuelta:RO.vueltas[TOC.actual.R],corriendo:!!TOC.corriendo,marca:TOC.marca,sonando:TOC.sonando,elegida:ER.elegida,cifrado:cn,secciones:SEC});if(x.lista)TL=x.lista;tiendaTablatura.setState(x.estado)}
 function tabOn(){tiendaTablatura.setState({activa:TL.indexOf(TOC.sonando)})}
 let tms=[];function unsolo(){tms.forEach(clearTimeout);tms=[];M.callar();TOC.sonando=null}
 function playAlone(l,sp,at=0){const t=C.currentTime+.06+at;l.forEach((e,k)=>{if(!e.t)e.rf?tocaR(l,k,t+W_(e.b)*sp,sp):chain(l,k,t+W_(e.b)*sp,sp);tms.push(setTimeout(()=>{TOC.sonando=e;tabOn();dots()},(at+.06+W_(e.b)*sp)*1000))});const z=l[l.length-1];tms.push(setTimeout(()=>{TOC.sonando=null;tabOn();dots()},(at+(z.b+z.d)*sp)*1000))}
@@ -277,7 +276,7 @@ S.riff??=nuevoR();
 function cambR(f,ked){ER.cambiar(f,ked);save();verR(true)}
 function verR(suena){if(TOC.corriendo){rfU();RL=[];for(const R of[TOC.actual.R,TOC.actual.R+1])if(RO.vueltas[R])RO.vueltas[R]=rondaR(RO.vueltas[R].bo);tab();textoDe('texto').textContent='Cambia sobre la marcha.'}else{still();rfU();tab();if(suena){unsolo();audio();playAlone(TL,15/S.bpm)}}}
 // el editor lo dibuja React (src/components/riff); acá se publica lo que solo sabe esta app
-function rfU(){const e=ER.elegida!=null&&RO.vueltas[-1]?.call?.find(x=>x.id==ER.elegida);tiendaRiff.setState({corriendo:!!TOC.corriendo,hayAnterior:ER.hayAnterior,nota:e&&!TOC.corriendo?{texto:`${NOM[md(e.m)]}, ${e.n.s}ª cuerda, ${tr(e.n.f)}`,muda:!!e.mu}:null})}
+function rfU(){const e=ER.elegida!=null&&RO.vueltas[-1]?.call?.find(x=>x.id==ER.elegida);tiendaRiff.setState({corriendo:!!TOC.corriendo,hayAnterior:ER.hayAnterior,nota:notaDelRiff(e||null,!!TOC.corriendo,NOM)})}
 registrarAcciones({
  cambiarRiff:(k,v)=>cambR(f=>{f[k]=v},k=='q'||k=='sg'),
  otroRitmo:()=>cambR(f=>{f.a=sem()}),otroDibujo:()=>cambR(f=>{f.b=sem()}),
@@ -293,8 +292,7 @@ registrarAcciones({
 /* ---------- controles ---------- */
 const SG=[],segs=()=>SG.forEach(f=>f());
 function seg(id,key,opts,cb){const d=()=>{$(id).innerHTML=opts.map(([v,n])=>`<button data-v="${v}" aria-pressed="${S[key]==v}">${n}</button>`).join('')};d();SG.push(d);$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=typeof S[key]=='number'?+b.dataset.v:b.dataset.v;d();save();cb();$(id).querySelector('[aria-pressed=true]').focus()}}
-function txt(){temas();const m=S.mode,p=m=='preg',lb=m=='libre',ri=m=='riff',D=ri?(S.call?'Que suene el riff':'Lo toco yo'):lb?(TOC.improvisa?'Ahora toco yo':'Que improvise la página'):S.demo?'Ahora contesto yo':'Ver una respuesta';document.body.dataset.m=m;
- tiendaPantalla.setState({demo:{visible:p||lb||ri,texto:D,activo:ri?!!S.call:lb?TOC.improvisa:S.demo},otra:{visible:!(m=='solo'&&S.who=='yo'),texto:{preg:'Otra frase',solo:'Otro solo',base:'Sorprendeme',riff:'Otro riff',libre:'Otra consigna'}[m]},repetir:{visible:p,texto:'Repetirla',activo:RO.repetir}})}
+function txt(){temas();document.body.dataset.m=S.mode;tiendaPantalla.setState(botones({modo:S.mode,who:S.who,call:!!S.call,improvisa:!!TOC.improvisa,demo:!!S.demo,repetir:!!RO.repetir}))}
 function redo(){const r=TOC.corriendo;mk();RO.base=null;RO.solo=null;LT.olvidar();ER.elegida=null;stop();txt();if(S.mode=='base')ui();if(S.mode=='riff')rfU();if(r)start();neck();sheet();arc();if(!TOC.corriendo)tab()}
 // subir de nivel (ajuste 'up'): la barra de React lo ve en el store
 function setDif(d){S.dif=clamp(d,1,10);const v=DF[S.dif-1];S.df={n:v[0],f:v[1],j:v[2],t:v[3]};save()}
