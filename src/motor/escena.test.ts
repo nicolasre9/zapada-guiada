@@ -1,0 +1,150 @@
+import { describe, expect, it } from "vitest";
+
+import { NOTAS_SOSTENIDOS, TODAS_LAS_NOTAS, acorde, kind } from "@/core";
+
+import {
+  escenaDelMastil,
+  notasDeTablatura,
+  tecnicaDe,
+  tituloDeTablatura,
+  zonaDelSolo,
+  type DatosDelMastil,
+} from "./escena";
+
+const AM = acorde("9:m");
+// el mapa: las notas de La menor pentatónica entre los trastes 5 y 8
+const ESCALA = [9, 0, 2, 4, 7];
+const MAPA = TODAS_LAS_NOTAS.filter(
+  (n) => n.f >= 5 && n.f <= 8 && ESCALA.includes(n.m % 12),
+);
+const datos = (o: Partial<DatosDelMastil> = {}): DatosDelMastil => ({
+  acorde: AM,
+  siguiente: null,
+  mapa: MAPA,
+  todas: TODAS_LAS_NOTAS,
+  primerTraste: 5,
+  suena: -1,
+  tocada: null,
+  etiqueta: "nota",
+  nombres: NOTAS_SOSTENIDOS,
+  zonaDelSolo: null,
+  ultima: null,
+  ...o,
+});
+
+describe("escena del mástil", () => {
+  it("muestra las notas del mapa con su función y descripción", () => {
+    const { notas } = escenaDelMastil(datos());
+    const reales = notas.filter((n) => !n.fantasma);
+    expect(reales).toHaveLength(MAPA.length);
+    const la = notas.find((n) => n.s == 6 && n.f == 5)!;
+    expect(la).toMatchObject({ tipo: "r", etiqueta: "La", activa: false });
+    expect(la.descripcion).toBe("La, cuerda 6, traste 5, reposo");
+  });
+
+  it("cada tensión tiene su destino un traste abajo, fantasma si no está", () => {
+    // solo las La y un Fa (tensión) en la 2ª cuerda, traste 6: su Mi no está
+    const mapa = TODAS_LAS_NOTAS.filter(
+      (n) => (n.f >= 5 && n.f <= 8 && n.m % 12 == 9) || (n.s == 2 && n.f == 6),
+    );
+    const { notas, visibles } = escenaDelMastil(datos({ mapa }));
+    const tensiones = notas.filter((n) => n.tipo == "t" && !n.fantasma);
+    for (const t of tensiones)
+      expect(notas.some((n) => n.i == t.i - 1)).toBe(true);
+    // las fantasma también van a las visibles (para sugerir enlaces)
+    const fantasmas = notas.filter((n) => n.fantasma).map((n) => n.i);
+    const mi = TODAS_LAS_NOTAS.findIndex((n) => n.s == 2 && n.f == 5);
+    expect(fantasmas).toEqual([mi]);
+    const enVisibles = visibles.filter((v) => v.fantasma).map((v) => v.i);
+    expect(new Set(enVisibles)).toEqual(new Set(fantasmas));
+  });
+
+  it("etiquetas por traste o grado; la que suena y la tocada se marcan", () => {
+    const idx = MAPA[0].i;
+    const { notas } = escenaDelMastil(datos({ etiqueta: "grado", suena: idx }));
+    expect(notas.find((n) => n.i == idx)!.activa).toBe(true);
+    expect(notas.find((n) => n.s == 6 && n.f == 5)!.etiqueta).toBe("1");
+    const fuera = TODAS_LAS_NOTAS.findIndex((n) => n.s == 1 && n.f == 15);
+    const t = escenaDelMastil(datos({ etiqueta: "traste", tocada: fuera }));
+    const n = t.notas.find((x) => x.i == fuera)!;
+    expect(n).toMatchObject({ fuera: true, activa: true, etiqueta: "15" });
+  });
+
+  it("marca los reposos del acorde que viene y atenúa lo lejano", () => {
+    const D = acorde("2:M");
+    const { notas } = escenaDelMastil(
+      datos({ siguiente: D, ultima: { f: 1 } }),
+    );
+    for (const n of notas) {
+      expect(n.proxima).toBe(kind(n.m, D) == "r");
+      expect(n.tenue).toBe(Math.abs(n.f - 1) > 3);
+    }
+    const zona = new Set([MAPA[0].i]);
+    const s = escenaDelMastil(datos({ zonaDelSolo: zona }));
+    expect(s.notas.filter((n) => !n.tenue).map((n) => n.i)).toEqual([
+      MAPA[0].i,
+    ]);
+    expect(zonaDelSolo([{ f: 5 }, { f: 8 }])).toEqual({
+      desde: 4.5,
+      hasta: 8.5,
+    });
+  });
+});
+
+describe("tablatura", () => {
+  it("la técnica de la nota que suena", () => {
+    expect(tecnicaDe(null, NOTAS_SOSTENIDOS)).toBe("");
+    expect(tecnicaDe({ t: "h", x: "", m: 60 }, NOTAS_SOSTENIDOS)).toBe(
+      "hammer-on",
+    );
+    expect(tecnicaDe({ t: "s", x: "b", m: 69 }, NOTAS_SOSTENIDOS)).toBe(
+      "slide + bend hasta La",
+    );
+    // la improvisación de la página guarda la llegada en k
+    expect(tecnicaDe({ k: "p", x: "v", m: 60 }, NOTAS_SOSTENIDOS)).toBe(
+      "pull-off + vibrato",
+    );
+  });
+
+  it("las notas, como las dibuja la tablatura", () => {
+    const n = TODAS_LAS_NOTAS[5];
+    expect(notasDeTablatura([{ b: 0, d: 2, n }])).toEqual([
+      {
+        b: 0,
+        d: 2,
+        s: n.s,
+        f: n.f,
+        t: "",
+        x: "",
+        id: undefined,
+        mu: false,
+        pm: false,
+        pc: false,
+        q5: 0,
+      },
+    ]);
+  });
+
+  it("el título según el modo y la mitad que suena", () => {
+    const t = (o: Partial<Parameters<typeof tituloDeTablatura>[0]>) =>
+      tituloDeTablatura({
+        modo: "preg",
+        segunda: false,
+        respuesta: false,
+        acordesDelRiff: null,
+        oido: false,
+        ...o,
+      });
+    expect(t({})).toBe("La frase");
+    expect(t({ segunda: true })).toBe("La pregunta, para recordarla");
+    expect(t({ segunda: true, respuesta: true })).toBe("Una respuesta");
+    expect(t({ oido: true })).toBe("De oído: tablatura tapada");
+    expect(t({ modo: "solo", seccion: "Clímax" })).toBe("Clímax");
+    expect(t({ modo: "solo", seccion: "Clímax", segunda: true })).toBe(
+      "La idea, para recordarla",
+    );
+    expect(
+      t({ modo: "riff", segunda: true, acordesDelRiff: ["Em", "D"] }),
+    ).toBe("Compases 3 y 4, sobre Em y D");
+  });
+});

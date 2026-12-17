@@ -21,6 +21,8 @@ import { ahora, registrarToque, tiendaMastil } from "@/estado/mastil";
 // El estado (S) se carga, migra y guarda en src/estado/zapada (Zustand).
 import { iniciarEstado, publicar, tiendaZapada } from "@/estado/zapada";
 import { AL_AIRE, Banda, intensidadDe } from "@/motor/banda";
+import { escenaDelMastil, notasDeTablatura, tecnicaDe, tituloDeTablatura, zonaDelSolo } from "@/motor/escena";
+import { INTERVALOS, consignaDeRespuesta, traste, notasEnOrden, posicion, resumenDelSolo, textoDeBend, textoDeFrase, textoDeNota, textoDeTipo, textoDelCierre, textoEnReposo, textoFueraDeLaVista } from "@/motor/textos";
 // Los Ajustes son de React (src/components/ajustes): lo que todavía hace esta
 // app se registra en el puente, y el micrófono se publica en su store.
 import { tiendaMicrofono } from "@/estado/microfono";
@@ -52,7 +54,7 @@ function ponNombres(k){const n=notacionDe(k);NOM.splice(0,12,...n.notas);CI.spli
 const versiones=(id,full)=>versionesBase(id,full,CI);
 
 const nm=x=>NOM[md(x)];
-const IV=['fundamental','segunda bajada','novena','tercera menor','tercera mayor','cuarta','cuarta aumentada','quinta','sexta bajada','sexta','séptima menor','séptima mayor'],GR=['1','b2','9','b3','3','4','#4','5','b6','6','b7','7'];
+/* los textos (intervalos, qué es cada nota, consignas) están en src/motor/textos */
 const CON=[['Una nota por compás','Elegí un punto de reposo en cada acorde y dejalo sonar hasta que cambie.',0],['Tocá uno, callá uno','Un compás con notas, el siguiente en silencio. El eco llena el hueco.',0],['Tres veces igual','Repetí la misma idea tres veces y en la cuarta cambiale solo el final.',0],['Una sola nota','Elegí una y hacé todo con el ritmo: corta, larga, repetida, con vibrato.',0],['Nunca en el uno','Esperá el primer golpe y entrá después. La frase respira mejor.',0],['Quedate en el color','Buscá un punto verde y sostenelo hasta que el acorde cambie por debajo.',1],['Solo dos cuerdas','Elegí dos cuerdas vecinas y no salgas de ahí.',1],['De grave a agudo','Empezá abajo y guardá la nota más aguda para el último compás.',2],['Tensá y soltá','Tocá un punto coral y enseguida bajá a donde apunta la flecha.',3],['Un solo golpe de púa','Cada vez que cambies de traste en la misma cuerda, hacelo ligado.',0],['Un bend por frase','Guardalo para la nota más importante y sostenelo arriba.',0],['Llegá deslizando','Que la primera nota de cada frase venga de un slide.',0]];
 
 /* S: copia de trabajo del estado (lo guardado ya viene migrado y validado) */
@@ -65,7 +67,7 @@ const NC=()=>S.song.c.length,ix=b=>md(G.bo+b,NC()),cid=b=>S.song.c[ix(b)],ch=b=>
 const conBO=(b,f)=>G.conVentana(b,f),TO=()=>S.song.k.r,casa=()=>{const k=S.song.k,i=S.song.c.findIndex(c=>acorde(c).r==k.r&&!acorde(c).t.includes(6));return i<0?k.r+':'+(MO[k.mo].m?'m':'M'):S.song.c[i]},muda=()=>S.mode=='base'||S.mode=='riff';
 /* notas del mapa sobre cada acorde (PC) y escala completa sobre ese acorde (FU) */
 const FU=c=>G.escalaSobre(c),vale=G.vale,MP=G.notasSobre;
-const ALL=TODAS_LAS_NOTAS;const tr=f=>f?'traste '+f:'al aire';
+const ALL=TODAS_LAS_NOTAS,tr=traste;
 const ZN=ZONAS;
 /* primer y último traste a la vista, y qué zonas entran ahí */
 const LI=()=>G.primerTraste,LS=()=>G.ultimoTraste,NF=()=>G.trastesVisibles,ZK=()=>G.zonasVisibles(),veci=z=>G.vecinas(z);
@@ -145,7 +147,7 @@ function still(){ph={};if(S.mode=='solo'){if(!SO)compose();ph[-1]=SO.find(x=>x.s
 /* con la banda parada, qué acorde muestra el mapa */
 function quieto(){if(S.mode=='base'){sel=Math.min(sel,NC()-1);G.bo=sel&~3;cur.b=sel&3;return}const i=[0,1,2,3].findIndex(b=>cid(b)==casa());cur.b=i<0?0:i}
 function onStep(s){const R=s>>6,o=s&63,b=o>>4,i=o&15,nr=R!=cur.R,nb=b!=cur.b||nr,p=ph[R];
- let fb='';if(nr){if(S.mode=='preg'&&rec.length){const z=rec[rec.length-1],c=ch(z.o>>4);fb=`Terminaste en ${NOM[z.m%12]} sobre ${c.n}: ${IV[iv(z.m,c)]}, ${({r:'reposo. Suena cerrada.',c:'color. Queda flotando.',t:'tensión. Quedó pidiendo algo: después de esa, bajá un traste.'})[kind(z.m,c)]}`}const p0=ph[R-1];if(S.mode=='preg'&&p0?.k==0&&rec.length>1&&!S.demo){const a=p0.call.map(e=>e.m%12),q=rec.map(e=>e.m%12),D=Array.from({length:a.length+1},()=>Array(q.length+1).fill(0));a.forEach((x,i)=>q.forEach((y,j)=>D[i+1][j+1]=x==y?D[i][j]+1:Math.max(D[i][j+1],D[i+1][j])));const h=D[a.length][q.length];fb=h==a.length?`Te salieron las ${h} notas, en orden.`:`Te salieron ${h} de ${a.length} notas en orden.`}rec=[];G.bo=p.bo}
+ let fb='';if(nr){if(S.mode=='preg'&&rec.length){const z=rec[rec.length-1],c=ch(z.o>>4);fb=textoDelCierre(z.m,c,c.n,NOM)}const p0=ph[R-1];if(S.mode=='preg'&&p0?.k==0&&rec.length>1&&!S.demo)fb=notasEnOrden(p0.call.map(e=>e.m),rec.map(e=>e.m));rec=[];G.bo=p.bo}
  cur={b,R,i};const a0=act;act=null;
  {const k=(o&31)+.5;act=part(p,o).find(e=>e.b<=k&&k<e.b+e.d)||(a0?.t2&&mark.t<a0.end-.02?a0:null)}
  if(S.mode=='solo'){const z=SEC[p.sec],T=z.t[p.j%z.t.length],nx=ph[R+1]||(!loopS&&SO&&SO[R+1]);
@@ -153,15 +155,12 @@ function onStep(s){const R=s>>6,o=s&63,b=o>>4,i=o&15,nr=R!=cur.R,nb=b!=cur.b||nr
   if(o==48&&!loopS&&nx&&nx.sec!=p.sec)tell('En un compás: '+SEC[nx.sec].n,SEC[nx.sec].pr);if(o==48&&!loopS&&!nx)tell('Último compás',`Buscá ${nm(TO())} y dejala sonar hasta el acorde final.`)}
  if(S.mode=='preg'&&p.call){
   if(nr)tell('Escuchá la pregunta',fb||'Fijate en el ritmo y en qué nota termina.');
-  if(o==32||(nr&&o>32)){const z=p.ans[p.ans.length-1],c=ch(2+(z.b>>4)),w=`${NOM[z.m%12]}, ${IV[iv(z.m,c)]} de ${c.n}`;
-   tell(['Te toca: imitala','Te toca: cambiale el final','Te toca: contestá con la tuya'][p.k],S.demo?['Se repite tal cual, pero los acordes de abajo cambiaron: escuchá cómo cambia la sensación.',`Empieza igual y termina en ${w}.`,`Una idea nueva que cierra en ${w}.`][p.k]:['Misma frase, mismo ritmo. No importa si te falta alguna nota.','Mismo comienzo. La última nota, en un punto de reposo.','Pocas notas. Dejá un silencio y terminá en reposo.'][p.k])}}
+  if(o==32||(nr&&o>32)){const z=p.ans[p.ans.length-1],c=ch(2+(z.b>>4)),w=`${NOM[z.m%12]}, ${INTERVALOS[iv(z.m,c)]} de ${c.n}`,x=consignaDeRespuesta(p.k,!!S.demo,w);tell(x.titulo,x.texto)}}
  if(S.mode=='libre'&&nr&&p.con&&(ph[R-1]?.con!==p.con))tell(p.con[0],p.con[1]);
  if(nr)sheet();if(S.mode=='base')tiendaCompas.setState({suena:{b:ix(b),i}});if(nr&&S.mode=='riff')rfU();if(nr||o==32)tab();else if(a0!==act)tabOn();if(nb)sky();if(nb||a0!==act||i==12)dots()}
 const tell=(a,b)=>tiendaPantalla.setState({titulo:a,texto:b});
-function recap(){let x='¿Se reconocía tu idea al volver? ¿Dejaste silencios? ¿La nota más aguda llegó recién en el clímax? Si alguna fue no, practicá esa parte sola.';
- if(all.length>5){const h=all.reduce((a,b)=>b.m>a.m?b:a),l=all[all.length-1];x=`Tu nota más aguda fue ${NOM[h.m%12]}, en ${SEC[h.sec].n.toLowerCase()}${h.sec==3?': justo donde tiene que estar':': probá guardarla para el clímax'}. Terminaste en ${NOM[l.m%12]}${l.m%12==TO()?', en casa':'; para cerrar del todo, buscá '+nm(TO())}.`}
- tell('Terminó el solo',x)}
-function idle(){if(S.mode=='solo')return tell(SEC[selS].n,SEC[selS].t[0].replace('{T}',nm(TO())));if(S.mode=='base')return tell(S.song.n,S.song.t||'Todo lo demás se ajusta a estos acordes: el mapa, las frases, el solo y los riffs.');if(S.mode=='riff')return tell('Fábrica de riffs','Cambiá una pieza por vez hasta que aparezca algo tuyo. Después, zapá encima.');S.mode=='preg'?tell('Pregunta y respuesta','La página toca dos compases y te deja dos para contestar.'):tell('Zapada libre','Tocá donde quieras, acá o en tu guitarra.')}
+function recap(){tell('Terminó el solo',resumenDelSolo(all,SEC,TO(),NOM))}
+function idle(){const x=textoEnReposo({modo:S.mode,seccion:SEC[selS],tonica:nm(TO()),cancion:S.song});tell(x.titulo,x.texto)}
 
 /* ---------- acordes del compás ---------- */
 function sky(){const b=cur.b;tiendaPantalla.setState({acorde:cn(b),despues:sig(b)[0],actual:b})}
@@ -181,9 +180,9 @@ function jamStep(st,t,sp){if(st%2||st<jf)return;if(jr>0){jr-=2;return}if(rnd()<.
 /* ---------- tablatura ---------- */
 let TL=[];
 function tab(){const p=ph[cur.R],RI=S.mode=='riff',ve=seeC();if(!ve||!p?.call){tiendaTablatura.setState({visible:ve});return}const me=run&&mark&&(mark.s&63)>=32,ans=me&&seeA();TL=ans?p.ans:p.call;
- tiendaTablatura.setState({visible:true,titulo:RI?(me?'Compases 3 y 4':'Compases 1 y 2')+(S.riff.sg?', sobre '+cn(me?2:0)+' y '+cn(me?3:1):''):S.ear?'De oído: tablatura tapada':S.mode=='solo'?(me&&!ans?'La idea, para recordarla':SEC[p.sec].n+(ans?', segunda mitad':'')):ans?'Una respuesta':me?'La pregunta, para recordarla':'La frase',
+ tiendaTablatura.setState({visible:true,titulo:tituloDeTablatura({modo:S.mode,segunda:!!me,respuesta:!!ans,acordesDelRiff:RI&&S.riff.sg?[cn(me?2:0),cn(me?3:1)]:null,oido:!!S.ear,seccion:S.mode=='solo'?SEC[p.sec].n:undefined}),
   cantidad:S.ear||RI?'':TL.length+' notas',parado:!run,riff:RI,oido:S.ear&&!RI,atenuada:!!(me&&!ans),seleccionada:nsel??null,activa:TL.indexOf(act),
-  notas:TL.map(e=>({b:e.b,d:e.d,s:e.n.s,f:e.n.f,t:e.t||'',x:e.x||'',id:e.id,mu:!!e.mu,pm:!!e.pm,pc:!!e.pc,q5:e.q5??0}))})}
+  notas:notasDeTablatura(TL)})}
 function tabOn(){tiendaTablatura.setState({activa:TL.indexOf(act)})}
 let tms=[];function unsolo(){tms.forEach(clearTimeout);tms=[];M.callar();act=null}
 function playAlone(l,sp,at=0){const t=C.currentTime+.06+at;l.forEach((e,k)=>{if(!e.t)e.rf?tocaR(l,k,t+W_(e.b)*sp,sp):chain(l,k,t+W_(e.b)*sp,sp);tms.push(setTimeout(()=>{act=e;tabOn();dots()},(at+.06+W_(e.b)*sp)*1000))});const z=l[l.length-1];tms.push(setTimeout(()=>{act=null;tabOn();dots()},(at+(z.b+z.d)*sp)*1000))}
@@ -201,35 +200,30 @@ registrarAcciones({oirTecnica:k=>{if(run)stop();audio();unsolo();const x=TC[k],z
 
 /* ---------- el mástil ---------- */
 /* qué notas se ven y cómo: lo dibuja el componente Mastil (React) sobre el mar */
-const TN={h:'hammer-on',p:'pull-off',s:'slide'};
 const gid=n=>(n.s-1)*18+n.f,ok60=n=>n.f>=LI()&&n.f<=LS();
 let tap=null,tt,last=null,lastT=-9,seen=null,ph2=[],SUG=[],mio=null,pausa=null;
 /* una nota que suena (de quien toca, de la página o del micrófono) */
 // las últimas notas tocadas: dicen dónde está la mano (para ubicar las del micrófono)
-let oidas=[];const note=(n)=>{if(!ok60(n))return;last=n;lastT=ahora();oidas.push({s:n.s,f:n.f,t:lastT});if(oidas.length>8)oidas.shift();registrarToque(gid(n),kind(n.m,ch(cur.b)));textoDe('posicion').textContent=`${n.s}ª cuerda, ${tr(n.f)}`;clearTimeout(pausa);pausa=setTimeout(closeP,1900)};
+let oidas=[];const note=(n)=>{if(!ok60(n))return;last=n;lastT=ahora();oidas.push({s:n.s,f:n.f,t:lastT});if(oidas.length>8)oidas.shift();registrarToque(gid(n),kind(n.m,ch(cur.b)));textoDe('posicion').textContent=posicion(n.s,n.f);clearTimeout(pausa);pausa=setTimeout(closeP,1900)};
 const neck=()=>dots();
-function dots(){const c=ch(cur.b),nx=run&&cur.i>=12?sig(cur.b)[1]:null,MC=MP(c),M=new Set(MC.map(n=>n.i)),gh=new Set(),hide=S.ear&&run,Z=S.mode=='solo'?new Set(curP().map(gid)):null;
- for(const n of MC)if(kind(n.m,c)=='t'&&n.f>LI()&&!M.has(n.i-1))gh.add(n.i-1);
+function dots(){const c=ch(cur.b),hide=S.ear&&run;
  const a=act&&!hide?act.n:null;if(act!==seen){seen=act;if(a){note(a);mio=null}}const ai=a&&ok60(a)?gid(a):-1;
- const VS=[...MC.map(n=>({i:n.i,s:n.s,f:n.f,m:n.m,tipo:kind(n.m,c)})),...[...gh].map(i=>({i,s:ALL[i].s,f:ALL[i].f,m:ALL[i].m,tipo:kind(ALL[i].m,c),fantasma:true}))];
- SUG=S.enl=='renovados'&&mio!=null&&!hide?sugerir(VS.find(n=>n.i==mio),VS):[];
- const notas=[];ALL.forEach((n,i)=>{const on=i==ai||i==tap,g=gh.has(i);if(!M.has(i)&&!g&&!on)return;const k=kind(n.m,c),t=S.lab=='grado'?GR[iv(n.m,c)]:S.lab=='traste'?n.f:NOM[n.m%12];
-  notas.push({i,s:n.s,f:n.f,m:n.m,tipo:k,fantasma:g,fuera:!M.has(i)&&!g,activa:on,proxima:!on&&!!nx&&kind(n.m,nx)=='r',tenue:Z?!Z.has(i):!!last&&Math.abs(n.f-last.f)>3,etiqueta:String(t),descripcion:`${NOM[n.m%12]}, cuerda ${n.s}, ${tr(n.f)}, ${({r:'reposo',c:'color',t:'tensión'})[k]}`})});
- let zona=null;if(S.mode=='solo'){const f=curP().map(n=>n.f);zona={desde:Math.min(...f)-.5,hasta:Math.max(...f)+.5}}
- tiendaMastil.setState({notas,primerTraste:LI(),ultimoTraste:LS(),sugeridas:SUG,zona,soloAgua:muda()});
- tiendaTablatura.setState({tecnica:act&&!hide?[TN[act.k??act.t],act.x=='b'?'bend hasta '+NOM[act.m%12]:act.x=='v'?'vibrato':''].filter(Boolean).join(' + '):''})}
+ const E=escenaDelMastil({acorde:c,siguiente:run&&cur.i>=12?sig(cur.b)[1]:null,mapa:MP(c),todas:ALL,primerTraste:LI(),suena:ai,tocada:tap,etiqueta:S.lab,nombres:NOM,zonaDelSolo:S.mode=='solo'?new Set(curP().map(gid)):null,ultima:last});
+ SUG=S.enl=='renovados'&&mio!=null&&!hide?sugerir(E.visibles.find(n=>n.i==mio),E.visibles):[];
+ tiendaMastil.setState({notas:E.notas,primerTraste:LI(),ultimoTraste:LS(),sugeridas:SUG,zona:S.mode=='solo'?zonaDelSolo(curP()):null,soloAgua:muda()});
+ tiendaTablatura.setState({tecnica:hide?'':tecnicaDe(act,NOM)})}
 // tocar una nota en la pantalla suena con la guitarra grabada, sin vibrato; mientras cargan las
 // muestras no suena (el sonido sintetizado de respaldo parecía un sintetizador)
 function play1(n,mic){if(!mic){audio();if(jam){jam=false;txt()}if(M.tieneMuestras("electrica"))str(n.m,C.currentTime+.005,run?.9:1.6,.9,bus.li,16,.6,false)}const c=ch(cur.b),k=kind(n.m,c);tap=n.i;note(n);mio=gid(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},420);ph2.push(k);
- const msg=vale(n.m,c)?`${NOM[n.m%12]} sobre ${cn(cur.b)}: ${IV[iv(n.m,c)]}, ${({r:'reposo',c:'color',t:'tensión. Ahora '+(n.f?'bajá un traste, a ':'resolvé en otra cuerda, en ')+NOM[(n.m+11)%12]})[k]}.`:`${NOM[n.m%12]} no está entre las notas del mapa sobre ${cn(cur.b)}. Si te gustó, usala de paso.`;
+ const msg=textoDeNota(n,c,cn(cur.b),vale(n.m,c),NOM);
  if(run&&mark){const o=Math.max(0,(mark.s&63)+clamp((C.currentTime-(C.outputLatency||0)-mark.t)/mark.sp,0,1)-(mic?.09/mark.sp:0));if(S.mode=='libre'||(S.mode=='solo'&&S.who=='yo')||o>=31){rec.push({o,m:n.m,k});if(S.mode=='solo')all.push({m:n.m,sec:curS()});textoDe('texto').textContent=msg}}else textoDe('texto').textContent=msg}
 tiendaMastil.setState({alTocar:i=>play1(ALL[i])});
-function closeP(){if(ph2.length>2){const k=ph2[ph2.length-1];S.luces=(S.luces+k).slice(-40);save();if(S.mode=='libre')textoDe('texto').textContent=`Frase de ${ph2.length} notas: ${({r:'cerró en reposo.',c:'quedó flotando.',t:'quedó abierta, en tensión.'})[k]} Se prendió una luz en la costa.`}ph2=[]}
+function closeP(){if(ph2.length>2){const k=ph2[ph2.length-1];S.luces=(S.luces+k).slice(-40);save();if(S.mode=='libre')textoDe('texto').textContent=textoDeFrase(ph2.length,k)}ph2=[]}
 const oirTipo=k=>{audio();let c=ch(cur.b),n=MP(c).find(n=>n.m>=57&&kind(n.m,c)==k)||null,m=n?.m;
  if(m==null)for(let x=60;x<72;x++)if(FU(c).has(x%12)&&kind(x,c)==k){m=x;break}
  if(m==null)return;const t=C.currentTime+.02;if(!run){pad(c,t,2.6);osc('triangle',hz(c.b+12),hz(c.b+12),t,2.6,.4,bus.b,400,.03)}
  const T=k=='t';lead(m,t+(run?0:.5),T?1.1:2);if(T)lead(m-1,t+(run?1.1:1.6),1.6);
- textoDe('texto').textContent=`${NOM[m%12]} sobre ${c.n}: ${IV[iv(m,c)]}${T?', y baja a '+NOM[(m-1)%12]:''}.`;if(n){tap=n.i;note(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},900)}};registrarAcciones({oirTipo});
+ textoDe('texto').textContent=textoDeTipo(m,c,c.n,NOM);if(n){tap=n.i;note(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},900)}};registrarAcciones({oirTipo});
 
 /* ---------- oído: detecta qué nota suena ---------- */
 /* la altura se detecta en un AudioWorklet (src/audio/oido-worklet.ts) */
@@ -244,8 +238,8 @@ const TR=new SeguidorDeNotas(e=>{if(!mon||afi)return;if(e.k=='nota')oi(e);else i
 const donde=m=>{const mapa=new Set(MP(ch(cur.b)).map(n=>n.i));return ubicarNota(ALL.filter(n=>n.m==m&&ok60(n)),oidas,ahora(),n=>mapa.has(n.i))};
 /* mientras la guitarra de la página suena, no la confunde con la tuya */
 const sorda=()=>{if(act)hear=reloj();if(reloj()-hear<.35)return true;if(!run)return false;if(!mark)return true;if(jam||(S.mode=='solo'&&S.who=='ej'))return true;return seeC()&&(mark.s&63)<31};
-function oi(e){if(sorda()||muda())return;lastMic=reloj();const n=donde(e.m);if(n)play1(n,true);else{textoDe('posicion').textContent=NOM[e.m%12]+(e.m>64+LS()?', traste '+(e.m-64):', fuera del mapa');textoDe('texto').textContent=`${NOM[e.m%12]} sobre ${cn(cur.b)}: ${({r:'reposo',c:'color',t:'tensión'})[kind(e.m,ch(cur.b))]}. Está fuera de los trastes que se ven.`}}
-function oiBend(e){if(sorda()||!last)return;lastMic=reloj();const k=kind(e.m,ch(cur.b));if(rec.length)Object.assign(rec[rec.length-1],{m:e.m,k});if(ph2.length)ph2[ph2.length-1]=k;textoDe('posicion').textContent=`${last.s}ª cuerda, ${tr(last.f)}, bend`;textoDe('texto').textContent=`Bend hasta ${NOM[e.m%12]} sobre ${cn(cur.b)}: ${IV[iv(e.m,ch(cur.b))]}, ${({r:'reposo',c:'color',t:'tensión'})[k]}.`}
+function oi(e){if(sorda()||muda())return;lastMic=reloj();const n=donde(e.m);if(n)play1(n,true);else{const x=textoFueraDeLaVista(e.m,LS(),ch(cur.b),cn(cur.b),NOM);textoDe('posicion').textContent=x.posicion;textoDe('texto').textContent=x.texto}}
+function oiBend(e){if(sorda()||!last)return;lastMic=reloj();const k=kind(e.m,ch(cur.b));if(rec.length)Object.assign(rec[rec.length-1],{m:e.m,k});if(ph2.length)ph2[ph2.length-1]=k;const x=textoDeBend(e.m,last,ch(cur.b),cn(cur.b),NOM);textoDe('posicion').textContent=x.posicion;textoDe('texto').textContent=x.texto}
 function micUI(x){tiendaMicrofono.setState({escuchando:mon,mensaje:x||(mon?'Escuchando. Tocá una nota por vez.':'El audio se analiza en tu computadora y no se guarda ni se envía.')})}
 /* abrir, cerrar y escuchar la entrada: src/audio/entrada */
 const EG=new EntradaGuitarra(escucha,()=>{mon=false;micClose();micUI('La entrada se desconectó.')});
