@@ -34,3 +34,24 @@ export const piso = (ultimoTraste: number) => (ultimoTraste < 5 ? 47 : 54);
 /** Copia ordenada de grave a agudo. */
 export const porAltura = <T extends { m: number }>(l: readonly T[]): T[] =>
   [...l].sort((a, b) => a.m - b.m);
+
+/**
+ * Las zonas elegidas en Ajustes: "todo" (null) o una o varias separadas por
+ * coma ("3" o "3,4"), sin repetidas y en orden.
+ */
+export function zonasElegidas(zona: string): number[] | null {
+  if (zona == "todo") return null;
+  const l = [
+    ...new Set(
+      zona
+        .split(",")
+        .map(Number)
+        .filter((z) => Number.isInteger(z) && z >= 0 && z < ZONAS.length),
+    ),
+  ].sort((a, b) => a - b);
+  return l.length ? l : null;
+}
+
+/** Al revés: la lista de zonas como se guarda ("todo" si no hay ninguna). */
+export const textoDeZonas = (l: readonly number[]) =>
+  l.length ? [...new Set(l)].sort((a, b) => a - b).join(",") : "todo";

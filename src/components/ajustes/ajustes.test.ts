@@ -11,6 +11,7 @@ import {
   textoDelNivel,
   textoDelTema,
   textoDificultad,
+  textoZonas,
 } from "./textos";
 
 describe("textos del panel de Ajustes", () => {
@@ -62,5 +63,14 @@ describe("textos del panel de Ajustes", () => {
     expect(enMedidor(-72)).toBe(0);
     expect(enMedidor(-39)).toBe(50);
     expect(enMedidor(0)).toBe(100);
+  });
+});
+
+describe("zonas en Ajustes", () => {
+  it("explica una zona, varias o todo el mástil", () => {
+    expect(textoZonas("todo")).toMatch(/distintos lugares/);
+    expect(textoZonas("2")).toMatch(/más cómoda/);
+    expect(textoZonas("3,4")).toMatch(/entre 7 a 10 y 9 a 12/);
+    expect(textoZonas("0,3,5")).toMatch(/al aire a 3, 7 a 10 y 12 a 15/);
   });
 });
