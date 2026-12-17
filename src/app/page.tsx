@@ -8,7 +8,7 @@ import { ZapadaLegacy } from "@/legacy/ZapadaLegacy";
  * La app original montada dentro de Next, mientras se migra por partes.
  * - Marcado: src/legacy/markup.ts
  * - Estilos: public/legacy/zapada.css
- * - Lógica:  src/legacy/app.js (arranca en el cliente cuando el marcado ya está
+ * - Lógica:  src/motor/sesion.ts (arranca en el cliente cuando el marcado ya está
  *            en el DOM) y usa el núcleo tipado de src/core/ para lo ya migrado.
  * - Estado:  src/estado (Zustand); el mástil, la cabecera, la barra y los paneles ya son de React.
  */

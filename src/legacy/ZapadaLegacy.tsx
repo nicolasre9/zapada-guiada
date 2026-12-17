@@ -10,7 +10,7 @@ export function ZapadaLegacy() {
   useEffect(() => {
     if (iniciada) return;
     iniciada = true;
-    void import("./app").then(({ iniciar }) => iniciar());
+    void import("@/motor/sesion").then(({ iniciarZapada }) => iniciarZapada());
   }, []);
   return null;
 }
