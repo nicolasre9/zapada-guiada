@@ -4,7 +4,7 @@
 
 /*
  * Tokens de diseño de Zapada guiada.
- * La paleta sale de la app original (src/app/zapada.css): mar de noche,
+ * La paleta sale de la app original (src/app/(app)/zapada.css): mar de noche,
  * luna, coral y agua. Los nombres de shadcn (background, primary, ...) apuntan
  * a esos colores, así cualquier componente nuevo ya nace con la estética.
  * La app es oscura por diseño: no hay tema claro.
