@@ -12,15 +12,15 @@ import {
   plano as planoRiff, porAltura, semilla, ubicarNota,
   textoDeZonas,
   zonasElegidas,
-  cuerdasDelGolpe,
 } from "@/core";
-import { EntradaGuitarra, MotorAudio, Reloj, SeguidorDeNotas, bajarMuestras, fantasma, matiz, conSwing, hz as hzAudio, puedeUsarMicrofono, suavizarNivel } from "@/audio";
+import { EntradaGuitarra, MotorAudio, Reloj, SeguidorDeNotas, bajarMuestras, conSwing, hz as hzAudio, puedeUsarMicrofono, suavizarNivel } from "@/audio";
 // El mástil es un componente de React (src/components/mastil): esta app calcula
 // qué notas se ven y lo publica en su store (src/estado/mastil).
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";
 import { ahora, registrarToque, tiendaMastil } from "@/estado/mastil";
 // El estado (S) se carga, migra y guarda en src/estado/zapada (Zustand).
 import { iniciarEstado, publicar, tiendaZapada } from "@/estado/zapada";
+import { AL_AIRE, Banda, intensidadDe } from "@/motor/banda";
 // Los Ajustes son de React (src/components/ajustes): lo que todavía hace esta
 // app se registra en el puente, y el micrófono se publica en su store.
 import { tiendaMicrofono } from "@/estado/microfono";
@@ -103,7 +103,7 @@ const sig=b=>{if(b<3||!run)return[cn(b+1),ch(b+1)];const bo=S.mode=='solo'&&SO?s
 
 /* ---------- sonido ---------- */
 /* el motor (src/audio) hace la mezcla con Tone.js y toca con muestras grabadas */
-const M=new MotorAudio(),RJ=new Reloj();let C,bus={};bajarMuestras();
+const M=new MotorAudio(),RJ=new Reloj(),BA=new Banda(M);let C,bus={};bajarMuestras();
 function audio(){const nuevo=!C;M.iniciar();C=M.ctx;bus=M.bus;if(nuevo){sync();vols()}}
 const sync=()=>{if(C){M.tempo(S.bpm);RJ.tempo(S.bpm);M.acustica=['balada','ambiental'].includes(S.song.g)}};
 const vols=()=>{if(C)M.volumenes(S.vol)};
@@ -116,30 +116,21 @@ const chain=(l,k,t,sp,to=bus.li)=>M.ligada(l,k,t,sp,W_,!!S.tec.v,to);
 const osc=(ty,f0,f1,t,d,v,to,cut,at)=>M.oscilador(ty,f0,f1,t,d,v,to,cut,at),nz=(t,d,v,ty,f)=>M.ruido(t,d,v,ty,f),pad=(c,t,d,v=1)=>M.colchon(c.p,t,d,v);
 // un golpe de la batería grabada; si todavía no cargó, la versión sintetizada
 const gp=(p,t,v,sint)=>{if(!M.golpe(p,t,v))sint()};
-const LO=[40,45,50,55,59,64],GOL='RKXB4321OMQZ',patr=()=>S.song.p||PT[GE[S.song.g].p],gb=()=>({limpia:bus.ci,crunch:bus.cr,pesada:bus.hv})[S.snd=='auto'?GE[S.song.g].snd:S.snd];
-/* qué cuerdas y trastes toca cada golpe; o: orden en que las recorre la púa */
-const golpe=(k,i,b)=>cuerdasDelGolpe(k,i,shape(b)[1],ch(b));
-function hit(b,i,t,sp){const P=patr(),k=P[i];if(k=='.')return;let j=i+1;while(j<16&&P[j]=='.')j++;if(!'RXKOMQZ'.includes(k)){j=i+1;while(j<16&&!'RXKOMQZ'.includes(P[j]))j++}const d=(W_(j)-W_(i))*sp*.98,to=gb(),hv=to==bus.hv?.8:1,l=golpe(k,i,b),up=i%2;
- l.forEach(([x,f],n)=>{const m=LO[x]+f;if(k=='R')str(m,t+n*(up?.008:.014),d,(up?.26:.34)*hv,to,6,.5);else if(k=='K')str(m,t+n*.007,Math.min(d,.16),.4,to,2.2,.6);else if(k=='X')str(m,t+n*.005,.07,.42*hv,to,.25,.5);else if(k=='O')str(m,t+n*.005,d,.42*hv,to,7,.55);else if(k=='M')str(m,t+n*.003,Math.min(.1,d),.66*hv,to,.28,.4);else if(k=='Q'||k=='Z')str(m,t+n*.004,d*.86,.46,to,3,.5);else str(m,t,d,k=='B'?.62:.5,to,6,.5)});if(k=='X')nz(t,.03,.05,'bandpass',1800)}
-const VB={r:()=>0,3:c=>c.te,5:c=>c.fi,7:()=>10,8:()=>12};
+/* la banda (colchón, acompañamiento, bajo y batería) está en src/motor/banda */
+const LO=AL_AIRE,patr=()=>S.song.p||PT[GE[S.song.g].p],son=()=>S.snd=='auto'?GE[S.song.g].snd:S.snd,gb=()=>BA.bus(son());
+/* un casillero del patrón de la mano derecha sobre el compás b de la ventana */
+const hit=(b,i,t,sp)=>BA.golpeDeMano(patr(),i,t,sp,shape(b)[1],ch(b),GE[S.song.g],son());
 /* riff de la fábrica, si la banda lo toca: se arma de a dos compases */
 let RL=[];
-function band(st,t,sp){const i=st&15,b=(st>>4)&3,R=st>>6,c=ch(b),g=GE[S.song.g],X=S.mode=='solo'?SEC[ph[R].sec]:null,I=X?X.I:S.int==3?Math.min(2,(R%6)>>1):S.int,V=k=>g[k]?g[k][i]:'.';
- if(!i){pad(c,t,sp*16,I<1?Math.max(.5,g.pad):g.pad);if(I<1)osc('triangle',hz(c.b+12),hz(c.b+12),t,sp*15,.4,bus.b,400,.03);if(I>1&&g.wi)for(const z of[12,12+c.fi,24])str(c.b+z,t,sp*15.4,.5*g.wi,bus.wi,9,.6)}
- if(S.mode=='riff'||(S.song.rf&&S.mode!='base')){const rf=S.mode=='riff'?S.riff:S.song.rf;if(!(st&31)||!RL.length)RL=armar(rf,(st>>5&1)*2);if(S.mode!='riff'||!S.call)RL.forEach((e,k)=>{if(Math.floor(e.b+.001)==(st&31))tocaR(RL,k,t+(W_(e.b)-W_(st&31))*sp,sp)})}else hit(b,i,t,sp);
- if(I<1)return;
- {const B=b==3&&g.b4||g.b,k=B[i];if(k!='.'){let j=i+1;while(j<16&&B[j]=='.')j++;const d=Math.min(W_(j)-W_(i),7)*sp*.9,n=c.b+VB[k](c);M.bajo(n,t,d)}}
- const llena=b==3&&(I>1||X?.f)&&i>11&&g.s;{const K=(b%2&&g.k2||g.k)[i];if(K!='.'){const h=matiz('bombo',i);gp('bombo',t+h.dt,(K=='x'?.95:.55)*h.v,()=>osc('sine',135,42,t+h.dt,.28,(K=='x'?.85:.5)*h.v,bus.d))}}
- if(!llena){const K=V('s');if(K&&K!='.'){const h=matiz('caja',i),v=K=='x'?1:.3;gp('caja',t+h.dt,(K=='x'?.97:.45)*h.v,()=>{nz(t+h.dt,.3*(v<1?.4:1),.4*v*h.v,'highpass',1200);osc('triangle',195,140,t+h.dt,.16,.4*v*h.v,bus.d)})}else if(g.s&&fantasma(g.s,i,g.fa||0)){const v=.09+Math.random()*.04;gp('caja',t+.006,v,()=>{nz(t+.006,.07,v,'highpass',1400);osc('triangle',195,150,t+.006,.06,v*.8,bus.d)})}}
- else if(i%2==0||sp>.17){const h=matiz('caja',i);gp(i<14?'tomAgudo':'tomGrave',t+h.dt,.8*h.v,()=>{osc('sine',[220,190,150,120][i-12],70,t,.25,.6,bus.d);nz(t,.08,.15,'highpass',1500)})}
- {const K=V('h');if(K&&K!='.'){const h=matiz('hat',i),abre=I>1&&g.wi&&i==14;gp(abre?'hatAbierto':'hat',t+h.dt,(abre?.75:K=='x'?.85:.45)*h.v,()=>nz(t+h.dt,I>1&&g.wi?.2:.05,(K=='x'?.1:.055)*h.v,'highpass',I>1&&g.wi?6000:8000))}}
- if(!i&&!b&&I>1)gp('crash',t,.85,()=>nz(t,1.9,.22,'highpass',4200))}
+function band(st,t,sp){const b=(st>>4)&3,R=st>>6,X=S.mode=='solo'?SEC[ph[R].sec]:null,riff=S.mode=='riff'||(S.song.rf&&S.mode!='base');
+ if(riff){const rf=S.mode=='riff'?S.riff:S.song.rf;if(!(st&31)||!RL.length)RL=armar(rf,(st>>5&1)*2);if(S.mode!='riff'||!S.call)RL.forEach((e,k)=>{if(Math.floor(e.b+.001)==(st&31))tocaR(RL,k,t+(W_(e.b)-W_(st&31))*sp,sp)})}
+ BA.paso({i:st&15,b,t,sp,acorde:ch(b),trastes:shape(b)[1],genero:GE[S.song.g],patron:patr(),intensidad:intensidadDe(S.int,R,X),redoble:!!X?.f,mano:!riff,sonido:son()})}
 
 /* ---------- reloj ---------- */
-let end=null;function finale(t){const c=acorde(casa());pad(c,t,5);osc('triangle',hz(c.b+12),hz(c.b+12),t,5,.45,bus.b,400,.02);versiones(c.id,G.cf)[0][1].forEach((f,x)=>{if(f>=0)str(LO[x]+f,t+x*.07,5,.5,bus.ci,6,.5)});gp('crash',t,.6,()=>nz(t,1.9,.14,'highpass',4500))}
+let end=null;function finale(t){const c=acorde(casa());BA.final(t,c,versiones(c.id,G.cf)[0][1])}
 let run=false,st=0,q=[],cur={b:0,R:-1,i:0},mark=null,rec=[],act=null;
 /* el reloj (src/audio) llama a cuenta en cada negra de la entrada y a paso en cada semicorchea */
-const cuenta=(n,t)=>{const f=n==4?1500:1100;osc('triangle',f,f,t,.06,.3,bus.out);q.push({t,c:5-n})};
+const cuenta=(n,t)=>{BA.cuenta(n,t);q.push({t,c:5-n})};
 function paso(nt){if(!run||end!=null)return;const sp=15/S.bpm;
   if(S.mode=='solo'&&!loopS&&st>=LEN[S.len].reduce((a,b)=>a+b)*64){if(end==null){finale(nt);end=nt+5.5;q.push({t:nt,f:1})}return}
   if(!(st&63))round(st>>6);const p=ph[st>>6],o=st&63,ts=nt+(W_(st)-st)*sp,bo0=G.bo;G.bo=p.bo;
@@ -284,7 +275,7 @@ registrarAcciones({elegirSeccion:i=>{if(run&&!loopS)return;const rr=run;if(rr)st
  practicarSeccion:()=>{const c=curS(),rr=run;if(rr)stop();loopS=!loopS;selS=c;still();idle();sheet();tab();dots();arc();start()}});
 
 /* ---------- armar la base ---------- */
-function strum(b){audio();if(run)return;const t=C.currentTime+.03;sh_(b)[1].forEach((f,x)=>{if(f>=0)str(LO[x]+f,t+x*.05,2.2,.4,gb()==bus.hv?bus.cr:gb(),6,.5)})}
+function strum(b){audio();if(run)return;BA.rasguear(sh_(b)[1],C.currentTime+.03,son())}
 /* ---------- fábrica de riffs ---------- */
 /* un riff son cuatro piezas independientes: ritmo (n,a), dibujo (d,b), remate (e) y toque (q); se arman en src/core/generacion */
 const RD=DIBUJOS,RE=REMATES,RQ=TOQUES,RN=CANTIDADES,sem=()=>semilla(G),nuevoR=()=>nuevoRiff(G),armar=(rf,h)=>armarRiff(G,rf,h);
