@@ -12,3 +12,4 @@ export * from "./oido";
 export * from "./oido-worklet";
 export * from "./reloj";
 export * from "./tiempo";
+export * from "./humano";

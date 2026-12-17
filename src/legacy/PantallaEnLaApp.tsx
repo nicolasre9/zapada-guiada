@@ -19,7 +19,7 @@ export function PantallaEnLaApp() {
   const aviso = useLugar("aviso");
   const barra = useLugar("barra");
   const tablatura = useLugar("tablatura");
-  const solo = useLugar("solo");
+  const solo = useLugar("mapa-solo");
   return (
     <>
       {cabecera && createPortal(<Cabecera />, cabecera)}

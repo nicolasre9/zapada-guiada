@@ -169,7 +169,16 @@ function Banda({ s }: Props) {
           >
             tonejs-instruments
           </a>
-          , de Nicholaus Brosowsky (CC BY 3.0).
+          , de Nicholaus Brosowsky (CC BY 3.0). Batería grabada:{" "}
+          <a
+            href="https://github.com/sfzinstruments/virtuosity_drums"
+            target="_blank"
+            rel="noopener"
+            style={{ color: "var(--moon)" }}
+          >
+            Virtuosity Drums
+          </a>
+          , de Versilian Studios y Karoryfer Samples (CC0).
         </p>
       </section>
     </>
