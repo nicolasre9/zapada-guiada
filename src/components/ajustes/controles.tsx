@@ -5,6 +5,7 @@
  * deslizadores, desplegables y las piezas del cuerpo (secciones, campos y
  * notas al pie). Todos con Tailwind, en la estética de la app.
  */
+import { ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode, Ref } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -148,16 +149,12 @@ export function Mezcla(p: {
   );
 }
 
+/** Caja de texto o desplegable: borde agua, fondo del mar. */
+export const CAJA =
+  "min-h-11.5 w-full rounded-[10px] border-[1.5px] border-[#7fa9a9] bg-sea px-3 py-2 text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white";
+
 export function Desplegable({ className, ...p }: ComponentProps<"select">) {
-  return (
-    <select
-      className={cn(
-        "min-h-11.5 w-full rounded-[10px] border-[1.5px] border-[#7fa9a9] bg-sea px-3 py-2 text-ink focus-visible:outline-3 focus-visible:outline-white",
-        className,
-      )}
-      {...p}
-    />
-  );
+  return <select className={cn(CAJA, className)} {...p} />;
 }
 
 /** El cuerpo de un panel: lo que se desplaza. */
@@ -232,3 +229,27 @@ export const Enlace = (p: { href: string; children: ReactNode }) => (
     {p.children}
   </a>
 );
+
+/** Una parte que se abre y se cierra, con el título grande y una flecha. */
+export function Plegable({
+  titulo,
+  children,
+  className,
+  ...p
+}: { titulo: ReactNode } & ComponentProps<"details">) {
+  return (
+    <details
+      className={cn("group/pl mt-5.5 border-t border-line pt-1.5", className)}
+      {...p}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 py-2.5 font-display text-[22px] leading-tight focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+        {titulo}
+        <ChevronDown
+          aria-hidden
+          className="size-5 text-soft transition-transform group-open/pl:rotate-180"
+        />
+      </summary>
+      {children}
+    </details>
+  );
+}

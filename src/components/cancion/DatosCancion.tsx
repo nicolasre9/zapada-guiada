@@ -4,11 +4,19 @@
  * El editor de canción, la parte de arriba: qué canción, los acordes
  * escritos, tono, escala, género, tempo y correr todo medio tono; y, al
  * final, guardarla. Compás por compás está en EditorCompases.tsx.
- * Usa las clases de la app original (#ed .g2, .w, .n, .ln2) para verse igual.
  */
 import { useEffect, useRef, useState } from "react";
 
+import {
+  CAJA,
+  Campo,
+  Desplegable,
+  Nota,
+  Plegable,
+} from "@/components/ajustes/controles";
 import { gruposDeTemas, nombreDelTono } from "@/components/ajustes/textos";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   GENEROS,
   MODOS,
@@ -68,6 +76,9 @@ export function avisoDeLectura(texto: string): {
   };
 }
 
+/** Una fila de botones. */
+export const FILA = "mt-3.5 flex flex-wrap items-center gap-2";
+
 export function DatosCancion() {
   const s = useZapada((x) => x.song);
   const mis = useZapada((x) => x.mis);
@@ -75,33 +86,31 @@ export function DatosCancion() {
   const notas = notacionDe(s.k).notas;
   return (
     <>
-      <div className="g2" style={{ gridTemplateColumns: "minmax(0,1fr)" }}>
-        <label>
-          <span>Canción</span>
-          <select
-            value={s.id}
-            onChange={(e) =>
-              e.target.value && acciones.elegirTema(e.target.value)
-            }
-          >
-            {!s.id && <option value="">{s.n}, sin guardar</option>}
-            {gruposDeTemas(mis).map((g) => (
-              <optgroup key={g.nombre} label={g.nombre}>
-                {g.temas.map((t) => (
-                  <option key={t.valor} value={t.valor}>
-                    {t.nombre}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-      </div>
+      <Campo titulo="Canción" etiqueta>
+        <Desplegable
+          className="bg-deep"
+          value={s.id}
+          onChange={(e) =>
+            e.target.value && acciones.elegirTema(e.target.value)
+          }
+        >
+          {!s.id && <option value="">{s.n}, sin guardar</option>}
+          {gruposDeTemas(mis).map((g) => (
+            <optgroup key={g.nombre} label={g.nombre}>
+              {g.temas.map((t) => (
+                <option key={t.valor} value={t.valor}>
+                  {t.nombre}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </Desplegable>
+      </Campo>
       <Acordes s={s} />
-      <div className="g2" style={{ marginTop: 14 }}>
-        <label>
-          <span>Tono</span>
-          <select
+      <div className="mt-3.5 grid grid-cols-4 items-end gap-x-4 gap-y-3.5 max-[820px]:grid-cols-2">
+        <Campo titulo="Tono" etiqueta>
+          <Desplegable
+            className="bg-deep"
             value={s.a ? "a" : s.k.r}
             onChange={(e) =>
               acciones.cambiarTono(
@@ -117,11 +126,11 @@ export function DatosCancion() {
                 {n}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          <span>Escala</span>
-          <select
+          </Desplegable>
+        </Campo>
+        <Campo titulo="Escala" etiqueta>
+          <Desplegable
+            className="bg-deep"
             value={s.k.mo}
             onChange={(e) =>
               acciones.cambiarEscala(e.target.value as Tema["k"]["mo"])
@@ -132,11 +141,11 @@ export function DatosCancion() {
                 {m.n}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          <span>Género</span>
-          <select
+          </Desplegable>
+        </Campo>
+        <Campo titulo="Género" etiqueta>
+          <Desplegable
+            className="bg-deep"
             value={s.g}
             onChange={(e) =>
               acciones.cambiarGenero(e.target.value as Tema["g"])
@@ -147,10 +156,9 @@ export function DatosCancion() {
                 {g.n}
               </option>
             ))}
-          </select>
-        </label>
-        <label>
-          <span>Tempo: {bpm}</span>
+          </Desplegable>
+        </Campo>
+        <Campo titulo={`Tempo: ${bpm}`} etiqueta>
           <input
             type="range"
             min={40}
@@ -158,18 +166,26 @@ export function DatosCancion() {
             value={bpm}
             onChange={(e) => cambiar({ bpm: +e.target.value })}
           />
-        </label>
+        </Campo>
       </div>
-      <div className="ln2">
-        <button type="button" onClick={() => acciones.transponer(-1)}>
+      <div className={FILA}>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          onClick={() => acciones.transponer(-1)}
+        >
           Más grave
-        </button>
-        <button type="button" onClick={() => acciones.transponer(1)}>
+        </Button>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          onClick={() => acciones.transponer(1)}
+        >
           Más agudo
-        </button>
-        <span className="n" style={{ margin: 0 }}>
-          Corre todo medio tono.
-        </span>
+        </Button>
+        <Nota>Corre todo medio tono.</Nota>
       </div>
     </>
   );
@@ -194,9 +210,15 @@ function Acordes({ s }: { s: Tema }) {
 
   return (
     <>
-      <label className="w">
-        <span>Acordes, uno por compás</span>
+      <label className="mt-4 block">
+        <span className="mb-1.5 block text-sm font-semibold text-soft">
+          Acordes, uno por compás
+        </span>
         <textarea
+          className={cn(
+            CAJA,
+            "block resize-y bg-deep text-[21px] leading-[1.45]",
+          )}
           rows={2}
           spellCheck={false}
           autoComplete="off"
@@ -221,9 +243,9 @@ function Acordes({ s }: { s: Tema }) {
           }}
         />
       </label>
-      <p className="n" aria-live="polite">
+      <Nota className="mt-2.5" aria-live="polite">
         {aviso.error ?? aviso.nota + infoDe(s)}
-      </p>
+      </Nota>
     </>
   );
 }
@@ -238,26 +260,35 @@ export function GuardarCancion() {
 function Guardar({ s }: { s: Tema }) {
   const [nombre, setNombre] = useState(s.n);
   return (
-    <details open>
-      <summary>Guardar</summary>
-      <div className="ln2" style={{ marginTop: 4 }}>
+    <Plegable titulo="Guardar" open>
+      <div className={cn(FILA, "mt-1")}>
         <input
           type="text"
           aria-label="Nombre de la canción"
           maxLength={40}
-          style={{ flex: "1 1 200px", width: "auto" }}
+          className={cn(CAJA, "w-auto flex-[1_1_200px] bg-deep")}
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
         />
-        <button type="button" onClick={() => acciones.guardarCancion(nombre)}>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          onClick={() => acciones.guardarCancion(nombre)}
+        >
           Guardar
-        </button>
+        </Button>
         {s.id[0] == "m" && (
-          <button type="button" onClick={() => acciones.borrarCancion()}>
+          <Button
+            type="button"
+            variant="campo"
+            size="pildora"
+            onClick={() => acciones.borrarCancion()}
+          >
             Borrar
-          </button>
+          </Button>
         )}
       </div>
-    </details>
+    </Plegable>
   );
 }
