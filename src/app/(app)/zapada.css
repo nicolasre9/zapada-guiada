@@ -1,4 +1,7 @@
 /* La paleta (--sea, --moon...) está en src/app/tokens.css y las fuentes en src/app/fuentes.ts. */
+/* En la capa components: le gana al reset de Tailwind (base) y las clases de Tailwind (utilities) le ganan a esto. */
+@layer theme, base, components, utilities;
+@layer components{
 /* Lo que el reset de Tailwind quita y estos estilos daban por hecho (lo del navegador). */
 h3{font-weight:revert}ul,ol{list-style:revert}a{text-decoration:revert}input{margin:revert;background-color:revert}
 *{box-sizing:border-box;min-width:0}
@@ -13,21 +16,12 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--moon)}
 .in{max-width:1240px;margin:auto;padding-inline:max(4vw,16px)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#sc{position:relative;height:clamp(480px,66vh,640px);overflow:hidden;background:#132628}body[data-m=libre] #sc{height:clamp(480px,calc(100vh - 168px),780px)}body:is([data-m=base],[data-m=riff]) #sc{height:176px}body:is([data-m=base],[data-m=riff]) #pos{display:none}
-#hd{position:relative;display:flex;justify-content:space-between;gap:16px;padding-top:14px;pointer-events:none}#hd h1{font:inherit;line-height:1}#sn{pointer-events:auto;min-height:32px;padding:0;background:none;border-radius:4px;font:600 16px/1.25 var(--font-figtree),system-ui,sans-serif;color:#dfe7e4;text-align:start;text-decoration:underline;text-decoration-color:#dfe7e466;text-underline-offset:4px}
-#cn{display:inline-block;font:400 clamp(34px,5vw,48px)/1.1 var(--font-marcellus),Georgia,serif;margin-right:12px}#cx{white-space:nowrap}
-#hr{display:flex;flex-direction:column;align-items:flex-end;gap:7px}#mode,#bars{pointer-events:auto}#mode{flex-wrap:nowrap}#mode button{background:#0c1719b0}#mode button[aria-pressed=true]{background:var(--moon)}
-#bars{display:flex;gap:6px;width:min(330px,100%)}#bars button{flex:1;min-height:30px;padding:5px 0 2px;border-radius:4px;background:none;font-size:14px;font-weight:600;line-height:1.2;text-align:start;white-space:nowrap}#bars u{display:block;height:4px;margin-bottom:5px;background:#f2efe840}#bars u b{display:block;height:100%;width:0;background:#f2efe8}#bars .now{color:var(--moon)}#bars [data-p]{flex:0 0 34px;font-size:22px;text-align:center;padding:0}
-#pos{font-size:18px;font-weight:600;line-height:1.2}
-#say{background:var(--deep)}#say .in{padding-block:14px;min-height:88px}#say b{display:block;font:400 25px/1.15 var(--font-marcellus),Georgia,serif;color:var(--moon)}
-@media(max-width:620px){#hd{flex-direction:column;gap:4px;padding-top:10px}#sn{font-size:14px;min-height:28px}#hr{align-items:stretch;order:-1}#mode{gap:4px}#mode button{flex:1 1 auto;padding:6px 5px;font-size:14px}#cn{font-size:32px}#hl{display:flex;flex-wrap:wrap;align-items:baseline}#hl h1{flex-basis:100%}#pos{position:absolute;right:16px;bottom:8px;font-size:15px}body:is([data-m=base],[data-m=riff]) #sc{height:196px}body:is([data-m=preg],[data-m=solo]) #sc{height:575px}}
-#bar{position:sticky;top:0;z-index:3;background:var(--sea)}#bar .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
-button:disabled{opacity:.4;cursor:default}#play{background:var(--coral);color:#2b0f09;font-size:18px;min-width:116px;min-height:52px;border-radius:26px}
-#tools{display:flex;gap:8px;margin-left:auto}#tools button{display:flex;align-items:center;gap:8px;background:none;border:1.5px solid #7fa9a9}#tools button:is([aria-expanded=true],[aria-pressed=true]){background:var(--moon);color:#132628;border-color:var(--moon)}#tools svg{width:20px;height:20px;flex:none}
-@media(max-width:1230px){#tools span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#tools button{width:48px;height:48px;padding:0;justify-content:center}}
-@media(max-width:940px){#play{order:-2}#tools{order:-1}#bar .in::after{content:"";order:-1;flex-basis:100%;height:0;margin-top:-10px}body[data-m=libre] #sc{height:clamp(480px,calc(100vh - 222px),780px)}}
-@media(max-width:700px){#bar{position:static}body[data-m=libre] #sc{height:clamp(440px,calc(100vh - 236px),640px)}}
-#ed{display:none;padding-block:8px 34px}body[data-m=base] #ed{display:block}body[data-m=base] :is(#tb,#o2){display:none!important}body[data-m=base] label[for=vl]{display:none}body:not(:is([data-m=base],[data-m=riff])) #zap{display:none}
+#sc{position:relative;height:clamp(480px,66vh,640px);overflow:hidden;background:#132628}body[data-m=libre] #sc{height:clamp(480px,calc(100vh - 168px),780px)}body:is([data-m=base],[data-m=riff]) #sc{height:176px}
+@media(max-width:620px){body:is([data-m=base],[data-m=riff]) #sc{height:196px}body:is([data-m=preg],[data-m=solo]) #sc{height:575px}}
+button:disabled{opacity:.4;cursor:default}
+@media(max-width:940px){body[data-m=libre] #sc{height:clamp(480px,calc(100vh - 222px),780px)}}
+@media(max-width:700px){body[data-m=libre] #sc{height:clamp(440px,calc(100vh - 236px),640px)}}
+#ed{display:none;padding-block:8px 34px}body[data-m=base] #ed{display:block}body[data-m=base] :is(#tb,#o2){display:none!important}body[data-m=base] label[for=vl]{display:none}
 #ed h2{margin:22px 0 10px}#ed h2:first-child{margin-top:8px}#ed .n{color:var(--soft);font-size:15px;margin-top:10px}
 #cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #cards button{border-radius:14px;padding:10px 6px 8px;background:var(--deep);border:2px solid transparent;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -80,5 +74,4 @@ button:disabled{opacity:.4;cursor:default}#play{background:var(--coral);color:#2
 .pn select{width:100%;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid #7fa9a9;background:#152a2c;color:var(--ink);font:inherit}.pn select:focus-visible{outline:3px solid #fff}
 #tu{text-align:center}#tnn{font:400 92px/1 var(--font-marcellus),Georgia,serif}#tnn small{font-size:30px;margin-left:6px;color:var(--soft)}#tmsg{margin:6px auto 0;font-size:19px;font-weight:600;min-height:29px}#thz{margin:2px auto 0;font-size:15px;color:var(--soft);min-height:23px}#tg{width:100%;height:auto;display:block}
 #tg text{font:600 14px var(--font-figtree),system-ui,sans-serif;fill:var(--soft);text-anchor:middle}#tcs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#tcs button{padding:8px 0;border-radius:12px;min-height:68px;line-height:1.2}#tcs b{display:block;font-size:20px}#tcs span{font-size:13px;font-weight:500}#tcs .ok{box-shadow:inset 0 0 0 2.5px var(--aqua)}#tcs .ok span::after{content:" lista"}#tcs .ok span{font-size:13px}
-/* El mástil es de React (src/components/mastil): acá solo ocupa la escena. */
-#mastil,#mastil>div{position:absolute;inset:0}
+}
