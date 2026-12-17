@@ -11,7 +11,7 @@ import {
   SECCIONES_SOLO, TODAS_LAS_NOTAS, TOQUES, VUELTAS_POR_SECCION, ZONAS, armar as armarRiff, nuevoRiff,
   plano as planoRiff, porAltura, semilla, ubicarNota,
 } from "@/core";
-import { MotorAudio, Reloj, abrirOido, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
+import { MotorAudio, Reloj, abrirOido, bajarMuestras, conSwing, hz as hzAudio, midiDeHz } from "@/audio";
 // El mástil es un componente de React (src/components/mastil): esta app calcula
 // qué notas se ven y lo publica en su store (src/estado/mastil).
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";
@@ -98,7 +98,7 @@ const sig=b=>{if(b<3||!run)return[cn(b+1),ch(b+1)];const bo=S.mode=='solo'&&SO?s
 
 /* ---------- sonido ---------- */
 /* el motor (src/audio) hace la mezcla con Tone.js y toca con muestras grabadas */
-const M=new MotorAudio(),RJ=new Reloj();let C,bus={};
+const M=new MotorAudio(),RJ=new Reloj();let C,bus={};bajarMuestras();
 function audio(){const nuevo=!C;M.iniciar();C=M.ctx;bus=M.bus;if(nuevo){sync();vols()}}
 const sync=()=>{if(C){M.tempo(S.bpm);RJ.tempo(S.bpm);M.acustica=['balada','ambiental'].includes(S.song.g)}};
 const vols=()=>{if(C)M.volumenes(S.vol)};
@@ -223,7 +223,7 @@ function dots(){const c=ch(cur.b),nx=run&&cur.i>=12?sig(cur.b)[1]:null,MC=MP(c),
  tiendaTablatura.setState({tecnica:act&&!hide?[TN[act.k??act.t],act.x=='b'?'bend hasta '+NOM[act.m%12]:act.x=='v'?'vibrato':''].filter(Boolean).join(' + '):''})}
 // tocar una nota en la pantalla suena con la guitarra grabada, sin vibrato; mientras cargan las
 // muestras no suena (el sonido sintetizado de respaldo parecía un sintetizador)
-function play1(n,mic){if(!mic){audio();if(jam){jam=false;txt()}if(M.muestrasListas)str(n.m,C.currentTime+.005,run?.9:1.6,.9,bus.li,16,.6,false)}const c=ch(cur.b),k=kind(n.m,c);tap=n.i;note(n);mio=gid(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},420);ph2.push(k);
+function play1(n,mic){if(!mic){audio();if(jam){jam=false;txt()}if(M.tieneMuestras("electrica"))str(n.m,C.currentTime+.005,run?.9:1.6,.9,bus.li,16,.6,false)}const c=ch(cur.b),k=kind(n.m,c);tap=n.i;note(n);mio=gid(n);dots();clearTimeout(tt);tt=setTimeout(()=>{tap=null;dots()},420);ph2.push(k);
  const msg=vale(n.m,c)?`${NOM[n.m%12]} sobre ${cn(cur.b)}: ${IV[iv(n.m,c)]}, ${({r:'reposo',c:'color',t:'tensión. Ahora '+(n.f?'bajá un traste, a ':'resolvé en otra cuerda, en ')+NOM[(n.m+11)%12]})[k]}.`:`${NOM[n.m%12]} no está entre las notas del mapa sobre ${cn(cur.b)}. Si te gustó, usala de paso.`;
  if(run&&mark){const o=Math.max(0,(mark.s&63)+clamp((C.currentTime-(C.outputLatency||0)-mark.t)/mark.sp,0,1)-(mic?.09/mark.sp:0));if(S.mode=='libre'||(S.mode=='solo'&&S.who=='yo')||o>=31){rec.push({o,m:n.m,k});if(S.mode=='solo')all.push({m:n.m,sec:curS()});textoDe('texto').textContent=msg}}else textoDe('texto').textContent=msg}
 tiendaMastil.setState({alTocar:i=>play1(ALL[i])});

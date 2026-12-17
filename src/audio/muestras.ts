@@ -86,3 +86,24 @@ export function muestraPara(
 
 /** Frecuencia en Hz de una nota MIDI. */
 export const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+
+/**
+ * Baja las muestras apenas abre la página (sin audio todavía: el navegador no
+ * deja arrancarlo sin un gesto), para que al primer toque ya estén en la caché
+ * y suenen enseguida. Primero la guitarra eléctrica, que es la que más se usa.
+ */
+export function bajarMuestras() {
+  if (typeof fetch != "function") return;
+  const orden: InstrumentoId[] = ["electrica", "bajo", "nylon"];
+  void orden.reduce(
+    (antes, id) =>
+      antes.then(() =>
+        Promise.all(
+          MUESTRAS[id].map((n) =>
+            fetch(rutaMuestra(id, n), { priority: "low" }).catch(() => null),
+          ),
+        ).then(() => undefined),
+      ),
+    Promise.resolve(),
+  );
+}

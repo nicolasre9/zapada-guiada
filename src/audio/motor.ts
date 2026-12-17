@@ -228,6 +228,11 @@ export class MotorAudio {
     });
   }
 
+  /** ¿Ya cargaron las muestras de este instrumento? */
+  tieneMuestras(id: InstrumentoId) {
+    return !!this.bancos[id];
+  }
+
   /** ¿Ya cargaron las muestras de todos los instrumentos? */
   get muestrasListas() {
     return Object.keys(MUESTRAS).every(
