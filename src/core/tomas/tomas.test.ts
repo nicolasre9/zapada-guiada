@@ -25,6 +25,8 @@ import {
   type Edicion,
 } from "./edicion";
 import { leerToma } from "./esquema";
+import { formasDeLaCancion } from "./acordes";
+import { punteos, punteosPorSemicorchea } from "./reproduccion";
 import { MAX_COMPASES, type NotaToma, type Toma } from "./tipos";
 
 const vacia = (compases = 2) =>
@@ -119,6 +121,20 @@ describe("acordes de la toma", () => {
     expect(acordeDelCompas(t, 0)).toBe(c[2 % c.length]);
     expect(acordeDelCompas(t, c.length)).toBe(c[2 % c.length]);
     expect(acordeDelCompas(t, 1)).toBe(c[3 % c.length]);
+  });
+});
+
+describe("formas de los acordes", () => {
+  it("cada compás con la forma elegida y su nombre", () => {
+    const c = tema(0);
+    const simple = formasDeLaCancion({ ...c, v: c.c.map(() => 0) });
+    const atmosfera = formasDeLaCancion({ ...c, v: c.c.map(() => 1) });
+    expect(simple).toHaveLength(c.c.length);
+    expect(simple[0][1]).toHaveLength(6);
+    // con atmósfera cambia al menos un nombre (si el acorde la tiene)
+    expect(atmosfera.map((v) => v[0]).join()).not.toBe(
+      simple.map((v) => v[0]).join(),
+    );
   });
 });
 
@@ -293,5 +309,51 @@ describe("edición", () => {
     expect(ponerCompases(t, 1)).toBeNull();
     expect(ponerCompases(t, 4)!.compases).toBe(4);
     expect(ponerCompases(t, 0)).toBeNull();
+  });
+});
+
+describe("púas de la toma", () => {
+  it("las notas ligadas en la misma cuerda van con la púa anterior", () => {
+    const t = ok(ponerLlegada(con([0, 4, 3, 5], [4, 4, 3, 7]), 1, "h")).toma;
+    const l = punteos(t);
+    expect(l).toHaveLength(1);
+    expect(l[0].b).toBe(0);
+    expect(l[0].notas.map((e) => e.t)).toEqual(["", "h"]);
+  });
+
+  it("otra cuerda, una nota suelta o una pausa: púa nueva", () => {
+    const t = con([0, 4, 3, 5], [4, 4, 2, 5], [12, 4, 3, 7]);
+    // la de la 3ª cuerda en 12 no puede ligarse: la anterior terminó en 4
+    const conT: Toma = {
+      ...t,
+      notas: t.notas.map((e, i) => (i == 2 ? { ...e, t: "s" } : e)),
+    };
+    const l = punteos(conT);
+    expect(l.map((p) => p.b)).toEqual([0, 4, 12]);
+    // la que no pudo ligarse suena con su púa, sin llegada
+    expect(l[2].notas[0].t).toBe("");
+  });
+
+  it("después de un bend o de una muda no se liga", () => {
+    const t = ok(ponerLlegada(con([0, 4, 3, 5], [4, 4, 3, 7]), 1, "h")).toma;
+    const bend: Toma = {
+      ...t,
+      notas: t.notas.map((e, i) => (i == 0 ? { ...e, x: "b" } : e)),
+    };
+    expect(punteos(bend)).toHaveLength(2);
+    const muda: Toma = {
+      ...t,
+      notas: t.notas.map((e, i) => (i == 0 ? { ...e, mu: true } : e)),
+    };
+    expect(punteos(muda)).toHaveLength(2);
+  });
+
+  it("se agrupan por la semicorchea en que empiezan", () => {
+    const m = punteosPorSemicorchea(
+      con([0, 4, 3, 5], [0, 4, 2, 5], [8, 2, 1, 3]),
+    );
+    expect([...m.keys()]).toEqual([0, 8]);
+    expect(m.get(0)).toHaveLength(2);
+    expect(m.get(8)![0].notas[0].m).toBe(67);
   });
 });

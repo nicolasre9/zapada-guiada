@@ -1,39 +1,36 @@
 "use client";
 
 /*
- * Las tomas guardadas (en Libre): lo que se grabó con el botón Grabar.
- * Por ahora se ven y se borran; abrirlas, escucharlas y editarlas viene después.
+ * Las tomas guardadas (en Libre): lo que se grabó con el botón Grabar. Arriba,
+ * la abierta (src/components/toma/VistaToma); en la lista, abrir y borrar.
  */
 import { useState } from "react";
 
 import { Nota } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
 import type { Toma } from "@/core";
+import { abrirToma, useToma } from "@/estado/toma";
 import { borrarToma, useTomas } from "@/estado/tomas";
+import { cn } from "@/lib/utils";
 
-const plural = (n: number, uno: string, varios: string) =>
-  `${n} ${n == 1 ? uno : varios}`;
-
-/** "12 notas · 4 compases · 90 bpm · con clic". */
-export const detalleDeToma = (t: Toma) =>
-  [
-    plural(t.notas.length, "nota", "notas"),
-    plural(t.compases, "compás", "compases"),
-    `${Math.round(t.bpm)} bpm`,
-    t.acomp == "clic" ? "con clic" : "con la banda",
-  ].join(" · ");
+import { detalleDeToma } from "./textos";
+import { VistaToma } from "./VistaToma";
 
 export function ListaTomas() {
   const lista = useTomas((s) => s.lista);
+  const abierta = useToma((s) => s.abierta);
+  // si se borró, no se muestra
+  const vista = lista.find((t) => t.id == abierta);
   return (
     <div>
       <h2 className="font-display text-[22px] leading-tight font-normal">
         Tomas
       </h2>
+      {vista && <VistaToma toma={vista} />}
       {lista.length ? (
         <ul className="mt-2">
           {lista.map((t) => (
-            <FilaToma key={t.id} toma={t} />
+            <FilaToma key={t.id} toma={t} abierta={t.id == abierta} />
           ))}
         </ul>
       ) : (
@@ -46,14 +43,19 @@ export function ListaTomas() {
   );
 }
 
-function FilaToma({ toma }: { toma: Toma }) {
+function FilaToma({ toma, abierta }: { toma: Toma; abierta: boolean }) {
   const [seguro, setSeguro] = useState(false);
   const fecha = new Date(toma.creada).toLocaleDateString("es-AR", {
     day: "numeric",
     month: "short",
   });
   return (
-    <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line py-2">
+    <li
+      className={cn(
+        "flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line py-2",
+        abierta && "border-l-4 border-l-moon pl-3",
+      )}
+    >
       <div className="min-w-0 flex-1">
         <b className="block truncate">{toma.n}</b>
         <span className="text-[15px] text-soft">
@@ -81,15 +83,27 @@ function FilaToma({ toma }: { toma: Toma }) {
           </Button>
         </div>
       ) : (
-        <Button
-          type="button"
-          variant="borde"
-          size="pildora"
-          aria-label={`Borrar ${toma.n}`}
-          onClick={() => setSeguro(true)}
-        >
-          Borrar
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="campo"
+            size="pildora"
+            aria-label={`${abierta ? "Cerrar" : "Abrir"} ${toma.n}`}
+            aria-expanded={abierta}
+            onClick={() => abrirToma(abierta ? null : toma.id)}
+          >
+            {abierta ? "Cerrar" : "Abrir"}
+          </Button>
+          <Button
+            type="button"
+            variant="borde"
+            size="pildora"
+            aria-label={`Borrar ${toma.n}`}
+            onClick={() => setSeguro(true)}
+          >
+            Borrar
+          </Button>
+        </div>
       )}
     </li>
   );

@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  insertarNota,
+  ponerAdorno,
+  ponerLlegada,
+  ponerMarca,
+  tema,
+  tomaVacia,
+  type Toma,
+} from "@/core";
+
+import { compasesPorRenglon, dibujarToma, lineaDe, lugarDe } from "./dibujo";
+
+/** Una toma con notas [comienzo, duración, cuerda, traste]. */
+function toma(compases: number, ...l: [number, number, number, number][]) {
+  let t: Toma = tomaVacia({
+    id: "t",
+    n: "Toma 1",
+    creada: 0,
+    bpm: 90,
+    acomp: "banda",
+    cancion: tema(0),
+    compases,
+  });
+  for (const [b, d, s, f] of l) t = insertarNota(t, { b, d, s, f })!.toma;
+  return t;
+}
+
+const acordes = ["Am", "Am", "F", "G", "Am"];
+const cifrado = (k: number) => acordes[k % acordes.length];
+
+describe("la tablatura de una toma", () => {
+  it("entran de uno a cuatro compases por renglón, según el ancho", () => {
+    expect(compasesPorRenglon(340)).toBe(1);
+    expect(compasesPorRenglon(700)).toBe(3);
+    expect(compasesPorRenglon(900)).toBe(4);
+    expect(compasesPorRenglon(2000)).toBe(4);
+  });
+
+  it("parte los compases en renglones y pone el acorde cuando cambia", () => {
+    const d = dibujarToma(toma(5), 700, cifrado);
+    expect(d.renglones.map((r) => r.desde)).toEqual([0, 3]);
+    expect(d.renglones[0].compases.map((c) => c.cifrado)).toEqual([
+      "Am",
+      null,
+      "F",
+    ]);
+    // el primero de cada renglón lleva su acorde, aunque no cambie
+    expect(d.renglones[1].compases.map((c) => c.cifrado)).toEqual(["G", "Am"]);
+  });
+
+  it("cada nota va en su renglón, su cuerda y en orden", () => {
+    const t = toma(4, [0, 4, 3, 5], [8, 4, 1, 12], [20, 4, 6, 3]);
+    const d = dibujarToma(t, 450, cifrado); // dos por renglón
+    const [a, b] = d.renglones;
+    expect(a.notas.map((n) => n.i)).toEqual([0, 1, 2]);
+    expect(b.notas).toHaveLength(0);
+    expect(a.notas[0].y).toBe(lineaDe(3));
+    expect(a.notas[1].x).toBeGreaterThan(a.notas[0].x);
+    // el segundo compás empieza después del primero
+    expect(a.notas[2].x).toBeGreaterThan(a.compases[1].x);
+    // dos cifras: caja más ancha
+    expect(a.notas[1].caja.w).toBeGreaterThan(a.notas[0].caja.w);
+  });
+
+  it("las mudas llevan una x", () => {
+    const t = toma(1, [0, 4, 3, 5]);
+    const m = ponerMarca(t, 0, "mu", true)!.toma;
+    expect(dibujarToma(m, 400, cifrado).renglones[0].notas[0].caja.texto).toBe(
+      "x",
+    );
+  });
+
+  it("marca las llegadas, los bends y el palm mute", () => {
+    let t = toma(1, [0, 4, 3, 5], [4, 4, 3, 7], [8, 4, 2, 8]);
+    t = ponerLlegada(t, 1, "h")!.toma;
+    t = ponerAdorno(t, 2, "b", 1)!.toma;
+    const d = dibujarToma(t, 400, cifrado).renglones[0];
+    expect(d.rotulos.map((r) => r.texto)).toEqual(["h", "½"]);
+    expect(d.marcas).toHaveLength(2);
+
+    let p = toma(1, [0, 2, 6, 0], [2, 2, 6, 0], [4, 2, 6, 0]);
+    for (const i of [0, 1, 2]) p = ponerMarca(p, i, "pm", true)!.toma;
+    const q = dibujarToma(p, 400, cifrado).renglones[0];
+    expect(q.rotulos.map((r) => r.texto)).toEqual(["PM"]);
+    expect(q.marcas[0].punteada).toBe(true);
+  });
+
+  it("lo que suena se ubica en su renglón", () => {
+    const d = dibujarToma(toma(4), 450, cifrado);
+    expect(lugarDe(d, 0)).toMatchObject({ renglon: 0 });
+    expect(lugarDe(d, 40)).toMatchObject({ renglon: 1 });
+    expect(lugarDe(d, 8)!.x).toBeLessThan(lugarDe(d, 9)!.x);
+    expect(lugarDe(d, 64)).toBeNull();
+    expect(lugarDe(d, -1)).toBeNull();
+  });
+});

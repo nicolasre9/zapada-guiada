@@ -219,4 +219,43 @@ describe("el sonido", () => {
     ).toEqual(["70", "69"]);
     expect(log).toContain("colchon");
   });
+
+  it("una púa de una toma: muda, con la palma o ligada", () => {
+    const { so, log } = crear();
+    so.iniciar();
+    const W = (b: number) => b;
+    so.punteo([{ ...nota(0, 4, 60), mu: true }], 1, 0.2, W);
+    so.punteo([{ ...nota(0, 4, 62), pm: true }], 2, 0.2, W);
+    so.punteo([nota(0, 4, 64), nota(4, 4, 65, "h")], 3, 0.2, W);
+    so.punteo([], 4, 0.2, W);
+    expect(log.filter((l) => /^(cuerda|ligada)/.test(l))).toEqual([
+      "cuerda 60 1.000 li",
+      "cuerda 62 2.000 li",
+      "ligada 0 3.000",
+    ]);
+  });
+
+  it("la banda de una toma toca la canción con que se grabó", () => {
+    const { so, pasos, S } = crear();
+    S.mode = "libre";
+    S.clic = true;
+    so.pasoDeToma({
+      k: 21,
+      t: 5,
+      sp: 0.2,
+      cancion: { g: "blues", p: null },
+      acorde: Am,
+      trastes: [0, 1, 2, 2, 0, -1],
+    });
+    // aunque el estado tenga el clic, la toma va con la banda
+    expect(pasos).toHaveLength(1);
+    expect(pasos[0]).toMatchObject({
+      i: 5,
+      b: 1,
+      t: 5,
+      trastes: [0, 1, 2, 2, 0, -1],
+      mano: true,
+    });
+    expect((pasos[0].genero as { n: string }).n).toMatch(/blues/i);
+  });
 });
