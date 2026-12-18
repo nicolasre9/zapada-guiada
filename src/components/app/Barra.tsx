@@ -5,14 +5,23 @@
  * banda y las herramientas. Una sola acción principal (Empezar, en coral); las
  * del modo son secundarias y las herramientas, íconos con borde.
  */
-import { CircleHelp, Mic, Play, SlidersHorizontal, Square } from "lucide-react";
+import {
+  Circle,
+  CircleHelp,
+  Metronome,
+  Mic,
+  Play,
+  SlidersHorizontal,
+  Square,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useMicrofono } from "@/estado/microfono";
 import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
-import { useZapada } from "@/estado/zapada";
+import { cambiar, useZapada } from "@/estado/zapada";
+import { cn } from "@/lib/utils";
 
 export function Aviso() {
   const titulo = usePantalla((s) => s.titulo);
@@ -42,6 +51,8 @@ export function Barra() {
   const panel = usePantalla((s) => s.panel);
   const escuchando = useMicrofono((s) => s.escuchando);
   const modo = useZapada((s) => s.mode);
+  const grabando = usePantalla((s) => s.grabando);
+  const clic = useZapada((s) => s.clic);
 
   const herramienta = (
     id: string,
@@ -118,6 +129,37 @@ export function Barra() {
           >
             {repetir.texto}
           </Button>
+        )}
+        {modo == "libre" && (
+          <>
+            <Button
+              type="button"
+              id="rec"
+              variant="campo"
+              size="pildora"
+              aria-pressed={grabando}
+              onClick={() => acciones.grabar()}
+            >
+              <Circle
+                className={cn(
+                  "text-coral",
+                  grabando && "fill-current motion-safe:animate-pulse",
+                )}
+              />
+              {grabando ? "Terminar toma" : "Grabar"}
+            </Button>
+            <Button
+              type="button"
+              id="clic"
+              variant="borde"
+              size="pildora"
+              aria-pressed={clic}
+              onClick={() => cambiar({ clic: !clic })}
+            >
+              <Metronome />
+              Solo clic
+            </Button>
+          </>
         )}
         {(modo == "base" || modo == "riff") && (
           <Button

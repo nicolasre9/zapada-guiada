@@ -45,6 +45,13 @@ describe("migrar lo guardado", () => {
     expect(s.fx).toEqual({ onda: true, salto: true, brillo: true });
   });
 
+  it("la vista de las tomas: por compases, salvo que se haya elegido corrida", () => {
+    expect(porDefecto().tv).toBe("compases");
+    const v = (tv: unknown) => migrar(JSON.stringify({ v2: 1, v3: 1, tv })).tv;
+    expect(v("corrida")).toBe("corrida");
+    expect(v("otra")).toBe("compases");
+  });
+
   it("completa lo que falta y mezcla los objetos anidados", () => {
     const s = migrar(
       JSON.stringify({ v2: 1, v3: 1, vol: { l: 10 }, fx: { salto: false } }),

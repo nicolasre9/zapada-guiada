@@ -60,6 +60,10 @@ export interface EstadoZapada {
   snd: "auto" | "limpia" | "crunch" | "pesada";
   /** Intensidad de la banda: 0 íntima, 1 banda, 2 explosión, 3 va creciendo. */
   int: number;
+  /** En Libre: en vez de la banda, solo el clic del metrónomo. */
+  clic: boolean;
+  /** Cómo se ven las tomas: por compases (con los acordes) o corrida. */
+  tv: "compases" | "corrida";
   /** Notas a la vista: 0 tres, 1 cinco, 2 pentatónica, 3 escala completa. */
   lvl: number;
   zona: string;
@@ -111,6 +115,8 @@ export function porDefecto(): EstadoZapada {
     vol: { l: 75, c: 68, a: 60, b: 65, d: 60 },
     snd: "auto",
     int: 1,
+    clic: false,
+    tv: "compases",
     lvl: 1,
     zona: "todo",
     ran: "todo",
@@ -180,6 +186,7 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   };
   if (!(S.mv in VARIANTES)) S.mv = "acostada";
   if (S.enl != "renovados" && S.enl != "clasicos") S.enl = "renovados";
+  if (S.tv != "corrida") S.tv = "compases";
   // antes de v2 el modo era otro concepto
   if (!o.v2) S.mode = "libre";
   if ((S.lab as string) == "dedo") S.lab = "nota";
@@ -246,7 +253,8 @@ export function iniciarEstado(almacen: Storage | null = navegador()) {
   return tiendaZapada.getState();
 }
 
-function navegador() {
+/** El localStorage del navegador, o null si no hay (en el servidor) o no deja. */
+export function navegador(): Storage | null {
   try {
     return typeof localStorage == "undefined" ? null : localStorage;
   } catch {

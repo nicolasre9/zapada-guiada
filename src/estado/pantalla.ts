@@ -38,6 +38,8 @@ export interface Pantalla {
   demo: Boton;
   otra: Boton;
   repetir: Boton;
+  /** En Libre: si se está grabando una toma. */
+  grabando: boolean;
   /** Qué panel está abierto. */
   panel: PanelId | null;
 }
@@ -57,6 +59,7 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   demo: { visible: false, texto: "" },
   otra: { visible: true, texto: "Otra consigna" },
   repetir: { visible: false, texto: "Repetirla", activo: false },
+  grabando: false,
   panel: null,
 }));
 

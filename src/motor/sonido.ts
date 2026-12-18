@@ -33,6 +33,8 @@ export interface EstadoSonido {
   riff: Riff | null;
   /** El riff de la canción (como se guarda). */
   song: { g: GeneroId; p?: string | null; rf?: unknown };
+  /** En Libre: en vez de la banda, solo el clic del metrónomo. */
+  clic?: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export type MotorDeLaApp = Pick<
 export interface DependenciasSonido {
   estado: () => EstadoSonido;
   motor: MotorDeLaApp;
-  banda: Pick<Banda, "paso" | "rasguear" | "golpeDeMano" | "bus">;
+  banda: Pick<Banda, "paso" | "rasguear" | "golpeDeMano" | "bus" | "clic">;
   reloj: Pick<Reloj, "tempo">;
   /** El acorde de cada compás de la ventana y cómo lo toca la guitarra. */
   acorde: (b: number) => Acorde;
@@ -247,6 +249,10 @@ export class SonidoDeLaApp {
   /** La banda en la semicorchea st de la tocada (y el riff, si suena). */
   paso(st: number, t: number, sp: number) {
     const S = this.d.estado();
+    if (S.mode == "libre" && S.clic) {
+      if (!(st & 3)) this.d.banda.clic(t, !(st & 15));
+      return;
+    }
     const b = (st >> 4) & 3;
     const R = st >> 6;
     const X = S.mode == "solo" ? this.d.seccion(R) : null;
@@ -282,6 +288,68 @@ export class SonidoDeLaApp {
       mano: !riff,
       sonido: this.timbre(),
     });
+  }
+
+  /**
+   * La banda en la semicorchea k de una toma, con la canción con que se grabó
+   * (su género y su patrón; el riff de la canción no suena, la mano sí).
+   */
+  pasoDeToma(o: {
+    k: number;
+    t: number;
+    sp: number;
+    cancion: { g: GeneroId; p?: string | null };
+    acorde: Acorde;
+    trastes: readonly number[];
+  }) {
+    const S = this.d.estado();
+    const g = GENEROS[o.cancion.g];
+    this.d.banda.paso({
+      i: o.k & 15,
+      b: (o.k >> 4) & 3,
+      t: o.t,
+      sp: o.sp,
+      acorde: o.acorde,
+      trastes: o.trastes,
+      genero: g,
+      patron: o.cancion.p || PATRONES[g.p],
+      intensidad: intensidadDe(S.int, o.k >> 6),
+      redoble: false,
+      mano: true,
+      sonido: S.snd == "auto" ? (g.snd as SonidoGuitarra) : S.snd,
+    });
+  }
+
+  /**
+   * Una púa de una toma: muda, con la palma o con sus notas ligadas. W es el
+   * balanceo del género de la toma.
+   */
+  punteo(
+    l: readonly NotaQueSuena[],
+    t: number,
+    sp: number,
+    W: (b: number) => number,
+  ) {
+    const e = l[0];
+    if (!e) return;
+    const cuerda = this.d.motor.cuerda.bind(this.d.motor);
+    if (e.mu) {
+      cuerda(e.n.m, t, 0.04, 0.5, this.bus.li, 0.28, 0.4);
+      return;
+    }
+    if (e.pm && l.length == 1) {
+      cuerda(
+        e.m,
+        t,
+        Math.min(0.11, e.d * sp * 0.8),
+        0.8,
+        this.bus.li,
+        0.28,
+        0.4,
+      );
+      return;
+    }
+    this.d.motor.ligada(l, 0, t, sp, W, !!this.d.estado().tec.v, this.bus.li);
   }
 
   /** Al parar o cambiar el riff: se arma de nuevo cuando vuelva a sonar. */
