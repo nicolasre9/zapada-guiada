@@ -9,6 +9,10 @@ describe("textos de la ayuda", () => {
       expect(AYUDA_MODOS[m].pasos.length).toBeGreaterThan(2);
     }
     expect(AYUDA_MODOS.preg.titulo).toBe("Contestar frases");
+    // las tomas se explican en Libre, con el tope de verdad
+    expect(AYUDA_MODOS.libre.pasos.join(" ")).toMatch(
+      /<b>Grabar<\/b>.*Corrida.*hasta \d+/,
+    );
   });
 
   it("las cinco técnicas traen su dibujo", () => {

@@ -7,11 +7,14 @@
  * sigue por dónde va y las notas que suenan se prenden.
  * Para editar: tocar una nota la elige; tocar donde no hay nada pone el
  * cursor, donde va la próxima nota que se toque en el mástil.
+ * Corrida (el ajuste tv), va en un solo renglón, sin compases ni acordes,
+ * que se desplaza de costado.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formasDeLaCancion, type Toma } from "@/core";
 import { elegirNota, ponerCursor, useToma, type Cursor } from "@/estado/toma";
+import { useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import {
@@ -32,6 +35,7 @@ const RAYA = "#55797f";
 const ANCHO_INICIAL = 640;
 
 export function TabToma({ toma }: { toma: Toma }) {
+  const corrida = useZapada((s) => s.tv == "corrida");
   const caja = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
   useEffect(() => {
@@ -53,8 +57,9 @@ export function TabToma({ toma }: { toma: Toma }) {
         toma,
         ancho || ANCHO_INICIAL,
         (k) => nombres[(toma.desde + k) % nombres.length],
+        corrida,
       ),
-    [toma, ancho, nombres],
+    [toma, ancho, nombres, corrida],
   );
 
   const donde = useToma((s) => (s.suena == toma.id ? s.donde : null));
@@ -69,18 +74,40 @@ export function TabToma({ toma }: { toma: Toma }) {
       : null;
 
   // lo que suena, la nota elegida o el cursor: si quedan fuera, se acompañan
-  const seguir = (renglon: number | null) => {
-    if (renglon == null) return;
-    const el = caja.current?.children[renglon] as HTMLElement | undefined;
-    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  // (corrida, de costado: cuando se acerca al borde, la vista se corre)
+  const seguir = (l: { renglon: number; x: number } | null) => {
+    const el = caja.current;
+    if (!l || !el) return;
+    if (corrida) {
+      const margen = Math.min(80, el.clientWidth / 4);
+      if (
+        l.x < el.scrollLeft + margen ||
+        l.x > el.scrollLeft + el.clientWidth - margen
+      )
+        el.scrollTo({ left: l.x - el.clientWidth / 3, behavior: "smooth" });
+      return;
+    }
+    const r = el.children[l.renglon] as HTMLElement | undefined;
+    r?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   };
-  const renglonQueSuena = lugar?.renglon ?? null;
-  useEffect(() => seguir(renglonQueSuena), [renglonQueSuena]);
-  const renglonEditado = deLaElegida?.renglon ?? enCursor?.renglon ?? null;
-  useEffect(() => seguir(renglonEditado), [renglonEditado, elegida, cursor]);
+  // mientras suena, de a renglón (o de a tramo, corrida)
+  const tramo = lugar
+    ? corrida
+      ? Math.floor(lugar.x / 200)
+      : lugar.renglon
+    : null;
+  useEffect(() => seguir(lugar), [tramo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const editado = deLaElegida ?? enCursor;
+  useEffect(() => seguir(editado), [elegida, cursor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={caja} className="mt-3">
+    <div
+      ref={caja}
+      className={cn(
+        "mt-3",
+        corrida && "[scrollbar-width:thin] overflow-x-auto pb-1",
+      )}
+    >
       {d.renglones.map((r, j) => (
         <RenglonToma
           key={r.desde}
@@ -131,7 +158,8 @@ function RenglonToma(p: {
   const fin = r.compases[r.compases.length - 1];
   return (
     <svg
-      className="block w-full cursor-crosshair"
+      className={cn("block cursor-crosshair", !d.corrida && "w-full")}
+      style={d.corrida ? { width: ancho, height: ALTO_RENGLON } : undefined}
       viewBox={`0 0 ${ancho} ${ALTO_RENGLON}`}
       onClick={alTocar}
       aria-hidden="true"
@@ -150,40 +178,43 @@ function RenglonToma(p: {
           y2={y}
         />
       ))}
-      {r.compases.map((c) => (
-        <g key={"k" + c.k}>
-          <line stroke={RAYA} x1={c.x} x2={c.x} y1={arriba} y2={abajo} />
-          {c.cifrado && (
+      {!d.corrida &&
+        r.compases.map((c) => (
+          <g key={"k" + c.k}>
+            <line stroke={RAYA} x1={c.x} x2={c.x} y1={arriba} y2={abajo} />
+            {c.cifrado && (
+              <text
+                x={c.x + 4}
+                y={Y_CIFRADO}
+                textAnchor="start"
+                fontSize={15}
+                fontWeight={600}
+                fill="var(--ink)"
+              >
+                {c.cifrado}
+              </text>
+            )}
             <text
               x={c.x + 4}
-              y={Y_CIFRADO}
+              y={Y_NUMERO}
               textAnchor="start"
-              fontSize={15}
-              fontWeight={600}
-              fill="var(--ink)"
+              fontSize={12}
+              fontWeight={500}
+              fill="var(--soft)"
             >
-              {c.cifrado}
+              {c.k + 1}
             </text>
-          )}
-          <text
-            x={c.x + 4}
-            y={Y_NUMERO}
-            textAnchor="start"
-            fontSize={12}
-            fontWeight={500}
-            fill="var(--soft)"
-          >
-            {c.k + 1}
-          </text>
-        </g>
-      ))}
-      <line
-        stroke={RAYA}
-        x1={fin.x + fin.w}
-        x2={fin.x + fin.w}
-        y1={arriba}
-        y2={abajo}
-      />
+          </g>
+        ))}
+      {!d.corrida && (
+        <line
+          stroke={RAYA}
+          x1={fin.x + fin.w}
+          x2={fin.x + fin.w}
+          y1={arriba}
+          y2={abajo}
+        />
+      )}
       {p.linea != null && (
         <line
           stroke="var(--moon)"

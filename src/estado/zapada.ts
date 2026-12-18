@@ -62,6 +62,8 @@ export interface EstadoZapada {
   int: number;
   /** En Libre: en vez de la banda, solo el clic del metrónomo. */
   clic: boolean;
+  /** Cómo se ven las tomas: por compases (con los acordes) o corrida. */
+  tv: "compases" | "corrida";
   /** Notas a la vista: 0 tres, 1 cinco, 2 pentatónica, 3 escala completa. */
   lvl: number;
   zona: string;
@@ -114,6 +116,7 @@ export function porDefecto(): EstadoZapada {
     snd: "auto",
     int: 1,
     clic: false,
+    tv: "compases",
     lvl: 1,
     zona: "todo",
     ran: "todo",
@@ -183,6 +186,7 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   };
   if (!(S.mv in VARIANTES)) S.mv = "acostada";
   if (S.enl != "renovados" && S.enl != "clasicos") S.enl = "renovados";
+  if (S.tv != "corrida") S.tv = "compases";
   // antes de v2 el modo era otro concepto
   if (!o.v2) S.mode = "libre";
   if ((S.lab as string) == "dedo") S.lab = "nota";

@@ -2,18 +2,20 @@
 
 /*
  * La toma abierta: su nombre (se puede cambiar), escucharla a tempo o lenta,
- * repetirla, duplicarla, el editor y su tablatura. El teclado edita mientras
- * el foco está en la toma (salvo en el nombre).
+ * repetirla, duplicarla, verla por compases o corrida, su tablatura y el
+ * editor. El teclado edita mientras el foco está en la toma (salvo en el
+ * nombre). Al abrirla, el foco y la vista van a ella; al cerrarla, a la lista.
  */
 import { Copy, Pause, Play, Repeat, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CAJA } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
 import type { Toma } from "@/core";
 import { acciones } from "@/estado/puente";
-import { abrirToma, alternarRepetir, useToma } from "@/estado/toma";
-import { duplicarToma, renombrarToma } from "@/estado/tomas";
+import { abrirToma, alternarRepetir, tiendaToma, useToma } from "@/estado/toma";
+import { MAX_TOMAS, duplicarToma, renombrarToma } from "@/estado/tomas";
+import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import { EditorToma } from "./EditorToma";
@@ -32,12 +34,29 @@ export function VistaToma({ toma }: { toma: Toma }) {
   const duplicar = () => {
     const copia = duplicarToma(toma.id);
     if (copia) abrirToma(copia.id);
+    else
+      tiendaToma.setState({
+        aviso: `No se pudo duplicar: ya tenés ${MAX_TOMAS} tomas. Borrá alguna para hacer lugar.`,
+      });
   };
-  useEffect(() => olvidarCifra, [toma.id]);
+  const cerrar = () => {
+    if (suena) acciones.pararToma();
+    abrirToma(null);
+    document.getElementById("tm-lista")?.focus();
+  };
+  // al abrirla (o abrir la copia), el foco y la vista van a la toma
+  const seccion = useRef<HTMLElement>(null);
+  useEffect(() => {
+    seccion.current?.focus({ preventScroll: true });
+    seccion.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    return olvidarCifra;
+  }, [toma.id]);
   return (
     <section
+      ref={seccion}
+      tabIndex={-1}
       aria-labelledby="tm-titulo"
-      className="mt-3 rounded-2xl bg-deep px-4 pt-3 pb-4"
+      className="mt-3 scroll-mt-4 rounded-2xl bg-deep px-4 pt-3 pb-4 outline-none"
       onKeyDown={(e) => {
         const en = e.target as HTMLElement;
         if (en.closest("input,textarea,select")) return;
@@ -76,10 +95,7 @@ export function VistaToma({ toma }: { toma: Toma }) {
           size="pildora-icon"
           className="size-11"
           aria-label="Cerrar la toma"
-          onClick={() => {
-            if (suena) acciones.pararToma();
-            abrirToma(null);
-          }}
+          onClick={cerrar}
         >
           <X aria-hidden />
         </Button>
@@ -119,8 +135,10 @@ export function VistaToma({ toma }: { toma: Toma }) {
           Duplicar
         </Button>
       </div>
-      <Leyenda />
-      <EditorToma toma={toma} />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <Leyenda />
+        <Vista />
+      </div>
       <div
         tabIndex={0}
         role="group"
@@ -130,6 +148,7 @@ export function VistaToma({ toma }: { toma: Toma }) {
       >
         <TabToma toma={toma} />
       </div>
+      <EditorToma toma={toma} />
     </section>
   );
 }
@@ -162,9 +181,35 @@ function Nombre({ toma }: { toma: Toma }) {
   );
 }
 
+/** Por compases (con los acordes) o corrida (todo seguido, sin compases). */
+function Vista() {
+  const tv = useZapada((s) => s.tv);
+  const opciones = [
+    ["compases", "Por compases"],
+    ["corrida", "Corrida"],
+  ] as const;
+  return (
+    <div role="group" aria-label="Cómo se ve" className="flex gap-1.5">
+      {opciones.map(([v, texto]) => (
+        <Button
+          key={v}
+          type="button"
+          variant="borde"
+          size="pildora"
+          className="h-9 px-3 text-[15px]"
+          aria-pressed={tv == v}
+          onClick={() => cambiar({ tv: v })}
+        >
+          {texto}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 function Leyenda() {
   return (
-    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-soft">
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-[15px] text-soft">
       <span>
         <b className="rounded-[5px] bg-field px-1 text-ink">7</b> lo que tocaste
       </span>

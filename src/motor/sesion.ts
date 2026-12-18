@@ -57,6 +57,8 @@ import {
   guardarToma,
   iniciarTomas,
   nombreNuevo,
+  MAX_TOMAS,
+  hayLugar,
   nuevoId,
   tiendaTomas,
   tomaGuardada,
@@ -1169,6 +1171,14 @@ export function iniciarZapada() {
       decir(a.titulo, a.texto);
       return;
     }
+    // se avisa antes de grabar, para no perder lo que se toque
+    if (!hayLugar()) {
+      decir(
+        "No hay lugar para otra toma",
+        `Ya tenés ${MAX_TOMAS} tomas guardadas. Borrá alguna para grabar otra.`,
+      );
+      return;
+    }
     alGrabar = {
       cancion: JSON.parse(JSON.stringify(S.song)) as Tema,
       bpm: S.bpm,
@@ -1211,6 +1221,11 @@ export function iniciarZapada() {
       }),
       notas: r.notas,
     });
+    if (tiendaTomas.getState().sinGuardar)
+      return {
+        titulo: "La toma no se pudo guardar",
+        texto: `${n} está en la lista, pero el navegador no tiene más lugar: si cerrás la página se pierde. Borrá alguna toma y se guarda sola.`,
+      };
     return {
       titulo: "Toma guardada",
       texto: `${n}: ${r.notas.length} ${r.notas.length == 1 ? "nota" : "notas"} en ${r.compases} ${r.compases == 1 ? "compás" : "compases"}.`,
@@ -1258,9 +1273,12 @@ export function iniciarZapada() {
     if (tiendaToma.getState().donde !== k) tiendaToma.setState({ donde: k });
     requestAnimationFrame(cuadroToma);
   }
-  // si se borra la que suena, se corta
+  // si se borra la que suena, se corta; si se edita, suena la versión nueva
   tiendaTomas.subscribe(({ lista }) => {
-    if (RP.toma && !lista.some((t) => t.id == RP.toma!.id)) pararToma();
+    if (!RP.toma) return;
+    const t = lista.find((x) => x.id == RP.toma!.id);
+    if (!t) pararToma();
+    else if (t != RP.toma) RP.cambiar(t);
   });
 
   registrarAcciones({

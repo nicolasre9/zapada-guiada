@@ -4,9 +4,11 @@ import { insertarNota, tema, tomaVacia, type Toma } from "@/core";
 
 import {
   CLAVE_TOMAS,
+  MAX_TOMAS,
   borrarToma,
   duplicarToma,
   guardarToma,
+  hayLugar,
   iniciarTomas,
   leerTomas,
   nombreNuevo,
@@ -50,7 +52,7 @@ const toma = (id: string, n = "Toma " + id): Toma =>
 let dejar = () => {};
 afterEach(() => {
   dejar();
-  tiendaTomas.setState({ lista: [] }, true);
+  tiendaTomas.setState({ lista: [], sinGuardar: false }, true);
 });
 
 describe("tomas guardadas", () => {
@@ -119,13 +121,31 @@ describe("tomas guardadas", () => {
     expect(nombreNuevo("Niebla")).toBe("Toma 3 · Niebla");
   });
 
-  it("si el almacén falla, se sigue sin guardar", () => {
+  it("si el almacén falla, se sigue sin guardar y se avisa", () => {
     const A = almacen();
+    const setItem = A.setItem;
     A.setItem = () => {
       throw new Error("lleno");
     };
     dejar = iniciarTomas(A);
     expect(() => guardarToma(toma("a"))).not.toThrow();
     expect(tiendaTomas.getState().lista).toHaveLength(1);
+    expect(tiendaTomas.getState().sinGuardar).toBe(true);
+    // cuando vuelve a haber lugar, se guarda todo y el aviso se va
+    A.setItem = setItem;
+    guardarToma(toma("b"));
+    expect(tiendaTomas.getState().sinGuardar).toBe(false);
+    expect(leerTomas(A.m.get(CLAVE_TOMAS))).toHaveLength(2);
+  });
+
+  it("hay un tope de tomas: lleno, no se duplica", () => {
+    tiendaTomas.setState({
+      lista: Array.from({ length: MAX_TOMAS }, (_, i) => toma("t" + i)),
+    });
+    expect(hayLugar()).toBe(false);
+    expect(duplicarToma("t0")).toBeNull();
+    borrarToma("t0");
+    expect(hayLugar()).toBe(true);
+    expect(duplicarToma("t1")).not.toBeNull();
   });
 });

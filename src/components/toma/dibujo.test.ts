@@ -127,4 +127,20 @@ describe("la tablatura de una toma", () => {
     expect(fin.x).toBeGreaterThan(lugarDe(d, 31)!.x);
     expect(lugarDelCursor(d, 4)).toEqual(lugarDe(d, 4));
   });
+
+  it("corrida: un solo renglón, sin acordes, más ancho que la pantalla", () => {
+    const t = toma(6, [0, 4, 3, 5], [80, 4, 2, 7]);
+    const d = dibujarToma(t, 400, cifrado, true);
+    expect(d.corrida).toBe(true);
+    expect(d.renglones).toHaveLength(1);
+    expect(d.ancho).toBeGreaterThan(400);
+    expect(d.renglones[0].compases.every((c) => c.cifrado == null)).toBe(true);
+    expect(d.renglones[0].notas.map((n) => n.i)).toEqual([0, 1]);
+    // lo que suena y el punto tocado, en el mismo renglón
+    expect(lugarDe(d, 90)).toMatchObject({ renglon: 0 });
+    const l = lugarDe(d, 81)!;
+    expect(puntoDe(d, 0, l.x + 1, lineaDe(2))).toEqual({ b: 81, s: 2 });
+    // si entra en la pantalla, la ocupa entera
+    expect(dibujarToma(toma(1), 900, cifrado, true).ancho).toBe(900);
+  });
 });

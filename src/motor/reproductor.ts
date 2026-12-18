@@ -49,6 +49,16 @@ export class Reproductor {
     this.marca = null;
   }
 
+  /**
+   * La misma toma, editada mientras suena: sigue por donde iba con las notas
+   * nuevas (lo ya programado, unas centésimas, suena como estaba).
+   */
+  cambiar(toma: Toma) {
+    if (this.toma?.id != toma.id) return;
+    this.toma = toma;
+    this.punteos = punteosPorSemicorchea(toma);
+  }
+
   parar() {
     this.toma = null;
     this.punteos = new Map();

@@ -34,7 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   olvidarCifra();
-  tiendaTomas.setState({ lista: [] }, true);
+  tiendaTomas.setState({ lista: [], sinGuardar: false }, true);
   tiendaToma.setState(inicial, true);
 });
 

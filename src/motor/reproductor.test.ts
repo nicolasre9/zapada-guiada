@@ -97,4 +97,17 @@ describe("el reproductor de tomas", () => {
     expect(pasos).toHaveLength(0);
     expect(r.toma).toBeNull();
   });
+
+  it("si la toma se edita mientras suena, sigue con las notas nuevas", () => {
+    const { r, punteos } = crear();
+    const t = toma([0, 4, 3, 5]);
+    r.empezar(t);
+    correr(r, 4);
+    r.cambiar({ ...toma([0, 4, 3, 5], [8, 4, 2, 5]), id: t.id });
+    for (let i = 4; i < 12; i++) r.programar(i * 0.25, 0.25);
+    expect(punteos.map((p) => p.b)).toEqual([0, 8]);
+    // otra toma no la reemplaza
+    r.cambiar({ ...toma([12, 4, 1, 0]), id: "otra" });
+    expect(r.toma!.id).toBe(t.id);
+  });
 });

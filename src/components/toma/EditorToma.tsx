@@ -33,6 +33,7 @@ import {
   type Toma,
 } from "@/core";
 import { deshacer, ponerDuracion, rehacer, useToma } from "@/estado/toma";
+import { cn } from "@/lib/utils";
 
 import {
   alternarMarca,
@@ -45,11 +46,12 @@ import {
   subirTraste,
 } from "./editar";
 
-const LLEGADAS: [Llegada, string][] = [
-  ["", "Púa"],
-  ["h", "Hammer-on"],
-  ["p", "Pull-off"],
-  ["s", "Slide"],
+/** Cada llegada: nombre y, en el celular, su letra de la tablatura. */
+const LLEGADAS: [Llegada, string, string][] = [
+  ["", "Púa", "Púa"],
+  ["h", "Hammer-on", "H"],
+  ["p", "Pull-off", "P"],
+  ["s", "Slide", "S"],
 ];
 const ADORNOS: [Adorno, string][] = [
   ["", "Nada"],
@@ -127,15 +129,15 @@ export function EditorToma({ toma }: { toma: Toma }) {
       )}
 
       {n && elegida != null && (
-        <div className="mt-2 grid gap-2">
+        <div className="mt-2 grid gap-x-5 gap-y-1.5 lg:grid-cols-2">
           <Fila nombre="Cuerda">
             <Boton onClick={() => cambiarCuerda(-1)} disabled={n.s == 1}>
               <ArrowUp aria-hidden />
-              Más aguda
+              <Corto largo="Más aguda" corto="Aguda" />
             </Boton>
             <Boton onClick={() => cambiarCuerda(1)} disabled={n.s == 6}>
               <ArrowDown aria-hidden />
-              Más grave
+              <Corto largo="Más grave" corto="Grave" />
             </Boton>
           </Fila>
           <Fila nombre="Traste">
@@ -149,14 +151,14 @@ export function EditorToma({ toma }: { toma: Toma }) {
             </Paso>
           </Fila>
           <Fila nombre="Llegada">
-            {LLEGADAS.map(([ll, texto]) => (
+            {LLEGADAS.map(([ll, texto, corto]) => (
               <Opcion
                 key={ll || "pua"}
                 activa={n.t == ll}
                 disabled={!!ll && !llegadaPosible(toma, elegida, ll)}
                 onClick={() => ponerLlegadaDe(ll)}
               >
-                {texto}
+                <Corto largo={texto} corto={corto} />
               </Opcion>
             ))}
           </Fila>
@@ -183,7 +185,7 @@ export function EditorToma({ toma }: { toma: Toma }) {
           </Fila>
           <Fila nombre="Toque">
             <Opcion activa={!!n.pm} onClick={() => alternarMarca("pm")}>
-              Palm mute
+              <Corto largo="Palm mute" corto="PM" />
             </Opcion>
             <Opcion activa={!!n.mu} onClick={() => alternarMarca("mu")}>
               Muda
@@ -199,24 +201,24 @@ export function EditorToma({ toma }: { toma: Toma }) {
               {nombreDeDuracion(n.d)}
             </Paso>
           </Fila>
-          <Fila nombre="Lugar">
+          <Fila nombre="Lugar" ancha>
             <Boton onClick={() => mover(-1)}>
               <ArrowLeft aria-hidden />
-              Antes
+              <Corto largo="Antes" corto="" />
             </Boton>
             <Boton onClick={() => mover(1)}>
-              Después
+              <Corto largo="Después" corto="" />
               <ArrowRight aria-hidden />
             </Boton>
             <Button
               type="button"
               variant="borde"
               size="pildora"
-              className="ml-auto"
+              className="ml-auto h-9 px-3"
               onClick={borrar}
             >
               <Trash2 aria-hidden />
-              Borrar nota
+              <Corto largo="Borrar nota" corto="Borrar" />
             </Button>
           </Fila>
         </div>
@@ -264,14 +266,18 @@ function DuracionNueva() {
   );
 }
 
-function Fila({ nombre, children }: { nombre: string; children: ReactNode }) {
+function Fila(p: { nombre: string; ancha?: boolean; children: ReactNode }) {
+  const { nombre, children } = p;
   return (
     <div
       role="group"
       aria-label={nombre}
-      className="flex flex-wrap items-center gap-1.5"
+      className={cn(
+        "flex flex-wrap items-center gap-1.5",
+        p.ancha && "lg:col-span-2",
+      )}
     >
-      <span className="w-full shrink-0 text-[15px] text-soft sm:w-20">
+      <span className="w-15 shrink-0 text-[14px] text-soft sm:w-20 sm:text-[15px]">
         {nombre}
       </span>
       {children}
@@ -289,7 +295,7 @@ function Boton(p: {
       type="button"
       variant="campo"
       size="pildora"
-      className="h-10 px-3"
+      className="h-9 px-2.5 sm:px-3"
       onClick={p.onClick}
       disabled={p.disabled}
     >
@@ -309,13 +315,30 @@ function Opcion(p: {
       type="button"
       variant="borde"
       size="pildora"
-      className="h-10 px-3"
+      className="h-9 px-2.5 sm:px-3"
       aria-pressed={p.activa}
       disabled={p.disabled}
       onClick={p.onClick}
     >
       {p.children}
     </Button>
+  );
+}
+
+/**
+ * Un texto que en el celular se acorta (la tablatura usa la letra). Quien usa
+ * lector de pantalla oye siempre el largo.
+ */
+function Corto({ largo, corto }: { largo: string; corto: string }) {
+  return (
+    <>
+      {corto && (
+        <span aria-hidden className="sm:hidden">
+          {corto}
+        </span>
+      )}
+      <span className="max-sm:sr-only">{largo}</span>
+    </>
   );
 }
 
@@ -333,7 +356,7 @@ function Paso(p: {
         type="button"
         variant="campo"
         size="pildora-icon"
-        className="size-10"
+        className="size-9"
         aria-label={p.menos}
         onClick={p.alMenos}
       >
@@ -344,7 +367,7 @@ function Paso(p: {
         type="button"
         variant="campo"
         size="pildora-icon"
-        className="size-10"
+        className="size-9"
         aria-label={p.mas}
         onClick={p.alMas}
       >

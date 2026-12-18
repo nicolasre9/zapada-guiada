@@ -13,13 +13,27 @@ import { navegador } from "./zapada";
 export interface EstadoTomas {
   /** De la más nueva a la más vieja. */
   lista: Toma[];
+  /** Si el último cambio no se pudo guardar en el navegador (sin lugar). */
+  sinGuardar: boolean;
 }
+
+/**
+ * Cuántas tomas se guardan como mucho: el navegador da unos pocos megas y
+ * una toma larga ocupa decenas de kilobytes. Se avisa antes de grabar.
+ */
+export const MAX_TOMAS = 100;
 
 /** Versión del formato guardado. */
 const VERSION = 1;
 export const CLAVE_TOMAS = "zapada.tomas";
 
-export const tiendaTomas = createStore<EstadoTomas>()(() => ({ lista: [] }));
+export const tiendaTomas = createStore<EstadoTomas>()(() => ({
+  lista: [],
+  sinGuardar: false,
+}));
+
+/** Si entra una toma más. */
+export const hayLugar = () => tiendaTomas.getState().lista.length < MAX_TOMAS;
 
 /**
  * Lee lo guardado. Nunca falla: si el texto no se entiende queda la lista
@@ -63,14 +77,17 @@ export function iniciarTomas(almacen: Storage | null = navegador()) {
   } catch {
     texto = null;
   }
-  tiendaTomas.setState({ lista: leerTomas(texto) }, true);
+  tiendaTomas.setState({ lista: leerTomas(texto), sinGuardar: false }, true);
   return tiendaTomas.subscribe((s, antes) => {
     if (s.lista == antes.lista) return;
+    let ok = true;
     try {
       almacen?.setItem(CLAVE_TOMAS, textoDeTomas(s.lista));
     } catch {
-      // sin lugar o sin permiso: se sigue sin guardar
+      // sin lugar o sin permiso: se avisa y se sigue (queda hasta cerrar la página)
+      ok = false;
     }
+    if (s.sinGuardar == ok) tiendaTomas.setState({ sinGuardar: !ok });
   });
 }
 
@@ -119,7 +136,7 @@ export function renombrarToma(id: string, nombre: string) {
   }));
 }
 
-/** Guarda una copia, primera en la lista. Devuelve la copia (o null). */
+/** Guarda una copia, primera en la lista. Devuelve la copia (o null, si no hay lugar). */
 export function duplicarToma(
   id: string,
   copia: { id: string; creada: number } = {
@@ -128,7 +145,7 @@ export function duplicarToma(
   },
 ): Toma | null {
   const t = tiendaTomas.getState().lista.find((x) => x.id == id);
-  if (!t) return null;
+  if (!t || !hayLugar()) return null;
   const nueva: Toma = {
     ...(JSON.parse(JSON.stringify(t)) as Toma),
     ...copia,

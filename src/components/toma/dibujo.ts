@@ -13,6 +13,9 @@ const ANCHO_DE_COMPAS = 210;
 /** Margen de cada compás antes de la primera semicorchea y después de la última. */
 const ANTES = 14;
 const DESPUES = 6;
+/** En la vista corrida, cuánto ocupa cada compás. */
+const ANCHO_CORRIDO = 180;
+
 /** Altura de la línea de los acordes y de los números de compás. */
 export const Y_CIFRADO = 17;
 export const Y_NUMERO = 142;
@@ -58,6 +61,8 @@ export interface DibujoToma {
   ancho: number;
   /** Cuántos compases tiene la toma. */
   compases: number;
+  /** Sin compases ni acordes: un solo renglón que se desplaza. */
+  corrida: boolean;
   porRenglon: number;
   cuerdas: number[];
   renglones: Renglon[];
@@ -127,18 +132,25 @@ export function puntoDe(d: DibujoToma, r: number, x: number, y: number) {
 
 /**
  * La toma dibujada en renglones. `cifrado(k)` es el nombre del acorde del
- * compás k de la toma.
+ * compás k de la toma. Corrida, va en un solo renglón, sin acordes (el
+ * componente tampoco dibuja las barras de compás).
  */
 export function dibujarToma(
   t: Pick<Toma, "compases" | "notas">,
-  ancho: number,
+  disponible: number,
   cifrado: (k: number) => string,
+  corrida = false,
 ): DibujoToma {
-  const porRenglon = compasesPorRenglon(ancho);
+  // corrida: todo en un renglón, más ancho que la pantalla si hace falta
+  const ancho = corrida
+    ? Math.max(disponible, 2 + t.compases * ANCHO_CORRIDO)
+    : disponible;
+  const porRenglon = corrida ? t.compases : compasesPorRenglon(ancho);
   const W = (ancho - 2) / porRenglon;
   const d: DibujoToma = {
     ancho,
     compases: t.compases,
+    corrida,
     porRenglon,
     cuerdas: [1, 2, 3, 4, 5, 6].map(lineaDe),
     renglones: [],
@@ -151,7 +163,7 @@ export function dibujarToma(
         k: k + j,
         x: 1 + j * W,
         w: W,
-        cifrado: j == 0 || c != cifrado(k + j - 1) ? c : null,
+        cifrado: corrida ? null : j == 0 || c != cifrado(k + j - 1) ? c : null,
       });
     }
     d.renglones.push({

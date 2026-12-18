@@ -47,7 +47,7 @@ beforeEach(() => {
   abrirToma("a");
 });
 afterEach(() => {
-  tiendaTomas.setState({ lista: [] }, true);
+  tiendaTomas.setState({ lista: [], sinGuardar: false }, true);
   tiendaToma.setState(inicial, true);
 });
 

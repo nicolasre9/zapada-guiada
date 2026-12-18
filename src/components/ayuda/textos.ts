@@ -2,6 +2,7 @@
  * Los textos del panel de Ayuda: qué se hace en cada modo y las técnicas de
  * la mano izquierda, con su dibujo. Los textos traen <b> para resaltar.
  */
+import { MAX_TOMAS } from "@/estado/tomas";
 import type { Modo } from "@/estado/zapada";
 
 export interface AyudaModo {
@@ -23,6 +24,10 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "<b>Que improvise la página</b> toca sola por todo el mástil. Apenas tocás un punto, seguís vos.",
       "Con la banda parada, tocá un acorde de arriba para ver su mapa.",
       "Para cambiar de canción, tono o género, tocá el nombre arriba a la izquierda o entrá a <b>Canción</b>.",
+      "<b>Grabar</b> guarda una <b>toma</b>: lo que tocás y lo que improvisa la página, con los acordes de cada compás. Con <b>Solo clic</b> suena el metrónomo en vez de la banda.",
+      "Abrí una toma para verla en tablatura y escucharla a tempo o lenta. <b>Corrida</b> la muestra seguida, sin compases.",
+      "Para editarla, tocá una nota: le cambiás cuerda, traste, técnica y duración. Tocá un lugar vacío y lo que toques en el mástil se agrega ahí. Ctrl+Z deshace.",
+      `Las tomas quedan en este navegador, hasta ${MAX_TOMAS}. Si borrás los datos del navegador, se pierden.`,
     ],
   },
   preg: {
