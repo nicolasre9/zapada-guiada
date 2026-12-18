@@ -5,11 +5,13 @@
  * tus notas en blanco sobre una caja clara y las de la página en agua, sin
  * caja (el fondo es el del panel). Mientras suena, una línea
  * sigue por dónde va y las notas que suenan se prenden.
+ * Para editar: tocar una nota la elige; tocar donde no hay nada pone el
+ * cursor, donde va la próxima nota que se toque en el mástil.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formasDeLaCancion, type Toma } from "@/core";
-import { useToma } from "@/estado/toma";
+import { elegirNota, ponerCursor, useToma, type Cursor } from "@/estado/toma";
 import { cn } from "@/lib/utils";
 
 import {
@@ -17,7 +19,11 @@ import {
   Y_CIFRADO,
   Y_NUMERO,
   dibujarToma,
+  lineaDe,
   lugarDe,
+  lugarDelCursor,
+  puntoDe,
+  type DibujoToma,
   type Renglon,
 } from "./dibujo";
 
@@ -54,26 +60,42 @@ export function TabToma({ toma }: { toma: Toma }) {
   const donde = useToma((s) => (s.suena == toma.id ? s.donde : null));
   const lugar = donde == null ? null : lugarDe(d, donde);
 
-  // si lo que suena queda fuera de la vista, se acompaña con el scroll
-  const renglonQueSuena = lugar?.renglon ?? null;
-  useEffect(() => {
-    if (renglonQueSuena == null) return;
-    const el = caja.current?.children[renglonQueSuena] as
-      HTMLElement | undefined;
+  const elegida = useToma((s) => s.elegida);
+  const cursor = useToma((s) => s.cursor);
+  const enCursor = cursor ? lugarDelCursor(d, cursor.b) : null;
+  const deLaElegida =
+    elegida != null && toma.notas[elegida]
+      ? lugarDe(d, toma.notas[elegida].b)
+      : null;
+
+  // lo que suena, la nota elegida o el cursor: si quedan fuera, se acompañan
+  const seguir = (renglon: number | null) => {
+    if (renglon == null) return;
+    const el = caja.current?.children[renglon] as HTMLElement | undefined;
     el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [renglonQueSuena]);
+  };
+  const renglonQueSuena = lugar?.renglon ?? null;
+  useEffect(() => seguir(renglonQueSuena), [renglonQueSuena]);
+  const renglonEditado = deLaElegida?.renglon ?? enCursor?.renglon ?? null;
+  useEffect(() => seguir(renglonEditado), [renglonEditado, elegida, cursor]);
 
   return (
     <div ref={caja} className="mt-3">
       {d.renglones.map((r, j) => (
         <RenglonToma
           key={r.desde}
+          j={j}
           r={r}
-          ancho={d.ancho}
-          cuerdas={d.cuerdas}
+          d={d}
           notas={toma.notas}
           donde={donde}
           linea={lugar?.renglon == j ? lugar.x : null}
+          elegida={elegida}
+          cursor={
+            cursor && enCursor?.renglon == j
+              ? { ...cursor, x: enCursor.x }
+              : null
+          }
         />
       ))}
     </div>
@@ -81,21 +103,37 @@ export function TabToma({ toma }: { toma: Toma }) {
 }
 
 function RenglonToma(p: {
+  j: number;
   r: Renglon;
-  ancho: number;
-  cuerdas: number[];
+  d: DibujoToma;
   notas: Toma["notas"];
   donde: number | null;
   linea: number | null;
+  elegida: number | null;
+  cursor: (Cursor & { x: number }) | null;
 }) {
-  const { r, ancho, cuerdas, notas, donde } = p;
+  const { r, d, notas, donde } = p;
+  const { ancho, cuerdas } = d;
+  /** Tocar donde no hay nota: el cursor va ahí. */
+  const alTocar = (e: React.MouseEvent<SVGSVGElement>) => {
+    const caja = e.currentTarget.getBoundingClientRect();
+    const k = ancho / caja.width;
+    const punto = puntoDe(
+      d,
+      p.j,
+      (e.clientX - caja.left) * k,
+      (e.clientY - caja.top) * k,
+    );
+    if (punto) ponerCursor(punto);
+  };
   const arriba = cuerdas[0];
   const abajo = cuerdas[5];
   const fin = r.compases[r.compases.length - 1];
   return (
     <svg
-      className="block w-full"
+      className="block w-full cursor-crosshair"
       viewBox={`0 0 ${ancho} ${ALTO_RENGLON}`}
+      onClick={alTocar}
       aria-hidden="true"
       textAnchor="middle"
       fontSize={16}
@@ -157,11 +195,45 @@ function RenglonToma(p: {
           y2={abajo + 12}
         />
       )}
+      {p.cursor && (
+        <g stroke="var(--moon)" fill="none" strokeWidth={2}>
+          <line
+            x1={p.cursor.x}
+            x2={p.cursor.x}
+            y1={arriba - 12}
+            y2={abajo + 8}
+            strokeDasharray="4 3"
+          />
+          <rect
+            x={p.cursor.x - 9}
+            y={lineaDe(p.cursor.s) - 9}
+            width={18}
+            height={18}
+            rx={5}
+          />
+        </g>
+      )}
       {r.notas.map((n) => {
         const e = notas[n.i];
         const on = donde != null && e.b <= donde && donde < e.b + e.d;
+        const elegida = n.i == p.elegida;
         return (
-          <g key={n.i} className={cn(e.mu && "opacity-70")}>
+          <g
+            key={n.i}
+            className={cn("cursor-pointer", e.mu && "opacity-70")}
+            onClick={(ev) => {
+              ev.stopPropagation();
+              elegirNota(n.i);
+            }}
+          >
+            {/* más grande que la caja, para tocarla con el dedo */}
+            <rect
+              fill="transparent"
+              x={n.caja.x - 4}
+              y={n.caja.y - 3}
+              width={n.caja.w + 8}
+              height={24}
+            />
             <rect
               fill={
                 on
@@ -175,6 +247,8 @@ function RenglonToma(p: {
               width={n.caja.w}
               height="18"
               rx={n.caja.rx}
+              stroke={elegida ? "var(--moon)" : undefined}
+              strokeWidth={elegida ? 2.5 : undefined}
             />
             <text
               x={n.x}

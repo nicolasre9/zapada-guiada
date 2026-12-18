@@ -27,6 +27,12 @@ import {
 import { leerToma } from "./esquema";
 import { formasDeLaCancion } from "./acordes";
 import { punteos, punteosPorSemicorchea } from "./reproduccion";
+import {
+  describirNota,
+  duracionVecina,
+  lugarEnLaToma,
+  nombreDeDuracion,
+} from "./textos";
 import { MAX_COMPASES, type NotaToma, type Toma } from "./tipos";
 
 const vacia = (compases = 2) =>
@@ -355,5 +361,36 @@ describe("púas de la toma", () => {
     expect([...m.keys()]).toEqual([0, 8]);
     expect(m.get(0)).toHaveLength(2);
     expect(m.get(8)![0].notas[0].m).toBe(67);
+  });
+});
+
+describe("textos de la toma", () => {
+  it("dónde cae cada semicorchea", () => {
+    expect(lugarEnLaToma(0)).toBe("compás 1, tiempo 1");
+    expect(lugarEnLaToma(22)).toBe("compás 2, tiempo 2 y ½");
+    expect(lugarEnLaToma(15)).toBe("compás 1, tiempo 4 y ¾");
+  });
+
+  it("las duraciones con nombre y sus pasos", () => {
+    expect(nombreDeDuracion(6)).toBe("negra con puntillo");
+    expect(nombreDeDuracion(5)).toBe("5 semicorcheas");
+    expect(duracionVecina(4, 1)).toBe(6);
+    expect(duracionVecina(5, -1)).toBe(4);
+    expect(duracionVecina(1, -1)).toBeNull();
+    expect(duracionVecina(16, 1)).toBeNull();
+  });
+
+  it("describe una nota con sus técnicas", () => {
+    let t = con([0, 4, 3, 5], [4, 4, 3, 7]);
+    t = ok(ponerLlegada(t, 1, "h")).toma;
+    t = ok(ponerAdorno(t, 1, "b", 3)).toma;
+    t = ok(ponerMarca(t, 1, "pm", true)).toma;
+    expect(describirNota(t, t.notas[1])).toBe(
+      "Re, 3ª cuerda, traste 7, negra, con hammer-on, bend de un tono y medio y palm mute. Compás 1, tiempo 2.",
+    );
+    const m = ok(ponerMarca(t, 0, "mu", true)).toma;
+    expect(describirNota(m, m.notas[0])).toBe(
+      "Muda, 3ª cuerda, negra. Compás 1, tiempo 1.",
+    );
   });
 });

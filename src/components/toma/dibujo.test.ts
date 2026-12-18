@@ -10,7 +10,14 @@ import {
   type Toma,
 } from "@/core";
 
-import { compasesPorRenglon, dibujarToma, lineaDe, lugarDe } from "./dibujo";
+import {
+  compasesPorRenglon,
+  dibujarToma,
+  lineaDe,
+  lugarDe,
+  lugarDelCursor,
+  puntoDe,
+} from "./dibujo";
 
 /** Una toma con notas [comienzo, duración, cuerda, traste]. */
 function toma(compases: number, ...l: [number, number, number, number][]) {
@@ -94,5 +101,30 @@ describe("la tablatura de una toma", () => {
     expect(lugarDe(d, 8)!.x).toBeLessThan(lugarDe(d, 9)!.x);
     expect(lugarDe(d, 64)).toBeNull();
     expect(lugarDe(d, -1)).toBeNull();
+  });
+
+  it("de un punto tocado a la semicorchea y la cuerda, y de vuelta", () => {
+    const d = dibujarToma(toma(3), 450, cifrado); // dos por renglón
+    for (const b of [0, 7, 15, 16, 30, 33]) {
+      const l = lugarDe(d, b)!;
+      expect(puntoDe(d, l.renglon, l.x + 2, lineaDe(4) - 3)).toEqual({
+        b,
+        s: 4,
+      });
+    }
+    // arriba de todo y abajo de todo: la primera y la última cuerda
+    expect(puntoDe(d, 0, 30, 0)!.s).toBe(1);
+    expect(puntoDe(d, 0, 30, 149)!.s).toBe(6);
+    // a la derecha del último compás: el final de la toma
+    expect(puntoDe(d, 1, 449, 50)!.b).toBe(48);
+    expect(puntoDe(d, 2, 10, 50)).toBeNull();
+  });
+
+  it("el cursor al final de la toma va después de la última semicorchea", () => {
+    const d = dibujarToma(toma(2), 450, cifrado);
+    const fin = lugarDelCursor(d, 32)!;
+    expect(fin.renglon).toBe(0);
+    expect(fin.x).toBeGreaterThan(lugarDe(d, 31)!.x);
+    expect(lugarDelCursor(d, 4)).toEqual(lugarDe(d, 4));
   });
 });

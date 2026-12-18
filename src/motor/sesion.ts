@@ -52,7 +52,7 @@ import { registrarAcciones } from "@/estado/puente";
 import { tiendaRiff } from "@/estado/riff";
 import { tiendaSolo } from "@/estado/solo";
 import { tiendaTablatura } from "@/estado/tablatura";
-import { tiendaToma } from "@/estado/toma";
+import { agregarEnElCursor, tiendaToma } from "@/estado/toma";
 import {
   guardarToma,
   iniciarTomas,
@@ -681,6 +681,9 @@ export function iniciarZapada() {
       );
       if (st != null) GR.tuya(st, n);
     }
+    // con el cursor puesto en una toma abierta (y la banda parada), la nota se agrega ahí
+    if (!mic && !GR.grabando && !TOC.corriendo && S.mode == "libre")
+      agregarEnElCursor(n.s, n.f);
   }
   tiendaMastil.setState({
     alTocar: (i) => tocarNota(TODAS_LAS_NOTAS[i], false),

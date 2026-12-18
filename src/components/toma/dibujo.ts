@@ -56,6 +56,8 @@ export interface Renglon {
 
 export interface DibujoToma {
   ancho: number;
+  /** Cuántos compases tiene la toma. */
+  compases: number;
   porRenglon: number;
   cuerdas: number[];
   renglones: Renglon[];
@@ -86,6 +88,44 @@ export function lugarDe(d: DibujoToma, k: number) {
 }
 
 /**
+ * Dónde va el cursor (la semicorchea b, o el final de la toma para agregar
+ * después de la última nota).
+ */
+export function lugarDelCursor(d: DibujoToma, b: number) {
+  const fin = d.compases * 16;
+  if (b < fin) return lugarDe(d, b);
+  const l = lugarDe(d, fin - 1);
+  if (!l) return null;
+  const W = (d.ancho - 2) / d.porRenglon;
+  return { renglon: l.renglon, x: l.x + (W - ANTES - DESPUES) / 16 };
+}
+
+/**
+ * Qué semicorchea y qué cuerda hay en el punto (x, y) del renglón r: para
+ * poner el cursor donde se toca. Después del último compás, el final de la
+ * toma (para agregar al final).
+ */
+export function puntoDe(d: DibujoToma, r: number, x: number, y: number) {
+  const R = d.renglones[r];
+  if (!R) return null;
+  const W = (d.ancho - 2) / d.porRenglon;
+  const j = Math.max(
+    0,
+    Math.min(R.compases.length - 1, Math.floor((x - 1) / W)),
+  );
+  const ultimo = R.desde + j == d.compases - 1;
+  const q = Math.max(
+    0,
+    Math.min(
+      ultimo ? 16 : 15,
+      Math.round(((x - 1 - j * W - ANTES) * 16) / (W - ANTES - DESPUES)),
+    ),
+  );
+  const s = Math.max(1, Math.min(6, Math.round((y - lineaDe(1)) / 16) + 1));
+  return { b: (R.desde + j) * 16 + q, s };
+}
+
+/**
  * La toma dibujada en renglones. `cifrado(k)` es el nombre del acorde del
  * compás k de la toma.
  */
@@ -98,6 +138,7 @@ export function dibujarToma(
   const W = (ancho - 2) / porRenglon;
   const d: DibujoToma = {
     ancho,
+    compases: t.compases,
     porRenglon,
     cuerdas: [1, 2, 3, 4, 5, 6].map(lineaDe),
     renglones: [],

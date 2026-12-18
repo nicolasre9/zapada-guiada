@@ -2,10 +2,11 @@
 
 /*
  * La toma abierta: su nombre (se puede cambiar), escucharla a tempo o lenta,
- * repetirla, duplicarla y su tablatura.
+ * repetirla, duplicarla, el editor y su tablatura. El teclado edita mientras
+ * el foco está en la toma (salvo en el nombre).
  */
 import { Copy, Pause, Play, Repeat, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CAJA } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,9 @@ import { abrirToma, alternarRepetir, useToma } from "@/estado/toma";
 import { duplicarToma, renombrarToma } from "@/estado/tomas";
 import { cn } from "@/lib/utils";
 
+import { EditorToma } from "./EditorToma";
 import { TabToma } from "./TabToma";
+import { olvidarCifra, teclear } from "./teclado";
 import { detalleDeToma } from "./textos";
 
 export function VistaToma({ toma }: { toma: Toma }) {
@@ -30,10 +33,32 @@ export function VistaToma({ toma }: { toma: Toma }) {
     const copia = duplicarToma(toma.id);
     if (copia) abrirToma(copia.id);
   };
+  useEffect(() => olvidarCifra, [toma.id]);
   return (
     <section
       aria-labelledby="tm-titulo"
       className="mt-3 rounded-2xl bg-deep px-4 pt-3 pb-4"
+      onKeyDown={(e) => {
+        const en = e.target as HTMLElement;
+        if (en.closest("input,textarea,select")) return;
+        // en la toma, la barra espaciadora la escucha (no arranca la banda)
+        if (e.key == " " && !en.closest("button,summary")) {
+          e.preventDefault();
+          e.stopPropagation();
+          escuchar(false);
+          return;
+        }
+        const usada = teclear({
+          key: e.key,
+          ctrl: e.ctrlKey || e.metaKey,
+          shift: e.shiftKey,
+          alt: e.altKey,
+        });
+        if (usada) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
     >
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
@@ -95,7 +120,14 @@ export function VistaToma({ toma }: { toma: Toma }) {
         </Button>
       </div>
       <Leyenda />
-      <div className="max-h-[70vh] [scrollbar-width:thin] overflow-y-auto">
+      <EditorToma toma={toma} />
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label="Tablatura de la toma. Con las flechas elegís una nota; la explicación está en Atajos de teclado."
+        aria-describedby="tm-editor"
+        className="mt-1 max-h-[55vh] [scrollbar-width:thin] overflow-y-auto rounded-lg focus-visible:outline-2 focus-visible:outline-white"
+      >
         <TabToma toma={toma} />
       </div>
     </section>
