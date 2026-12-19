@@ -10,6 +10,9 @@
  * La app es oscura por diseño: no hay tema claro.
  */
 
+/* Pantallas muy bajas: un teléfono acostado. */
+@custom-variant baja (@media (max-height: 560px));
+
 @theme inline {
   /* marca */
   --color-sea: var(--sea);
@@ -80,6 +83,10 @@
 }
 
 @layer base {
+  /* lo que se enfoca o se trae a la vista no queda atrás del bloque de abajo */
+  html {
+    scroll-padding-bottom: var(--muelle, 0px);
+  }
   * {
     @apply border-border outline-ring/50;
   }

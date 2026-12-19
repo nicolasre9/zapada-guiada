@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * Lo que dice la página (debajo del mástil) y la barra con los botones de la
- * banda y las herramientas. Una sola acción principal (Empezar, en coral); las
+ * La barra con los botones de la banda y las herramientas, al pie del bloque
+ * fijo de abajo (ver Muelle.tsx). Una sola acción principal (Empezar, en coral); las
  * del modo son secundarias y las herramientas, íconos con borde.
  */
 import {
@@ -11,7 +11,6 @@ import {
   Mic,
   PanelBottom,
   Play,
-  Save,
   SlidersHorizontal,
   Square,
 } from "lucide-react";
@@ -21,29 +20,8 @@ import { Button } from "@/components/ui/button";
 import { useMicrofono } from "@/estado/microfono";
 import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
-import { hayParaGuardar, useRegistro } from "@/estado/registro";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
-
-export function Aviso() {
-  const titulo = usePantalla((s) => s.titulo);
-  const texto = usePantalla((s) => s.texto);
-  return (
-    <div id="say" className="bg-deep">
-      <div className="in min-h-22 py-3.5" aria-live="polite">
-        <b
-          id="s1"
-          className="block font-display text-2xl leading-tight font-normal text-moon"
-        >
-          {titulo}
-        </b>
-        <p id="s2" className="mt-1 max-w-[68ch] text-ink/90">
-          {texto}
-        </p>
-      </div>
-    </div>
-  );
-}
 
 export function Barra() {
   const tocar = usePantalla((s) => s.tocar);
@@ -54,12 +32,11 @@ export function Barra() {
   const escuchando = useMicrofono((s) => s.escuchando);
   const modo = useZapada((s) => s.mode);
   const flotante = useZapada((s) => s.flo);
-  const hayAlgo = useRegistro(hayParaGuardar);
   const clic = useZapada((s) => s.clic);
 
-  // en Libre hay más botones: las herramientas van solo con su ícono, para que
+  // en Libre y en Frases hay más botones: las herramientas van solo con su ícono, para que
   // todo entre en una fila
-  const soloIconos = modo == "libre";
+  const soloIconos = modo == "libre" || modo == "preg";
   const herramienta = (
     id: string,
     nombre: string,
@@ -92,20 +69,27 @@ export function Barra() {
   );
 
   return (
-    <div id="bar" className="sticky top-0 z-3 bg-sea max-[700px]:static">
-      <div className="in flex flex-wrap items-center gap-2.5 py-2.5">
-        <Button
-          type="button"
-          id="play"
-          variant="coral"
-          size="pildora-lg"
-          className="max-[940px]:order-[-2] max-[620px]:min-w-0 max-[620px]:px-4"
-          onClick={() => acciones.tocar()}
-        >
-          {tocar == "Empezar" && <Play className="fill-current" />}
-          {tocar == "Parar" && <Square className="fill-current" />}
-          {tocar}
-        </Button>
+    <div
+      id="bar"
+      role="group"
+      aria-label="Botones"
+      className="in flex items-center gap-2.5 py-2.5 max-[940px]:flex-wrap max-[620px]:gap-y-2 max-[620px]:py-2 baja:flex-nowrap"
+    >
+      <Button
+        type="button"
+        id="play"
+        variant="coral"
+        size="pildora-lg"
+        className="max-[940px]:order-[-2] max-[620px]:min-w-0 max-[620px]:px-4"
+        onClick={() => acciones.tocar()}
+      >
+        {tocar == "Empezar" && <Play className="fill-current" />}
+        {tocar == "Parar" && <Square className="fill-current" />}
+        {tocar}
+      </Button>
+      {/* en pantallas angostas, Empezar y las herramientas van en la primera
+            fila y estos en la segunda, que se desplaza si no entran */}
+      <div className="flex items-center gap-2.5 max-[940px]:-m-1 max-[940px]:basis-[calc(100%+8px)] max-[940px]:[scrollbar-width:none] max-[940px]:overflow-x-auto max-[940px]:p-1 baja:order-none baja:flex-1 baja:basis-0">
         {demo.visible && (
           <Button
             type="button"
@@ -143,21 +127,6 @@ export function Barra() {
         )}
         {modo == "libre" && (
           <>
-            {/* con la tablatura flotante, el botón está ahí */}
-            {!flotante && (
-              <Button
-                type="button"
-                id="rec"
-                variant="campo"
-                size="pildora"
-                disabled={!hayAlgo}
-                title="Guarda lo que vienen tocando vos y la página"
-                onClick={() => acciones.guardarRegistro()}
-              >
-                <Save />
-                Guardar toma
-              </Button>
-            )}
             <Button
               type="button"
               id="clic"
@@ -197,32 +166,27 @@ export function Barra() {
             Zapar encima
           </Button>
         )}
-        <div
-          id="tools"
-          className="ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5"
-        >
-          {herramienta("bm", "Escucharme", <Mic />, {
-            pulsado: escuchando,
-            onClick: () => acciones.alternarMicrofono(),
-          })}
-          {herramienta(
-            "bt",
-            "Afinador",
-            <Icono>
-              <path d="M8 3v6a4 4 0 0 0 8 0V3M12 13v8" />
-            </Icono>,
-            { panel: "pt1" },
-          )}
-          {herramienta("bh", "Ayuda", <CircleHelp />, { panel: "ph1" })}
-          {herramienta("bs", "Ajustes", <SlidersHorizontal />, {
-            panel: "ps1",
-          })}
-        </div>
-        {/* en pantallas angostas, Empezar y las herramientas van en la primera fila */}
-        <span
-          aria-hidden="true"
-          className="hidden h-0 basis-full max-[940px]:order-[-1] max-[940px]:-mt-2.5 max-[940px]:block"
-        />
+      </div>
+      <div
+        id="tools"
+        className="ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5 baja:order-1"
+      >
+        {herramienta("bm", "Escucharme", <Mic />, {
+          pulsado: escuchando,
+          onClick: () => acciones.alternarMicrofono(),
+        })}
+        {herramienta(
+          "bt",
+          "Afinador",
+          <Icono>
+            <path d="M8 3v6a4 4 0 0 0 8 0V3M12 13v8" />
+          </Icono>,
+          { panel: "pt1" },
+        )}
+        {herramienta("bh", "Ayuda", <CircleHelp />, { panel: "ph1" })}
+        {herramienta("bs", "Ajustes", <SlidersHorizontal />, {
+          panel: "ps1",
+        })}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { Aviso, Barra } from "@/components/app/Barra";
+import { conFila, Muelle } from "@/components/app/Muelle";
 import { Cabecera } from "@/components/app/Cabecera";
 import {
   DatosCancion,
@@ -15,11 +15,10 @@ import {
 import { Mastil } from "@/components/mastil/Mastil";
 import { EditorRiff } from "@/components/riff/EditorRiff";
 import { MapaSolo } from "@/components/solo/MapaSolo";
-import { TabFlotante } from "@/components/flotante/TabFlotante";
 import { Tablatura } from "@/components/tablatura/Tablatura";
 import { ListaTomas } from "@/components/toma/ListaTomas";
 import { useEscenaMastil } from "@/estado/mastil";
-import { useZapada, type Modo } from "@/estado/zapada";
+import { useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 // La sesión (src/motor/sesion) se inicia una sola vez por carga de página,
@@ -39,7 +38,7 @@ const useLista = () =>
   );
 
 /*
- * La app: el mástil con la cabecera, el aviso, la barra, el editor de la
+ * La app: el mástil con la cabecera, el bloque fijo de abajo, el editor de la
  * canción, el mapa del solo, la tablatura y el editor de riffs. Lo que muestran
  * lo publica la sesión en las tiendas (src/estado), y lo que piden se lo piden
  * por las acciones (src/estado/puente).
@@ -50,30 +49,17 @@ const useLista = () =>
  * instante los valores por defecto (otro modo, otra canción).
  */
 /**
- * El alto de la escena en cada modo: grande donde se toca sobre el mástil,
- * casi la pantalla entera en Libre y una franja en Canción y Riffs. Mientras
- * carga, uno intermedio.
+ * El alto de la escena: donde se toca sobre el mástil, todo lo que deja libre
+ * el bloque de abajo (`--muelle` la mide Muelle.tsx), menos una franja para
+ * que asome lo que sigue en la página; en Canción y Riffs, una franja.
  */
-const ALTO_DE_LA_ESCENA: Record<Modo, string> = {
-  libre:
-    "h-[clamp(480px,calc(100vh_-_168px),780px)] max-[940px]:h-[clamp(480px,calc(100vh_-_222px),780px)] max-[700px]:h-[clamp(440px,calc(100vh_-_236px),640px)]",
-  preg: "h-[clamp(480px,66vh,640px)] max-[620px]:h-[575px]",
-  solo: "h-[clamp(480px,66vh,640px)] max-[620px]:h-[575px]",
-  base: "h-[176px] max-[620px]:h-[196px]",
-  riff: "h-[176px] max-[620px]:h-[196px]",
-};
-
-/**
- * Con la tablatura flotante, lo que ella tapa abajo se le saca a la escena:
- * así el mástil y los botones siguen a la vista.
- */
-const ALTO_CON_FLOTANTE =
-  "h-[clamp(340px,calc(100vh_-_378px),700px)] max-[940px]:h-[clamp(340px,calc(100vh_-_430px),700px)] max-[620px]:h-[clamp(400px,calc(100vh_-_390px),575px)]";
+const ALTO_PARA_TOCAR =
+  "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)_-_60px),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
+const ALTO_FRANJA = "h-[176px] max-[620px]:h-[196px]";
 
 export function Zapada() {
   const listo = useLista();
   const modo = useZapada((s) => s.mode);
-  const flotante = useZapada((s) => s.flo) && modo != "base" && modo != "riff";
   useEffect(() => {
     if (iniciada) return;
     iniciada = true;
@@ -89,11 +75,7 @@ export function Zapada() {
         id="sc"
         className={cn(
           "relative overflow-hidden bg-[#132628]",
-          !listo
-            ? "h-[clamp(480px,66vh,640px)]"
-            : flotante
-              ? ALTO_CON_FLOTANTE
-              : ALTO_DE_LA_ESCENA[modo],
+          !listo || conFila(modo) ? ALTO_PARA_TOCAR : ALTO_FRANJA,
         )}
       >
         {listo && (
@@ -106,12 +88,7 @@ export function Zapada() {
           </>
         )}
       </section>
-      {listo && (
-        <>
-          <Aviso />
-          <Barra />
-        </>
-      )}
+      {listo && <Muelle />}
       <section className="in pt-2 pb-8.5" id="ed" hidden={modo != "base"}>
         {listo && (
           <>
@@ -134,7 +111,8 @@ export function Zapada() {
       <section className="in pt-3 pb-8.5" id="tm" hidden={modo != "libre"}>
         {listo && <ListaTomas />}
       </section>
-      {listo && flotante && <TabFlotante />}
+      {/* el aire que tapa el bloque de abajo */}
+      <div aria-hidden className="h-(--muelle)" />
     </>
   );
 }
