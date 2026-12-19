@@ -1,4 +1,4 @@
-import type { AcordeId, GeneroId, ModoId } from "@/core";
+import type { AcordeId, GeneroId, ModoId, Tono } from "@/core";
 
 import type { AjusteRiff } from "./riff";
 
@@ -16,9 +16,14 @@ export interface Acciones {
   alternarMicrofono(): void;
   /** Empezar o parar la banda. */
   tocar(): void;
-  /** En Libre: empezar a grabar una toma, o terminarla y guardarla. */
-  grabar(): void;
-  /** Escuchar una toma guardada (su id), a tempo o lenta. */
+  /**
+   * En Libre: guardar como toma lo que se viene tocando (o, con su id, uno de
+   * los registros que quedaron sin guardar).
+   */
+  guardarRegistro(id?: string): void;
+  /** Olvidar un registro sin guardar. */
+  descartarRegistro(id: string): void;
+  /** Escuchar una toma, guardada o no (su id), a tempo o lenta. */
   escucharToma(id: string, lenta: boolean): void;
   /** Dejar de escuchar la toma. */
   pararToma(): void;
@@ -71,8 +76,11 @@ export interface Acciones {
   borrarRiffGuardado(): void;
   /** Cambiar los acordes de la canción (ya leídos), un acorde por compás. */
   cambiarAcordes(c: AcordeId[]): void;
-  /** Elegir el tono, o "a" para detectarlo de los acordes. */
-  cambiarTono(v: number | "a"): void;
+  /**
+   * Llevar la canción a otro tono (con sus acordes), "a" para detectarlo de
+   * los acordes, o un tono completo para decir en cuál están, sin moverlos.
+   */
+  cambiarTono(v: number | "a" | Tono): void;
   cambiarEscala(mo: ModoId): void;
   cambiarGenero(g: GeneroId): void;
   /** Correr toda la canción d semitonos. */
@@ -101,7 +109,8 @@ export const acciones: Acciones = {
   sacarRiff: nada,
   alternarMicrofono: nada,
   tocar: nada,
-  grabar: nada,
+  guardarRegistro: nada,
+  descartarRegistro: nada,
   escucharToma: nada,
   pararToma: nada,
   demo: nada,

@@ -120,6 +120,15 @@ export function textoZonas(zona: string) {
   return `Las frases van y vienen entre ${lista}, y cambian de zona con un slide cuando son vecinas. Tocá una zona para sumarla o sacarla.`;
 }
 
+/** Qué quiere decir lo que muestran los puntos del mástil. */
+export const PUNTOS_TEXTO: Record<EstadoZapada["lab"], string> = {
+  nota: "El nombre de cada nota.",
+  traste: "En qué traste está, como en una tablatura.",
+  grado:
+    "Qué lugar ocupa en el acorde: 1 es la nota que le da el nombre, 3 dice si es mayor o menor.",
+  dedo: "Con qué dedo se pisa: 1 índice, 2 medio, 3 anular, 4 meñique, 0 al aire. Cambia con cada nota, siguiendo la mano; los que quedan vacíos piden moverla.",
+};
+
 export const ENLACES_TEXTO = {
   renovados:
     "El recorrido se dibuja al tocar, las tensiones fluyen hacia donde resuelven y de la última nota salen hilos hacia las que conviene tocar después.",

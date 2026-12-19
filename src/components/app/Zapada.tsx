@@ -15,6 +15,7 @@ import {
 import { Mastil } from "@/components/mastil/Mastil";
 import { EditorRiff } from "@/components/riff/EditorRiff";
 import { MapaSolo } from "@/components/solo/MapaSolo";
+import { TabFlotante } from "@/components/flotante/TabFlotante";
 import { Tablatura } from "@/components/tablatura/Tablatura";
 import { ListaTomas } from "@/components/toma/ListaTomas";
 import { useEscenaMastil } from "@/estado/mastil";
@@ -62,9 +63,17 @@ const ALTO_DE_LA_ESCENA: Record<Modo, string> = {
   riff: "h-[176px] max-[620px]:h-[196px]",
 };
 
+/**
+ * Con la tablatura flotante, lo que ella tapa abajo se le saca a la escena:
+ * así el mástil y los botones siguen a la vista.
+ */
+const ALTO_CON_FLOTANTE =
+  "h-[clamp(340px,calc(100vh_-_378px),700px)] max-[940px]:h-[clamp(340px,calc(100vh_-_430px),700px)] max-[620px]:h-[clamp(400px,calc(100vh_-_390px),575px)]";
+
 export function Zapada() {
   const listo = useLista();
   const modo = useZapada((s) => s.mode);
+  const flotante = useZapada((s) => s.flo) && modo != "base" && modo != "riff";
   useEffect(() => {
     if (iniciada) return;
     iniciada = true;
@@ -80,7 +89,11 @@ export function Zapada() {
         id="sc"
         className={cn(
           "relative overflow-hidden bg-[#132628]",
-          listo ? ALTO_DE_LA_ESCENA[modo] : "h-[clamp(480px,66vh,640px)]",
+          !listo
+            ? "h-[clamp(480px,66vh,640px)]"
+            : flotante
+              ? ALTO_CON_FLOTANTE
+              : ALTO_DE_LA_ESCENA[modo],
         )}
       >
         {listo && (
@@ -121,6 +134,7 @@ export function Zapada() {
       <section className="in pt-3 pb-8.5" id="tm" hidden={modo != "libre"}>
         {listo && <ListaTomas />}
       </section>
+      {listo && flotante && <TabFlotante />}
     </>
   );
 }

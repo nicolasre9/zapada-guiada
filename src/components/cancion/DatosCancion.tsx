@@ -5,7 +5,7 @@
  * escritos, tono, escala, género, tempo y correr todo medio tono; y, al
  * final, guardarla. Compás por compás está en EditorCompases.tsx.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import {
   CAJA,
@@ -21,14 +21,20 @@ import {
   GENEROS,
   MODOS,
   acorde,
+  desencontrados,
   lee,
   nombreAcorde,
   notacionDe,
+  otrosTonos,
+  tonoDe,
   type AcordeId,
   type Tema,
 } from "@/core";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
+
+import { SOBRE_EL_GENERO, SOBRE_LA_ESCALA } from "./ayudas";
+import { BotonAyuda, CampoConAyuda, ConAyuda } from "./BotonAyuda";
 
 /**
  * Los acordes como se escriben, con "x2" para los compases repetidos; con
@@ -107,66 +113,87 @@ export function DatosCancion() {
         </Desplegable>
       </Campo>
       <Acordes s={s} />
+      <Tonos s={s} />
       <div className="mt-3.5 grid grid-cols-4 items-end gap-x-4 gap-y-3.5 max-[820px]:grid-cols-2">
-        <Campo titulo="Tono" etiqueta>
-          <Desplegable
-            className="bg-deep"
-            value={s.a ? "a" : s.k.r}
-            onChange={(e) =>
-              acciones.cambiarTono(
-                e.target.value == "a" ? "a" : +e.target.value,
-              )
-            }
-          >
-            <option value="a">
-              {s.a ? `${notas[s.k.r]} (auto)` : "Detectar"}
-            </option>
-            {notas.map((n, i) => (
-              <option key={i} value={i}>
-                {n}
+        <CampoConAyuda titulo="Tono" de="tono">
+          {(id) => (
+            <Desplegable
+              id={id}
+              className="bg-deep"
+              value={s.a ? "a" : s.k.r}
+              onChange={(e) =>
+                acciones.cambiarTono(
+                  e.target.value == "a" ? "a" : +e.target.value,
+                )
+              }
+            >
+              <option value="a">
+                {s.a ? `${notas[s.k.r]} (auto)` : "Detectar"}
               </option>
-            ))}
-          </Desplegable>
-        </Campo>
-        <Campo titulo="Escala" etiqueta>
-          <Desplegable
-            className="bg-deep"
-            value={s.k.mo}
-            onChange={(e) =>
-              acciones.cambiarEscala(e.target.value as Tema["k"]["mo"])
-            }
-          >
-            {Object.entries(MODOS).map(([id, m]) => (
-              <option key={id} value={id}>
-                {m.n}
-              </option>
-            ))}
-          </Desplegable>
-        </Campo>
-        <Campo titulo="Género" etiqueta>
-          <Desplegable
-            className="bg-deep"
-            value={s.g}
-            onChange={(e) =>
-              acciones.cambiarGenero(e.target.value as Tema["g"])
-            }
-          >
-            {Object.entries(GENEROS).map(([id, g]) => (
-              <option key={id} value={id}>
-                {g.n}
-              </option>
-            ))}
-          </Desplegable>
-        </Campo>
-        <Campo titulo={`Tempo: ${bpm}`} etiqueta>
-          <input
-            type="range"
-            min={40}
-            max={180}
-            value={bpm}
-            onChange={(e) => cambiar({ bpm: +e.target.value })}
-          />
-        </Campo>
+              {notas.map((n, i) => (
+                <option key={i} value={i}>
+                  {n}
+                </option>
+              ))}
+            </Desplegable>
+          )}
+        </CampoConAyuda>
+        <CampoConAyuda
+          titulo="Escala"
+          de="escala"
+          ahora={[MODOS[s.k.mo].n, SOBRE_LA_ESCALA[s.k.mo]]}
+        >
+          {(id) => (
+            <Desplegable
+              id={id}
+              className="bg-deep"
+              value={s.k.mo}
+              onChange={(e) =>
+                acciones.cambiarEscala(e.target.value as Tema["k"]["mo"])
+              }
+            >
+              {Object.entries(MODOS).map(([id, m]) => (
+                <option key={id} value={id}>
+                  {m.n}
+                </option>
+              ))}
+            </Desplegable>
+          )}
+        </CampoConAyuda>
+        <CampoConAyuda
+          titulo="Género"
+          de="genero"
+          ahora={[GENEROS[s.g].n, SOBRE_EL_GENERO[s.g]]}
+        >
+          {(id) => (
+            <Desplegable
+              id={id}
+              className="bg-deep"
+              value={s.g}
+              onChange={(e) =>
+                acciones.cambiarGenero(e.target.value as Tema["g"])
+              }
+            >
+              {Object.entries(GENEROS).map(([id, g]) => (
+                <option key={id} value={id}>
+                  {g.n}
+                </option>
+              ))}
+            </Desplegable>
+          )}
+        </CampoConAyuda>
+        <CampoConAyuda titulo={`Tempo: ${bpm}`} de="tempo">
+          {(id) => (
+            <input
+              id={id}
+              type="range"
+              min={40}
+              max={180}
+              value={bpm}
+              onChange={(e) => cambiar({ bpm: +e.target.value })}
+            />
+          )}
+        </CampoConAyuda>
       </div>
       <div className={FILA}>
         <Button
@@ -186,8 +213,61 @@ export function DatosCancion() {
           Más agudo
         </Button>
         <Nota>Corre todo medio tono.</Nota>
+        <BotonAyuda de="transponer" />
       </div>
     </>
+  );
+}
+
+const CHICO = "h-9 min-h-9 px-3 text-[15px]";
+
+/**
+ * Si la guitarra y los acordes no están en el mismo tono, lo avisa y lo
+ * arregla con un botón. Si coinciden, muestra en qué otros tonos se puede
+ * improvisar sobre los mismos acordes.
+ */
+function Tonos({ s }: { s: Tema }) {
+  if (desencontrados(s.c, s.k)) {
+    const k = tonoDe(s.c);
+    return (
+      <div
+        role="status"
+        className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-coral/15 px-3.5 py-2.5"
+      >
+        <p className="flex-[1_1_300px] text-[15px]">
+          <b>La guitarra y los acordes no combinan.</b> La escala elegida es{" "}
+          {nombreDelTono(s)} y los acordes parecen estar en{" "}
+          {nombreDelTono({ ...s, k })}: puede sonar desafinado.
+        </p>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          onClick={() => acciones.cambiarTono("a")}
+        >
+          Usar {nombreDelTono({ ...s, k })}
+        </Button>
+      </div>
+    );
+  }
+  const otros = otrosTonos(s.c, s.k);
+  if (!otros.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <Nota>Con estos mismos acordes, la guitarra también puede ir en</Nota>
+      {otros.map((k) => (
+        <Button
+          key={k.r + k.mo}
+          type="button"
+          variant="borde"
+          size="pildora"
+          className={CHICO}
+          onClick={() => acciones.cambiarTono(k)}
+        >
+          {nombreDelTono({ ...s, k })}
+        </Button>
+      ))}
+    </div>
   );
 }
 
@@ -197,6 +277,7 @@ function Acordes({ s }: { s: Tema }) {
   const [aviso, setAviso] = useState<{ error?: string; nota: string }>({
     nota: "",
   });
+  const id = useId();
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(espera.current), []);
 
@@ -210,11 +291,14 @@ function Acordes({ s }: { s: Tema }) {
 
   return (
     <>
-      <label className="mt-4 block">
-        <span className="mb-1.5 block text-sm font-semibold text-soft">
-          Acordes, uno por compás
-        </span>
+      <div className="mt-4">
+        <ConAyuda de="acordes" className="mb-1.5">
+          <label htmlFor={id} className="text-sm font-semibold text-soft">
+            Acordes, uno por compás
+          </label>
+        </ConAyuda>
         <textarea
+          id={id}
           className={cn(
             CAJA,
             "block resize-y bg-deep text-[21px] leading-[1.45]",
@@ -242,7 +326,7 @@ function Acordes({ s }: { s: Tema }) {
             }
           }}
         />
-      </label>
+      </div>
       <Nota className="mt-2.5" aria-live="polite">
         {aviso.error ?? aviso.nota + infoDe(s)}
       </Nota>

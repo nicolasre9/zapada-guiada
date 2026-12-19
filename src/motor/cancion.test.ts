@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { GENEROS, crearAzar, propios, tema, tonoDe } from "@/core";
+import {
+  GENEROS,
+  crearAzar,
+  desencontrados,
+  propios,
+  tema,
+  tonoDe,
+} from "@/core";
 
 import {
   MAX_COMPASES,
@@ -56,7 +63,9 @@ describe("los cambios de la canción", () => {
   it("tono, escala y transponer", () => {
     const E = estado();
     cambiarTono(E.song, 4);
-    expect(E.song).toMatchObject({ a: 0, k: { r: 4 } });
+    expect(E.song).toMatchObject({ a: 0, k: { r: 4, mo: "menor" } });
+    // los acordes van con el tono: Fmaj7 G Am Am, de La a Mi
+    expect(E.song.c).toEqual(["0:j", "2:M", "4:m", "4:m"]);
     cambiarEscala(E.song, "dorico");
     expect(E.song.k).toEqual({ r: 4, mo: "dorico" });
     const antes = [...E.song.c];
@@ -68,6 +77,44 @@ describe("los cambios de la canción", () => {
     cambiarTono(E.song, "a");
     expect(E.song.a).toBe(1);
     expect(E.song.k).toEqual(tonoDe(E.song.c));
+  });
+
+  it("un tono completo no mueve los acordes: solo dice en cuál están", () => {
+    const E = estado();
+    const c = [...E.song.c];
+    cambiarTono(E.song, { r: 0, mo: "mayor" });
+    expect(E.song).toMatchObject({ a: 0, c, k: { r: 0, mo: "mayor" } });
+  });
+
+  it("si no coincidían, al elegir un tono quedan coincidiendo", () => {
+    const E = estado();
+    E.song.k = { r: 8, mo: "menor" };
+    expect(desencontrados(E.song.c, E.song.k)).toBe(true);
+    cambiarTono(E.song, 2);
+    expect(E.song.k).toEqual({ r: 2, mo: "menor" });
+    expect(desencontrados(E.song.c, E.song.k)).toBe(false);
+  });
+
+  it("cambiar los acordes de a uno lleva la guitarra al tono nuevo", () => {
+    for (let t = 0; t < 8; t++) {
+      const s = tema(t);
+      // la misma canción tres semitonos arriba, acorde por acorde
+      const otra = s.c.map((x) => {
+        const [r, q] = x.split(":");
+        return ((+r + 3) % 12) + ":" + q;
+      });
+      otra.forEach((id, i) => ponerAcorde(s, i, id, () => [1, 2]));
+      expect(s.c).toEqual(otra);
+      expect(s.k, s.n).toEqual(tonoDe(otra));
+      expect(desencontrados(s.c, s.k), s.n).toBe(false);
+    }
+  });
+
+  it("si el tono lo elegiste vos, cambiar un acorde lo respeta", () => {
+    const E = estado();
+    cambiarTono(E.song, { r: 0, mo: "mayor" });
+    ponerAcorde(E.song, 0, "2:m", () => [1]);
+    expect(E.song).toMatchObject({ a: 0, k: { r: 0, mo: "mayor" } });
   });
 
   it("otro género: su patrón y su tempo", () => {

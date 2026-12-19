@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_COMPASES, type NotaDeLaApp } from "@/core";
+import {
+  MAX_COMPASES,
+  leerToma,
+  tema,
+  tomaVacia,
+  type NotaDeLaApp,
+} from "@/core";
 
-import { Grabadora, TOPE_DE_NOTA } from "./grabadora";
+import { Grabadora, TOPE_DE_NOTA, sumarSuelta } from "./grabadora";
 
 /** Una nota del mástil en la cuerda s, traste f (afinación estándar). */
 const nota = (s: number, f: number) => ({
@@ -125,5 +131,100 @@ describe("la grabadora", () => {
     g.cancelar();
     expect(g.grabando).toBe(false);
     expect(g.terminar(16)).toBeNull();
+  });
+});
+
+describe("mirar lo que se va tocando", () => {
+  it("da lo mismo que terminar, sin dejar de grabar", () => {
+    const g = new Grabadora();
+    g.empezar(16);
+    g.tuya(16.2, nota(3, 5));
+    g.deLaPagina(20, dePagina(2, 5, 4));
+    g.tuya(22, nota(2, 8));
+    expect(g.inicio).toBe(16);
+    expect(g.cuantas).toBe(3);
+    const l = g.mirar(40);
+    expect(g.grabando).toBe(true);
+    expect(g.terminar(40)!.notas).toEqual(l);
+  });
+
+  it("la última nota tuya crece mientras suena", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    g.tuya(4, nota(3, 5));
+    expect(g.mirar(5)[0].d).toBe(1);
+    expect(g.mirar(8)[0].d).toBe(4);
+    expect(g.mirar(40)[0].d).toBe(TOPE_DE_NOTA);
+  });
+
+  it("puede mostrar solo lo último", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    for (const b of [0, 16, 32, 48]) g.tuya(b, nota(3, 5));
+    expect(g.mirar(64, 32).map((n) => n.b)).toEqual([32, 48]);
+  });
+});
+
+describe("tocar con la banda parada", () => {
+  const vacia = () =>
+    tomaVacia({
+      id: "r",
+      n: "x",
+      creada: 0,
+      bpm: 90,
+      acomp: "clic",
+      cancion: tema(0),
+    });
+
+  it("cada nota cae según cuánto tardó y corta a la anterior", () => {
+    let t = sumarSuelta(vacia(), nota(3, 5), null)!;
+    t = sumarSuelta(t, nota(3, 7), 3.8)!;
+    t = sumarSuelta(t, nota(2, 5), 2.1)!;
+    expect(t.notas.map((n) => [n.b, n.d, n.s, n.f])).toEqual([
+      [0, 4, 3, 5],
+      [4, 2, 3, 7],
+      [6, TOPE_DE_NOTA, 2, 5],
+    ]);
+    expect(t.compases).toBe(1);
+    expect(leerToma(t)).toEqual(t);
+  });
+
+  it("un silencio largo cuenta como un compás", () => {
+    let t = sumarSuelta(vacia(), nota(3, 5), null)!;
+    t = sumarSuelta(t, nota(3, 7), 900)!;
+    expect(t.notas[1].b).toBe(16);
+  });
+
+  it("dos a la vez: un acorde, o una detrás de otra en la misma cuerda", () => {
+    let t = sumarSuelta(vacia(), nota(3, 5), null)!;
+    t = sumarSuelta(t, nota(2, 5), 0.2)!;
+    t = sumarSuelta(t, nota(2, 8), 0.2)!;
+    expect(t.notas.map((n) => [n.b, n.s])).toEqual([
+      [0, 2],
+      [0, 3],
+      [1, 2],
+    ]);
+    expect(leerToma(t)).toEqual(t);
+  });
+
+  it("después de tocar con la banda, sigue en un compás nuevo", () => {
+    const t = sumarSuelta(
+      {
+        ...sumarSuelta(vacia(), nota(3, 5), null)!,
+        compases: 3,
+      },
+      nota(1, 5),
+      null,
+    )!;
+    expect(t.notas[1].b).toBe(48);
+    expect(t.compases).toBe(4);
+  });
+
+  it("si ya no entra, avisa", () => {
+    const t = {
+      ...sumarSuelta(vacia(), nota(3, 5), null)!,
+      compases: MAX_COMPASES,
+    };
+    expect(sumarSuelta(t, nota(1, 5), null)).toBeNull();
   });
 });

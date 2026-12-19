@@ -7,11 +7,18 @@
 import type { NotaDelMastil } from "@/components/mastil/tipos";
 import type { NotaVisible } from "@/components/mastil/enlaces";
 import type { NotaTab } from "@/estado/tablatura";
-import { iv, kind, type Acorde, type Evento, type NotaMastil } from "@/core";
+import {
+  dedoDe,
+  iv,
+  kind,
+  type Acorde,
+  type Evento,
+  type NotaMastil,
+} from "@/core";
 
 import { GRADOS, TIPO, traste } from "./textos";
 
-export type Etiqueta = "nota" | "traste" | "grado";
+export type Etiqueta = "nota" | "traste" | "grado" | "dedo";
 
 export interface DatosDelMastil {
   acorde: Acorde;
@@ -26,6 +33,8 @@ export interface DatosDelMastil {
   suena: number;
   tocada: number | null;
   etiqueta: Etiqueta;
+  /** En qué traste está el índice: de ahí sale el dedo de cada nota. */
+  mano: number;
   /** Nombres de las notas en el tono que suena. */
   nombres: readonly string[];
   /** En el solo, las notas de la parte que suena: las demás, tenues. */
@@ -69,12 +78,15 @@ export function escenaDelMastil(d: DatosDelMastil): {
     if (!enMapa.has(i) && !g && !on) return;
     const k = kind(n.m, c);
     const nombre = d.nombres[n.m % 12];
+    const dedo = d.etiqueta == "dedo" ? dedoDe(n.f, d.mano) : null;
     const t =
       d.etiqueta == "grado"
         ? GRADOS[iv(n.m, c)]
         : d.etiqueta == "traste"
           ? n.f
-          : nombre;
+          : d.etiqueta == "dedo"
+            ? (dedo ?? "")
+            : nombre;
     notas.push({
       i,
       s: n.s,
@@ -89,7 +101,7 @@ export function escenaDelMastil(d: DatosDelMastil): {
         ? !d.zonaDelSolo.has(i)
         : !!d.ultima && Math.abs(n.f - d.ultima.f) > 3,
       etiqueta: String(t),
-      descripcion: `${nombre}, cuerda ${n.s}, ${traste(n.f)}, ${TIPO[k]}`,
+      descripcion: `${nombre}, cuerda ${n.s}, ${traste(n.f)}, ${TIPO[k]}${dedo ? `, dedo ${dedo}` : ""}`,
     });
   });
   return { notas, visibles };

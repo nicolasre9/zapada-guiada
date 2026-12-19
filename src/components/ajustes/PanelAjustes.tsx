@@ -36,6 +36,7 @@ import {
 import {
   ENLACES_TEXTO,
   NIVELES,
+  PUNTOS_TEXTO,
   TECNICAS,
   VOLUMENES,
   textoZonas,
@@ -226,7 +227,7 @@ function Notas({ s }: Props) {
         </Seccion>
       )}
       <Seccion>
-        <Campo titulo="Qué dicen los puntos">
+        <Campo titulo="Qué dicen los puntos" ayuda={PUNTOS_TEXTO[s.lab]}>
           <Segmentado
             etiqueta="Qué dicen los puntos"
             valor={s.lab}
@@ -234,6 +235,7 @@ function Notas({ s }: Props) {
               ["nota", "Nota"],
               ["traste", "Traste"],
               ["grado", "Grado"],
+              ["dedo", "Dedo"],
             ]}
             onCambio={(lab) => cambiar({ lab })}
           />

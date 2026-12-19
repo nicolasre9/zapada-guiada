@@ -13,16 +13,9 @@ const DETECTABLES: ModoId[] = [
   "armonica",
 ];
 
-/**
- * Adivina el tono de una progresión. Puntúa cada tónica y modo según cuántas
- * notas de los acordes entran en la escala y si el primer y el último acorde
- * son la casa. Si casi todo es dominante, lo toma como blues.
- */
-export function tonoDe(ids: readonly AcordeId[]): Tono {
-  const C = ids.map(acorde);
-  const dom = C.filter((c) => "79".includes(c.q)).length;
-  let mejor: Tono = { r: 9, mo: "menor" };
-  let ms = -1e9;
+/** Cuánto va cada tónica y modo con una progresión, en orden de prueba. */
+function puntajes(C: readonly ReturnType<typeof acorde>[]) {
+  const l: { k: Tono; s: number }[] = [];
   for (let r = 0; r < 12; r++) {
     for (const mo of DETECTABLES) {
       const M = MODOS[mo];
@@ -42,12 +35,27 @@ export function tonoDe(ids: readonly AcordeId[]): Tono {
       if (esCasa(C[0])) s += 3.2;
       if (esCasa(C[C.length - 1])) s += 2;
       s += (C.filter(esCasa).length / C.length) * 3;
-      if (s > ms) {
-        ms = s;
-        mejor = { r, mo };
-      }
+      l.push({ k: { r, mo }, s });
     }
   }
+  return l;
+}
+
+/**
+ * Adivina el tono de una progresión. Puntúa cada tónica y modo según cuántas
+ * notas de los acordes entran en la escala y si el primer y el último acorde
+ * son la casa. Si casi todo es dominante, lo toma como blues.
+ */
+export function tonoDe(ids: readonly AcordeId[]): Tono {
+  const C = ids.map(acorde);
+  const dom = C.filter((c) => "79".includes(c.q)).length;
+  let mejor: Tono = { r: 9, mo: "menor" };
+  let ms = -1e9;
+  for (const { k, s } of puntajes(C))
+    if (s > ms) {
+      ms = s;
+      mejor = k;
+    }
   if (dom >= C.length * 0.6 && C.length > 2) {
     const n: Record<number, number> = {};
     C.forEach((c) => (n[c.r] = (n[c.r] || 0) + 1));
@@ -55,6 +63,60 @@ export function tonoDe(ids: readonly AcordeId[]): Tono {
     if (n[r] >= C.length / 4) mejor = { r, mo: "blues" };
   }
   return mejor;
+}
+
+export const mismoTono = (a: Tono, b: Tono) => a.r == b.r && a.mo == b.mo;
+
+/**
+ * Qué parte de las notas de los acordes queda fuera de la escala (0 a 1). En
+ * blues los acordes van con la tercera mayor contra la escala menor: ese
+ * roce es el estilo, no cuenta.
+ */
+export function choque(ids: readonly AcordeId[], k: Tono): number {
+  const f = k.mo == "blues" ? [0, 2, 3, 4, 5, 6, 7, 9, 10] : MODOS[k.mo].f;
+  const notas = ids.flatMap((id) => {
+    const c = acorde(id);
+    return c.t.map((x) => md(c.r + x - k.r));
+  });
+  return notas.filter((x) => !f.includes(x)).length / (notas.length || 1);
+}
+
+/**
+ * Si la guitarra y los acordes suenan en tonos distintos: muchas notas de los
+ * acordes quedan afuera de la escala, y hay otro tono donde entran bastante
+ * mejor. El que se detecta de los acordes nunca se discute.
+ */
+export function desencontrados(ids: readonly AcordeId[], k: Tono): boolean {
+  const x = choque(ids, k);
+  if (x <= 0.2 || mismoTono(k, tonoDe(ids))) return false;
+  const otros = puntajes(ids.map(acorde)).map((o) => choque(ids, o.k));
+  return x > Math.min(...otros) + 0.1;
+}
+
+/**
+ * Los otros tonos en que pueden estar los mismos acordes (La menor y Do
+ * mayor usan las mismas notas): los mayores y menores, y los demás modos si
+ * su acorde está en la canción, que chocan tan poco como k. De más a menos probable.
+ */
+export function otrosTonos(
+  ids: readonly AcordeId[],
+  k: Tono,
+  cuantos = 3,
+): Tono[] {
+  const C = ids.map(acorde);
+  const tope = Math.min(choque(ids, k), choque(ids, tonoDe(ids))) + 0.001;
+  return puntajes(C)
+    .filter(
+      (x) =>
+        !mismoTono(x.k, k) &&
+        (x.k.mo == "mayor" ||
+          x.k.mo == "menor" ||
+          C.some((c) => c.r == x.k.r)) &&
+        choque(ids, x.k) <= tope,
+    )
+    .sort((a, b) => b.s - a.s)
+    .slice(0, cuantos)
+    .map((x) => x.k);
 }
 
 /** Acordes propios del tono, uno por grado de la escala. */

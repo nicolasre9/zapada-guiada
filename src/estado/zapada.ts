@@ -28,7 +28,7 @@ import type { Efectos, EstiloEnlaces } from "@/components/mastil/tipos";
 export type { Efectos, EstiloEnlaces };
 
 export type Modo = "libre" | "preg" | "solo" | "riff" | "base";
-export type Etiqueta = "nota" | "traste" | "grado";
+export type Etiqueta = "nota" | "traste" | "grado" | "dedo";
 
 export interface Volumenes {
   /** Guitarra guía, guitarra de la banda, atmósfera, bajo y batería. */
@@ -62,6 +62,8 @@ export interface EstadoZapada {
   int: number;
   /** En Libre: en vez de la banda, solo el clic del metrónomo. */
   clic: boolean;
+  /** La tablatura siempre a la vista, abajo (en Libre, Frases y Solo). */
+  flo: boolean;
   /** Cómo se ven las tomas: por compases (con los acordes) o corrida. */
   tv: "compases" | "corrida";
   /** Notas a la vista: 0 tres, 1 cinco, 2 pentatónica, 3 escala completa. */
@@ -116,6 +118,7 @@ export function porDefecto(): EstadoZapada {
     snd: "auto",
     int: 1,
     clic: false,
+    flo: true,
     tv: "compases",
     lvl: 1,
     zona: "todo",
@@ -189,7 +192,8 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   if (S.tv != "corrida") S.tv = "compases";
   // antes de v2 el modo era otro concepto
   if (!o.v2) S.mode = "libre";
-  if ((S.lab as string) == "dedo") S.lab = "nota";
+  if (!["nota", "traste", "grado", "dedo"].includes(S.lab)) S.lab = "nota";
+  if (S.flo !== false) S.flo = true;
   // en v3 se sumó la zona "al aire": las demás se corrieron un lugar
   if (!o.v3 && S.zona != "todo") S.zona = String(+S.zona + 1);
   S.v3 = 1;

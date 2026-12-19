@@ -11,7 +11,6 @@
 import { useEffect, useRef, useState } from "react";
 
 import {
-  Campo,
   Desplegable,
   Nota,
   Plegable,
@@ -44,6 +43,8 @@ import {
   textoDelAcorde,
   textoDelCambio,
 } from "./compases";
+import { SOBRE_EL_TIPO } from "./ayudas";
+import { CampoConAyuda, ConAyuda } from "./BotonAyuda";
 import { FILA } from "./DatosCancion";
 
 /** El compás elegido, dentro de la canción (que puede haber quedado más corta). */
@@ -143,7 +144,9 @@ export function CompasPorCompas() {
     acciones.cambiarAcordeCompas(r + ":" + q);
   return (
     <>
-      <h2 className="mt-8 mb-3">Compás por compás</h2>
+      <ConAyuda de="compases" className="mt-8 mb-3">
+        <h2>Compás por compás</h2>
+      </ConAyuda>
       <div id="cards" className="grid grid-cols-4 gap-2 max-[620px]:gap-1.25">
         {song.c.map((_, b) => {
           const v = forma(b);
@@ -262,32 +265,42 @@ export function CompasPorCompas() {
       </div>
       <Plegable titulo="Otro acorde">
         <div className="grid grid-cols-4 items-end gap-x-4 gap-y-3.5 pb-2.5 max-[820px]:grid-cols-2">
-          <Campo titulo="Fundamental" etiqueta>
-            <Desplegable
-              className="bg-deep"
-              value={A.r}
-              onChange={(e) => otro(+e.target.value, A.q)}
-            >
-              {cifrado.map((x, i) => (
-                <option key={i} value={i}>
-                  {`${x} (${notas[i]})`}
-                </option>
-              ))}
-            </Desplegable>
-          </Campo>
-          <Campo titulo="Tipo" etiqueta>
-            <Desplegable
-              className="bg-deep"
-              value={A.q}
-              onChange={(e) => otro(A.r, e.target.value)}
-            >
-              {TIPOS.map(([q, n]) => (
-                <option key={q} value={q}>
-                  {n}
-                </option>
-              ))}
-            </Desplegable>
-          </Campo>
+          <CampoConAyuda titulo="Fundamental" de="fundamental">
+            {(id) => (
+              <Desplegable
+                id={id}
+                className="bg-deep"
+                value={A.r}
+                onChange={(e) => otro(+e.target.value, A.q)}
+              >
+                {cifrado.map((x, i) => (
+                  <option key={i} value={i}>
+                    {`${x} (${notas[i]})`}
+                  </option>
+                ))}
+              </Desplegable>
+            )}
+          </CampoConAyuda>
+          <CampoConAyuda
+            titulo="Tipo"
+            de="tipo"
+            ahora={[nombreAcorde(A, cifrado), SOBRE_EL_TIPO[A.q]]}
+          >
+            {(id) => (
+              <Desplegable
+                id={id}
+                className="bg-deep"
+                value={A.q}
+                onChange={(e) => otro(A.r, e.target.value)}
+              >
+                {TIPOS.map(([q, n]) => (
+                  <option key={q} value={q}>
+                    {n}
+                  </option>
+                ))}
+              </Desplegable>
+            )}
+          </CampoConAyuda>
         </div>
       </Plegable>
     </>
@@ -392,7 +405,8 @@ function TablaCompas({
   );
 }
 
-const ROTULO = "mt-3.5 mb-1.5 block text-sm font-semibold text-soft";
+const ROTULO = "mt-3.5 mb-1.5";
+const ROTULO_TEXTO = "text-sm font-semibold text-soft";
 
 /** El color de cada casillero pintado: golpe, apagado o nota suelta. */
 const PINTADO: Record<string, string> = {
@@ -417,7 +431,9 @@ export function ManoDerecha() {
   };
   return (
     <Plegable id="mdd" titulo="La mano derecha">
-      <span className={ROTULO}>Patrones</span>
+      <ConAyuda de="patrones" className={ROTULO}>
+        <span className={ROTULO_TEXTO}>Patrones</span>
+      </ConAyuda>
       <Segmentado
         id="pre"
         etiqueta="Patrones"
@@ -425,7 +441,9 @@ export function ManoDerecha() {
         opciones={Object.keys(PATRONES).map((n) => [n, n] as const)}
         onCambio={(n) => acciones.cambiarPatron(PATRONES[n])}
       />
-      <span className={ROTULO}>Golpe para pintar</span>
+      <ConAyuda de="pintar" className={ROTULO}>
+        <span className={ROTULO_TEXTO}>Golpe para pintar</span>
+      </ConAyuda>
       <Segmentado
         id="br"
         etiqueta="Golpe para pintar"
