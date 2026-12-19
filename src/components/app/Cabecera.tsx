@@ -27,6 +27,22 @@ export function Cabecera() {
   const modo = useZapada((s) => s.mode);
   // en Canción y Riffs el mástil es una franja: no hay lugar para la posición
   const conPosicion = modo != "base" && modo != "riff";
+  // con la tablatura flotante el mástil es más bajo: a la derecha la posición
+  // caería sobre los números de los trastes, así que va al lado del acorde
+  const flotante = useZapada((s) => s.flo);
+  const laPosicion = (
+    <span
+      id="pos"
+      className={cn(
+        "text-lg leading-tight font-semibold",
+        flotante
+          ? "ml-4 whitespace-nowrap"
+          : "max-[620px]:absolute max-[620px]:right-4 max-[620px]:bottom-2 max-[620px]:text-[15px]",
+      )}
+    >
+      {posicion}
+    </span>
+  );
   return (
     <div
       id="hd"
@@ -34,7 +50,12 @@ export function Cabecera() {
     >
       <div
         id="hl"
-        className="max-[620px]:flex max-[620px]:flex-wrap max-[620px]:items-baseline"
+        className={cn(
+          "max-[620px]:flex max-[620px]:flex-wrap max-[620px]:items-baseline",
+          // en el celular no hay lugar para las dos cosas: el acorde que suena
+          // ya se ve en los compases
+          conPosicion && flotante && "max-[620px]:hidden",
+        )}
       >
         <h1 className="font-sans leading-none max-[620px]:basis-full">
           <button
@@ -57,6 +78,7 @@ export function Cabecera() {
         <span id="cx" className="whitespace-nowrap text-soft">
           {despues && "después, " + despues}
         </span>
+        {conPosicion && flotante && laPosicion}
       </div>
       <div
         id="hr"
@@ -64,14 +86,7 @@ export function Cabecera() {
       >
         <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
         <Compases />
-        {conPosicion && (
-          <span
-            id="pos"
-            className="text-lg leading-tight font-semibold max-[620px]:absolute max-[620px]:right-4 max-[620px]:bottom-2 max-[620px]:text-[15px]"
-          >
-            {posicion}
-          </span>
-        )}
+        {conPosicion && !flotante && laPosicion}
       </div>
     </div>
   );

@@ -25,9 +25,13 @@ import {
   acorde as acordeBase,
   armar as armarRiff,
   crearAzar,
+  dedoDe,
   formasDeLaCancion,
   kind,
+  manoDeZona,
+  manoInicial,
   md,
+  moverMano,
   nombreAcorde,
   notacionDe,
   nuevoRiff,
@@ -42,6 +46,7 @@ import {
   type NotaMastil,
   type Riff,
   type Tema,
+  type Toma,
 } from "@/core";
 import * as afinador from "@/estado/afinador";
 import { tiendaCompas } from "@/estado/compas";
@@ -49,6 +54,12 @@ import { ahora, registrarToque, tiendaMastil } from "@/estado/mastil";
 import { tiendaMicrofono } from "@/estado/microfono";
 import { abrirPanel, textoDe, tiendaPantalla } from "@/estado/pantalla";
 import { registrarAcciones } from "@/estado/puente";
+import {
+  dejarRegistro,
+  olvidarRegistro,
+  registrada,
+  tiendaRegistro,
+} from "@/estado/registro";
 import { tiendaRiff } from "@/estado/riff";
 import { tiendaSolo } from "@/estado/solo";
 import { tiendaTablatura } from "@/estado/tablatura";
@@ -94,7 +105,7 @@ import {
   type NotaDeFrase,
 } from "./escena";
 import { EditorDeRiff } from "./fabrica";
-import { Grabadora } from "./grabadora";
+import { Grabadora, sumarSuelta } from "./grabadora";
 import { Improvisador } from "./improvisacion";
 import { OidoDeLaApp, tapaLaGuitarra } from "./oido";
 import { Reproductor } from "./reproductor";
@@ -107,7 +118,6 @@ import {
   vePregunta,
   veRespuesta,
   type AcordeConNombre,
-  type Aviso,
 } from "./tocada";
 import { LoQueTocas, idDeNota } from "./toques";
 import { botones, compases, notaDelRiff, tablatura } from "./vista";
@@ -147,8 +157,17 @@ export function iniciarZapada() {
   iniciarTomas();
   /* la grabadora de tomas (en Libre): se usa desde la tocada, el mástil y la barra */
   const GR = new Grabadora();
-  /** La canción, el tempo y el acompañamiento con que empezó la grabación. */
-  let alGrabar: { cancion: Tema; bpm: number; clic: boolean } | null = null;
+  /** La canción, el tempo y el acompañamiento de lo que se va tocando. */
+  let alGrabar: {
+    cancion: Tema;
+    bpm: number;
+    clic: boolean;
+    guardable: boolean;
+  } | null = null;
+  /** El acorde de cada compás desde que arrancó la banda. */
+  let acordesTocados: string[] = [];
+  /** La última nota tocada con la banda parada: en qué toma y a qué hora. */
+  let suelta: { id: string; t: number } | null = null;
   /** El compás elegido en el editor de la canción. */
   let sel = 0;
   let formas: Record<string, ReturnType<typeof versiones>> = {};
@@ -363,15 +382,20 @@ export function iniciarZapada() {
         if (!TOC.marca) textoDe("tocar").textContent = "Parar";
         TOC.marca = x;
         alPaso(x.s);
+        // si ya no entra más, queda sin guardar y se sigue en otro registro
         if (GR.llena(x.s)) {
-          const a = terminarToma();
-          decir(a.titulo, a.texto);
+          cerrarRegistro();
+          abrirRegistro(x.s);
         }
       }
     }
     const z = TOC.progreso(now);
     if (z != null) {
       progreso(z);
+      if (GR.grabando)
+        tiendaRegistro.setState({
+          ahora: TOC.marca!.s - (TOC.marca!.s & 63) + z - GR.inicio,
+        });
       if (S.mode == "solo")
         progresoDelSolo((TOC.marca!.s - (TOC.marca!.s & 63) + z) / 64);
     }
@@ -393,6 +417,8 @@ export function iniciarZapada() {
       ),
     );
     TOC.empezar();
+    acordesTocados = [];
+    abrirRegistro(0);
     callar();
     textoDe("tocar").textContent = "…";
     RJ.iniciar({ bpm: S.bpm, cuenta: 4, alContar: cuenta, alPaso: paso });
@@ -400,8 +426,8 @@ export function iniciarZapada() {
     if (S.mode == "riff") publicarRiff();
   }
   function parar(termino?: boolean) {
-    // la toma se cierra antes de olvidar dónde iba; su aviso, al final
-    const aviso = GR.grabando ? terminarToma() : null;
+    // lo que se tocó se cierra antes de olvidar dónde iba
+    cerrarRegistro();
     TOC.parar();
     tiendaCompas.setState({ suena: null });
     RJ.parar();
@@ -419,9 +445,21 @@ export function iniciarZapada() {
     dibujarMastil();
     mostrarTablatura();
     if (S.mode == "riff") publicarRiff();
-    if (aviso) decir(aviso.titulo, aviso.texto);
   }
-  const alternar = () => (TOC.corriendo ? parar() : empezar());
+  function alternar() {
+    if (!TOC.corriendo) {
+      empezar();
+      return;
+    }
+    const antes = tiendaRegistro.getState().toma;
+    parar();
+    const { toma } = tiendaRegistro.getState();
+    if (S.mode == "libre" && toma && toma != antes)
+      decir(
+        "¿Te gustó lo que salió?",
+        `Quedó anotado: ${enNumeros(toma)}. Escuchalo y, si te gustó, guardalo.`,
+      );
+  }
   function quieta() {
     RO.quieta();
   }
@@ -481,6 +519,11 @@ export function iniciarZapada() {
     else if (a0 !== TOC.sonando) marcarNota();
     if (nb) acordeArriba();
     if (nb || a0 !== TOC.sonando || i == 12) dibujarMastil();
+    if (nb) {
+      acordesTocados[s >> 4] = cifrado(b);
+      acordesTocados[(s >> 4) + 1] = siguiente(b)[0];
+    }
+    publicarRegistro();
   }
   const decir = (titulo: string, texto: string) =>
     tiendaPantalla.setState({ titulo, texto });
@@ -624,6 +667,21 @@ export function iniciarZapada() {
     redibujar: () => dibujarMastil(),
     alTocarEnElSolo: (m) => delSolo.push({ m, sec: seccionActual() }),
   });
+  /** En qué traste está el índice (para decir con qué dedo va cada nota). */
+  let mano = 0;
+  function moverLaMano(c: Acorde) {
+    const trastes = mapa(c).map((n) => n.f);
+    const n = LT.ultima;
+    if (!n || !mano) mano = manoInicial(trastes);
+    if (!n) return;
+    // una frase de la página sale de una zona: la mano se para ahí
+    const e = TOC.sonando as { n: NotaMastil; P?: NotaMastil[] } | null;
+    const zona = e?.P && e.n.i == n.i ? manoDeZona(e.P.map((x) => x.f)) : null;
+    mano =
+      zona != null && dedoDe(n.f, zona) != null
+        ? zona
+        : moverMano(mano, n.f, trastes);
+  }
   function dibujarMastil() {
     const c = ch(TOC.actual.b);
     const oculta = S.ear && TOC.corriendo;
@@ -631,6 +689,7 @@ export function iniciarZapada() {
     const a = sonando && !oculta ? sonando.n : null;
     LT.verSonando(TOC.sonando, a);
     const suena = a && enLaVista(a) ? idDeNota(a) : -1;
+    if (S.lab == "dedo") moverLaMano(c);
     const E = escenaDelMastil({
       acorde: c,
       siguiente:
@@ -641,6 +700,7 @@ export function iniciarZapada() {
       suena,
       tocada: LT.resaltada,
       etiqueta: S.lab,
+      mano,
       nombres: NOM,
       zonaDelSolo: S.mode == "solo" ? new Set(zonaClara().map(idDeNota)) : null,
       ultima: LT.ultima,
@@ -675,17 +735,23 @@ export function iniciarZapada() {
       SO.notaDelMastil(n.m);
     }
     LT.tocar(n, mic);
-    // en esta versión se graba lo que tocás en la pantalla, no el micrófono
+    // en esta versión se anota lo que tocás en la pantalla, no el micrófono
     if (!mic && GR.grabando) {
       const st = TOC.semicorcheaDe(
         C.currentTime - (C.outputLatency || 0),
         false,
       );
-      if (st != null) GR.tuya(st, n);
+      if (st != null) {
+        GR.tuya(st, n);
+        publicarRegistro();
+      }
     }
-    // con el cursor puesto en una toma abierta (y la banda parada), la nota se agrega ahí
-    if (!mic && !GR.grabando && !TOC.corriendo && S.mode == "libre")
-      agregarEnElCursor(n.s, n.f);
+    // con la banda parada: si hay una toma abierta con el cursor puesto, la
+    // nota se agrega ahí; si no, se anota como el resto
+    if (!mic && !TOC.corriendo && S.mode == "libre") {
+      if (tiendaToma.getState().cursor) agregarEnElCursor(n.s, n.f);
+      else anotarSuelta(n);
+    }
   }
   tiendaMastil.setState({
     alTocar: (i) => tocarNota(TODAS_LAS_NOTAS[i], false),
@@ -1161,56 +1227,53 @@ export function iniciarZapada() {
       } else empezar();
     } else textoDe("texto").textContent = "Cambia en la próxima vuelta.";
   };
-  /* ---------- tomas: grabar lo que se toca en Libre ---------- */
-  const publicarGrabacion = () =>
-    tiendaPantalla.setState({ grabando: GR.grabando });
-  function grabar() {
-    if (S.mode != "libre") return;
-    if (GR.grabando) {
-      const a = terminarToma();
-      decir(a.titulo, a.texto);
-      return;
-    }
-    // se avisa antes de grabar, para no perder lo que se toque
-    if (!hayLugar()) {
-      decir(
-        "No hay lugar para otra toma",
-        `Ya tenés ${MAX_TOMAS} tomas guardadas. Borrá alguna para grabar otra.`,
-      );
-      return;
-    }
+  /* ---------- lo que se va tocando: se anota siempre y se guarda después ---------- */
+  /** Cuántos compases de lo último se publican (lo que entra en la pantalla). */
+  const COMPASES_A_LA_VISTA = 10;
+  const enNumeros = (t: Pick<Toma, "notas" | "compases">) =>
+    `${t.notas.length} ${t.notas.length == 1 ? "nota" : "notas"} en ${t.compases} ${t.compases == 1 ? "compás" : "compases"}`;
+  const copia = () => JSON.parse(JSON.stringify(S.song)) as Tema;
+  /** Empieza a anotar, si en este modo tocás vos (o la página improvisa). */
+  function abrirRegistro(st: number) {
+    const libre = S.mode == "libre";
+    if (!libre && !(S.mode == "solo" && S.who == "yo")) return;
     alGrabar = {
-      cancion: JSON.parse(JSON.stringify(S.song)) as Tema,
+      cancion: copia(),
       bpm: S.bpm,
       clic: !!S.clic,
+      guardable: libre,
     };
-    if (!TOC.corriendo) {
-      empezar();
-      GR.empezar(0);
-    } else GR.empezar(TOC.marca ? TOC.marca.s : 0);
-    publicarGrabacion();
-    decir(
-      "Grabando",
-      "Tocá en el mástil o dejá que improvise la página. Para terminar, apretá Grabar otra vez o Parar.",
-    );
+    GR.empezar(st);
+    tiendaRegistro.setState({ ahora: 0 });
+    publicarRegistro();
   }
-  /** Deja de grabar y guarda la toma (si se tocó algo). Devuelve qué avisar. */
-  function terminarToma(): Aviso {
+  function publicarRegistro() {
+    if (!GR.grabando) return;
+    const st = TOC.marca ? TOC.marca.s : -1;
+    const paso = Math.max(-1, st - GR.inicio);
+    const base = Math.max(0, (paso >> 4) - COMPASES_A_LA_VISTA);
+    tiendaRegistro.setState({
+      vivo: {
+        base,
+        notas: GR.mirar(st + 1, base * 16),
+        acordes: acordesTocados.slice(GR.inicio >> 4),
+        paso,
+        cuantas: GR.cuantas,
+        guardable: !!alGrabar?.guardable,
+      },
+    });
+  }
+  /** Deja de anotar. Devuelve lo que quedó, o null si no se tocó nada. */
+  function terminarRegistro(): Toma | null {
     const r = GR.terminar(TOC.marca ? TOC.marca.s + 1 : TOC.st);
-    publicarGrabacion();
     const x = alGrabar;
     alGrabar = null;
-    if (!r || !x)
-      return {
-        titulo: "No se grabó nada",
-        texto:
-          "Mientras grabás, tocá notas en el mástil o dejá que improvise la página.",
-      };
-    const n = nombreNuevo(x.cancion.n);
-    guardarToma({
+    tiendaRegistro.setState({ vivo: null });
+    if (!r || !x?.guardable) return null;
+    return {
       ...tomaVacia({
         id: nuevoId(),
-        n,
+        n: x.cancion.n,
         creada: Date.now(),
         bpm: x.bpm,
         acomp: x.clic ? "clic" : "banda",
@@ -1220,23 +1283,94 @@ export function iniciarZapada() {
         compases: r.compases,
       }),
       notas: r.notas,
-    });
-    if (tiendaTomas.getState().sinGuardar)
-      return {
-        titulo: "La toma no se pudo guardar",
-        texto: `${n} está en la lista, pero el navegador no tiene más lugar: si cerrás la página se pierde. Borrá alguna toma y se guarda sola.`,
-      };
-    return {
-      titulo: "Toma guardada",
-      texto: `${n}: ${r.notas.length} ${r.notas.length == 1 ? "nota" : "notas"} en ${r.compases} ${r.compases == 1 ? "compás" : "compases"}.`,
     };
+  }
+  /** Al parar (o si ya no entra más): lo tocado queda a mano, sin guardar. */
+  function cerrarRegistro() {
+    if (!GR.grabando) return;
+    const t = terminarRegistro();
+    if (t) dejarRegistro(t);
+  }
+  /**
+   * Una nota tocada con la banda parada. Se suma a lo último que se tocó, con
+   * el tiempo que pasó desde la anterior; si la canción cambió, empieza otra.
+   */
+  function anotarSuelta(n: NotaMastil) {
+    const t = ahora();
+    const ultima = tiendaRegistro.getState().toma;
+    const misma =
+      ultima &&
+      ultima.cancion.c.join() == S.song.c.join() &&
+      ultima.cancion.k.r == S.song.k.r &&
+      ultima.cancion.k.mo == S.song.k.mo;
+    const hueco =
+      misma && suelta?.id == ultima.id
+        ? (t - suelta.t) / (15 / ultima.bpm)
+        : null;
+    let nueva = misma ? sumarSuelta(ultima, n, hueco) : null;
+    if (nueva) tiendaRegistro.setState({ toma: nueva });
+    else {
+      nueva = sumarSuelta(
+        tomaVacia({
+          id: nuevoId(),
+          n: S.song.n,
+          creada: Date.now(),
+          bpm: S.bpm,
+          acomp: "clic",
+          cancion: copia(),
+          desde: indice(TOC.actual.b),
+        }),
+        n,
+        null,
+      )!;
+      dejarRegistro(nueva);
+    }
+    suelta = { id: nueva.id, t };
+  }
+  function guardarRegistro(id?: string) {
+    // se avisa antes de cortar, para no perder lo que se tocó
+    if (!hayLugar()) {
+      decir(
+        "No hay lugar para otra toma",
+        `Ya tenés ${MAX_TOMAS} tomas guardadas. Borrá alguna y volvé a guardar: lo que tocaste sigue ahí.`,
+      );
+      return;
+    }
+    let t: Toma | null | undefined;
+    if (id != null) t = registrada(id);
+    else if (GR.grabando) {
+      if (!alGrabar?.guardable) return;
+      // con la banda sonando se guarda hasta acá y se sigue anotando
+      t = terminarRegistro();
+      abrirRegistro(TOC.marca ? TOC.marca.s : 0);
+    } else t = tiendaRegistro.getState().toma;
+    if (!t) {
+      decir(
+        "Todavía no hay nada para guardar",
+        "Tocá notas en el mástil o dejá que improvise la página: se va anotando solo.",
+      );
+      return;
+    }
+    const n = nombreNuevo(t.cancion.n);
+    guardarToma({ ...t, n, creada: Date.now() });
+    olvidarRegistro(t.id);
+    if (tiendaTomas.getState().sinGuardar)
+      decir(
+        "La toma no se pudo guardar",
+        `${n} está en la lista, pero el navegador no tiene más lugar: si cerrás la página se pierde. Borrá alguna toma y se guarda sola.`,
+      );
+    else
+      decir(
+        "Toma guardada",
+        `${n}: ${enNumeros(t)}. La tenés abajo, en Tomas.`,
+      );
   }
 
   /* ---------- tomas: escucharlas ---------- */
   /** Escuchar lenta: como la frase de la tablatura. */
   const LENTA = 0.6;
   function escucharToma(id: string, lenta: boolean) {
-    const t = tomaGuardada(id);
+    const t = tomaGuardada(id) ?? registrada(id);
     if (!t) return;
     audio();
     if (TOC.corriendo) parar();
@@ -1276,13 +1410,18 @@ export function iniciarZapada() {
   // si se borra la que suena, se corta; si se edita, suena la versión nueva
   tiendaTomas.subscribe(({ lista }) => {
     if (!RP.toma) return;
-    const t = lista.find((x) => x.id == RP.toma!.id);
+    const id = RP.toma.id;
+    const t = lista.find((x) => x.id == id) ?? registrada(id);
     if (!t) pararToma();
     else if (t != RP.toma) RP.cambiar(t);
   });
 
   registrarAcciones({
-    grabar,
+    guardarRegistro,
+    descartarRegistro: (id) => {
+      if (RP.toma?.id == id) pararToma();
+      olvidarRegistro(id);
+    },
     escucharToma,
     pararToma,
     tocar: alternar,
@@ -1376,7 +1515,12 @@ export function iniciarZapada() {
       esperaDificultad = setTimeout(dificultadNueva, 300);
     }
     if (h("parl") || h("dev")) reabrir();
+    // lo que se va tocando se guarda con el último tempo y acompañamiento
+    if (alGrabar && h("bpm")) alGrabar.bpm = S.bpm;
+    if (alGrabar && h("clic")) alGrabar.clic = !!S.clic;
     if (h("who")) {
+      cerrarRegistro();
+      if (TOC.corriendo) abrirRegistro(TOC.marca ? TOC.marca.s : 0);
       barra();
       TOC.sonando = null;
       compasesArriba();

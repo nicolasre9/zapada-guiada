@@ -15,6 +15,17 @@ const ANTES = 14;
 const DESPUES = 6;
 /** En la vista corrida, cuánto ocupa cada compás. */
 const ANCHO_CORRIDO = 180;
+/**
+ * En una sola fila (la tablatura flotante) cada semicorchea ocupa lo mismo,
+ * también al cambiar de compás: así se desplaza pareja mientras suena.
+ */
+const ANCHO_DE_FILA = 288;
+const ANTES_EN_FILA = 12;
+/** Dónde cae la semicorchea b (con fracción) en la fila. */
+export const xEnFila = (b: number) =>
+  1 + ANTES_EN_FILA + (b * ANCHO_DE_FILA) / 16;
+/** Dónde empieza el compás k en la fila. */
+export const xDelCompas = (k: number) => k * ANCHO_DE_FILA;
 
 /** Altura de la línea de los acordes y de los números de compás. */
 export const Y_CIFRADO = 17;
@@ -64,6 +75,9 @@ export interface DibujoToma {
   /** Sin compases ni acordes: un solo renglón que se desplaza. */
   corrida: boolean;
   porRenglon: number;
+  /** Margen de cada compás antes de la primera semicorchea y después de la última. */
+  antes: number;
+  despues: number;
   cuerdas: number[];
   renglones: Renglon[];
 }
@@ -73,13 +87,21 @@ export const compasesPorRenglon = (ancho: number) =>
   Math.max(1, Math.min(4, Math.floor((ancho - 2) / ANCHO_DE_COMPAS)));
 
 /** Dónde cae la semicorchea b (con fracción) dentro de su renglón. */
-function posicion(b: number, ancho: number, porRenglon: number) {
+function posicion(
+  b: number,
+  {
+    ancho,
+    porRenglon,
+    antes,
+    despues,
+  }: Pick<DibujoToma, "ancho" | "porRenglon" | "antes" | "despues">,
+) {
   const W = (ancho - 2) / porRenglon;
   const c = Math.floor(b / 16);
   const r = Math.floor(c / porRenglon);
   const j = c - r * porRenglon;
   const q = b - c * 16;
-  return { r, x: 1 + j * W + ANTES + (q * (W - ANTES - DESPUES)) / 16 };
+  return { r, x: 1 + j * W + antes + (q * (W - antes - despues)) / 16 };
 }
 
 /**
@@ -88,7 +110,7 @@ function posicion(b: number, ancho: number, porRenglon: number) {
  */
 export function lugarDe(d: DibujoToma, k: number) {
   if (!d.renglones.length || k < 0) return null;
-  const { r, x } = posicion(k, d.ancho, d.porRenglon);
+  const { r, x } = posicion(k, d);
   return r < d.renglones.length ? { renglon: r, x } : null;
 }
 
@@ -102,7 +124,7 @@ export function lugarDelCursor(d: DibujoToma, b: number) {
   const l = lugarDe(d, fin - 1);
   if (!l) return null;
   const W = (d.ancho - 2) / d.porRenglon;
-  return { renglon: l.renglon, x: l.x + (W - ANTES - DESPUES) / 16 };
+  return { renglon: l.renglon, x: l.x + (W - d.antes - d.despues) / 16 };
 }
 
 /**
@@ -123,7 +145,7 @@ export function puntoDe(d: DibujoToma, r: number, x: number, y: number) {
     0,
     Math.min(
       ultimo ? 16 : 15,
-      Math.round(((x - 1 - j * W - ANTES) * 16) / (W - ANTES - DESPUES)),
+      Math.round(((x - 1 - j * W - d.antes) * 16) / (W - d.antes - d.despues)),
     ),
   );
   const s = Math.max(1, Math.min(6, Math.round((y - lineaDe(1)) / 16) + 1));
@@ -133,25 +155,31 @@ export function puntoDe(d: DibujoToma, r: number, x: number, y: number) {
 /**
  * La toma dibujada en renglones. `cifrado(k)` es el nombre del acorde del
  * compás k de la toma. Corrida, va en un solo renglón, sin acordes (el
- * componente tampoco dibuja las barras de compás).
+ * componente tampoco dibuja las barras de compás). En `fila` también es un
+ * solo renglón, con sus compases y acordes, del largo de la toma.
  */
 export function dibujarToma(
   t: Pick<Toma, "compases" | "notas">,
   disponible: number,
   cifrado: (k: number) => string,
   corrida = false,
+  fila = false,
 ): DibujoToma {
   // corrida: todo en un renglón, más ancho que la pantalla si hace falta
-  const ancho = corrida
-    ? Math.max(disponible, 2 + t.compases * ANCHO_CORRIDO)
-    : disponible;
-  const porRenglon = corrida ? t.compases : compasesPorRenglon(ancho);
+  const ancho = fila
+    ? 2 + t.compases * ANCHO_DE_FILA
+    : corrida
+      ? Math.max(disponible, 2 + t.compases * ANCHO_CORRIDO)
+      : disponible;
+  const porRenglon = corrida || fila ? t.compases : compasesPorRenglon(ancho);
   const W = (ancho - 2) / porRenglon;
   const d: DibujoToma = {
     ancho,
     compases: t.compases,
     corrida,
     porRenglon,
+    antes: fila ? ANTES_EN_FILA : ANTES,
+    despues: fila ? -ANTES_EN_FILA : DESPUES,
     cuerdas: [1, 2, 3, 4, 5, 6].map(lineaDe),
     renglones: [],
   };
@@ -174,7 +202,7 @@ export function dibujarToma(
       rotulos: [],
     });
   }
-  const X = (b: number) => posicion(b, ancho, porRenglon);
+  const X = (b: number) => posicion(b, d);
   /** El final del compás en que suena la nota: más allá no se dibuja. */
   const finDelCompas = (b: number) => X(Math.floor(b / 16) * 16 + 16).x;
 

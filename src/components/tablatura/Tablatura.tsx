@@ -20,6 +20,8 @@ import { ALTO, anchoDe, dibujar } from "./dibujo";
 export function Tablatura() {
   const t = useTablatura((s) => s);
   const riff = useZapada((s) => s.mode == "riff");
+  // con la tablatura flotante, la frase se ve ahí: acá quedan los controles
+  const flotante = useZapada((s) => s.flo) && !riff;
   if (!t.visible) return null;
   const oculto = !t.parado && "invisible";
   return (
@@ -27,10 +29,10 @@ export function Tablatura() {
       <div className="in">
         <div className="flex items-center justify-between gap-2.5">
           <b id="th" className="text-[15px] font-semibold text-soft">
-            {t.titulo}
+            {flotante ? "La frase está en la tablatura de abajo" : t.titulo}
           </b>
           <span id="tn" className="flex-1 font-bold text-moon">
-            {t.tecnica}
+            {!flotante && t.tecnica}
           </span>
           <Button
             type="button"
@@ -43,7 +45,7 @@ export function Tablatura() {
             Escuchar sola
           </Button>
         </div>
-        <Pentagrama />
+        {!flotante && <Pentagrama />}
         <div
           id="dr"
           className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2"
@@ -74,7 +76,7 @@ export function Tablatura() {
 
 const RAYA = "#55797f";
 
-function Pentagrama() {
+export function Pentagrama({ fondo = "var(--sea)" }: { fondo?: string }) {
   const t = useTablatura((s) => s);
   const caja = useRef<HTMLDivElement>(null);
   const [contenedor, setContenedor] = useState(0);
@@ -173,7 +175,7 @@ function Pentagrama() {
               {n.cajas.map((c) => (
                 <g key={c.y}>
                   <rect
-                    fill={on ? "var(--moon)" : "var(--sea)"}
+                    fill={on ? "var(--moon)" : fondo}
                     x={c.x}
                     y={c.y}
                     width={c.w}

@@ -26,6 +26,7 @@ const datos = (o: Partial<DatosDelMastil> = {}): DatosDelMastil => ({
   suena: -1,
   tocada: null,
   etiqueta: "nota",
+  mano: 5,
   nombres: NOTAS_SOSTENIDOS,
   zonaDelSolo: null,
   ultima: null,
@@ -33,6 +34,16 @@ const datos = (o: Partial<DatosDelMastil> = {}): DatosDelMastil => ({
 });
 
 describe("escena del mástil", () => {
+  it("puede decir con qué dedo va cada nota, según dónde está la mano", () => {
+    const { notas } = escenaDelMastil(datos({ etiqueta: "dedo", mano: 5 }));
+    for (const n of notas.filter((n) => n.f >= 5))
+      expect(n.etiqueta).toBe(String(n.f - 4));
+    expect(notas.find((n) => n.f == 8)!.descripcion).toMatch(/, dedo 4$/);
+    // con la mano lejos, no se llega
+    const l = escenaDelMastil(datos({ etiqueta: "dedo", mano: 12 })).notas;
+    expect(l.every((n) => n.etiqueta == "")).toBe(true);
+  });
+
   it("muestra las notas del mapa con su función y descripción", () => {
     const { notas } = escenaDelMastil(datos());
     const reales = notas.filter((n) => !n.fantasma);

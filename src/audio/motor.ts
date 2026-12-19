@@ -111,6 +111,9 @@ export class MotorAudio {
   private sinteticas = new Map<string, AudioBuffer>();
   private bancos: Partial<Record<InstrumentoId, Banco>> = {};
   private listo = false;
+  /** Si ya se fijaron los volúmenes una vez, y la espera para fijarlos. */
+  private conVolumen = false;
+  private esperaVolumen: ReturnType<typeof setTimeout> | undefined;
   /** Capas de cada pieza de la batería y su ganancia para igualarlas. */
   private kit: Partial<Record<PiezaKit, { capas: AudioBuffer[]; nf: number }>> =
     {};
@@ -215,10 +218,34 @@ export class MotorAudio {
     if (this.listo) this.delay.delayTime.rampTo(Math.min(1.9, 45 / bpm), 0.05);
   }
 
+  /**
+   * Los volúmenes van directo al nodo del navegador y no con una rampa de
+   * Tone: Chrome pierde las rampas de un canal por el que todavía no pasa
+   * sonido, y al empezar dejaba en 0 la guitarra guía y la atmósfera. La
+   * primera vez se fijan de una; después se acercan de a poco (sin
+   * chasquidos) y al final se fijan igual, por si el canal estaba en silencio.
+   */
   volumenes(v: Volumenes) {
     if (!this.listo) return;
-    for (const k of ["l", "a", "b", "d", "c"] as const)
-      this.bus[k].gain.rampTo((v[k] / 100) ** 1.6, 0.03);
+    const buses = (["l", "a", "b", "d", "c"] as const).map(
+      (k) =>
+        [(this.bus[k].input as GainNode).gain, (v[k] / 100) ** 1.6] as const,
+    );
+    const fijar = () => {
+      for (const [p, x] of buses) {
+        p.cancelScheduledValues(0);
+        p.value = x;
+      }
+    };
+    clearTimeout(this.esperaVolumen);
+    if (!this.conVolumen) {
+      this.conVolumen = true;
+      fijar();
+      return;
+    }
+    const t = this.ctx.currentTime;
+    for (const [p, x] of buses) p.setTargetAtTime(x, t, 0.015);
+    this.esperaVolumen = setTimeout(fijar, 150);
   }
 
   /* ---------- muestras ---------- */

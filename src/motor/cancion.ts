@@ -6,7 +6,9 @@
 import {
   GENEROS,
   acorde,
+  desencontrados,
   md,
+  mismoTono,
   pega,
   propios,
   tonoDe,
@@ -15,6 +17,7 @@ import {
   type GeneroId,
   type ModoId,
   type Tema,
+  type Tono,
 } from "@/core";
 
 /** Lo que estos cambios tocan del estado de la app. */
@@ -53,6 +56,17 @@ export function cambiarCancion(s: Tema, f: (s: Tema) => void) {
   ajustar(s);
 }
 
+/**
+ * Un cambio de acordes de a uno: si el tono era el que se detecta (como en
+ * todas las canciones de la lista), sigue a los acordes nuevos; si no, la
+ * guitarra quedaría tocando en el tono de antes. Si lo habías elegido vos y
+ * es otro, se respeta.
+ */
+function cambiarCompases(s: Tema, f: (s: Tema) => void) {
+  if (mismoTono(s.k, tonoDe(s.c))) s.a = 1;
+  cambiarCancion(s, f);
+}
+
 /** Acordes nuevos (ya leídos); los compases que no cambian conservan su versión. */
 export function cambiarAcordes(s: Tema, c: AcordeId[]) {
   if (s.id[0] == "t") Object.assign(s, { n: "Mi canción", t: "", id: "" });
@@ -63,15 +77,27 @@ export function cambiarAcordes(s: Tema, c: AcordeId[]) {
   });
 }
 
-/** El tono elegido, o "a" para detectarlo de los acordes. */
-export const cambiarTono = (s: Tema, v: number | "a") =>
-  cambiarCancion(s, (s) => {
-    if (v == "a") s.a = 1;
-    else {
+/**
+ * El tono: "a" lo detecta de los acordes; un número lleva la canción entera
+ * (los acordes y la guitarra) a esa nota; un tono completo solo dice en cuál
+ * están los acordes, sin moverlos (los mismos pueden ser La menor o Do mayor).
+ */
+export function cambiarTono(s: Tema, v: number | "a" | Tono) {
+  if (v == "a")
+    cambiarCancion(s, (s) => {
+      s.a = 1;
+    });
+  else if (typeof v == "number") {
+    // si no coincidían, primero la guitarra vuelve al tono de los acordes
+    if (desencontrados(s.c, s.k)) s.k = tonoDe(s.c);
+    s.a = 0;
+    transponer(s, v - s.k.r);
+  } else
+    cambiarCancion(s, (s) => {
       s.a = 0;
-      s.k = { ...s.k, r: +v };
-    }
-  });
+      s.k = { ...v };
+    });
+}
 
 export const cambiarEscala = (s: Tema, mo: ModoId) =>
   cambiarCancion(s, (s) => {
@@ -105,7 +131,7 @@ export const ponerAcorde = (
   id: AcordeId,
   versiones: (i: number) => readonly unknown[],
 ) =>
-  cambiarCancion(s, (s) => {
+  cambiarCompases(s, (s) => {
     s.c[i] = id;
     if (versiones(i).length < 2) s.v[i] = 0;
   });
@@ -123,7 +149,7 @@ export function agregarCompas(s: Tema, i: number) {
 /** Quita el compás i (siempre queda uno). Devuelve si se pudo. */
 export function quitarCompas(s: Tema, i: number) {
   if (s.c.length < 2) return false;
-  cambiarCancion(s, (s) => {
+  cambiarCompases(s, (s) => {
     s.c.splice(i, 1);
     s.v.splice(i, 1);
   });

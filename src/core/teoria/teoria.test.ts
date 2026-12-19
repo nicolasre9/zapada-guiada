@@ -3,10 +3,13 @@ import { describe, expect, it } from "vitest";
 import { CANCIONES } from "../datos";
 import {
   acorde,
+  choque,
+  desencontrados,
   kind,
   lee,
   leeUno,
   notacionDe,
+  otrosTonos,
   propios,
   tonoDe,
 } from "./index";
@@ -52,6 +55,34 @@ describe("tono", () => {
   it("detecta el tono declarado de cada canción incluida", () => {
     for (const [nombre, , r, mo, acordes] of CANCIONES)
       expect(tonoDe(lee(acordes).c), nombre).toEqual({ r, mo });
+  });
+
+  it("ninguna canción incluida tiene la guitarra en otro tono", () => {
+    for (const [nombre, , r, mo, acordes] of CANCIONES)
+      expect(desencontrados(lee(acordes).c, { r, mo }), nombre).toBe(false);
+  });
+
+  it("se da cuenta cuando la guitarra y los acordes no coinciden", () => {
+    const c = lee("Am F C G").c;
+    expect(desencontrados(c, { r: 9, mo: "menor" })).toBe(false);
+    expect(desencontrados(c, { r: 0, mo: "mayor" })).toBe(false);
+    expect(desencontrados(c, { r: 9, mo: "mayor" })).toBe(true);
+    expect(desencontrados(c, { r: 8, mo: "menor" })).toBe(true);
+    // con un acorde de afuera también: Si mayor sobre Si menor
+    const d = lee("G#maj7 A Bm Bm").c;
+    expect(desencontrados(d, { r: 11, mo: "mayor" })).toBe(true);
+    expect(desencontrados(d, tonoDe(d))).toBe(false);
+  });
+
+  it("los otros tonos con los mismos acordes", () => {
+    const l = otrosTonos(lee("Am F C G").c, { r: 9, mo: "menor" });
+    expect(l).toContainEqual({ r: 0, mo: "mayor" });
+    // aunque el acorde de Do no esté en la canción
+    expect(
+      otrosTonos(lee("Fmaj7 G Am Am").c, { r: 9, mo: "menor" }),
+    ).toContainEqual({ r: 0, mo: "mayor" });
+    expect(l).not.toContainEqual({ r: 9, mo: "menor" });
+    for (const k of l) expect(choque(lee("Am F C G").c, k)).toBe(0);
   });
 
   it("nombra con bemoles los tonos que los llevan", () => {

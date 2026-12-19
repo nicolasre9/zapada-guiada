@@ -69,7 +69,8 @@ describe("migrar lo guardado", () => {
         enl: "otros",
         ran: "poco",
         zona: "9",
-        lab: "dedo",
+        lab: "color",
+        flo: "si",
       }),
     );
     expect(s.mv).toBe("acostada");
@@ -77,6 +78,9 @@ describe("migrar lo guardado", () => {
     expect(s.ran).toBe("todo");
     expect(s.zona).toBe("todo");
     expect(s.lab).toBe("nota");
+    expect(s.flo).toBe(true);
+    expect(migrar(JSON.stringify({ v2: 1, lab: "dedo" })).lab).toBe("dedo");
+    expect(migrar(JSON.stringify({ v2: 1, flo: false })).flo).toBe(false);
   });
 
   it("de antes de v2 vuelve al modo libre, y de antes de v3 corre la zona", () => {

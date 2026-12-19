@@ -6,11 +6,12 @@
  * del modo son secundarias y las herramientas, íconos con borde.
  */
 import {
-  Circle,
   CircleHelp,
   Metronome,
   Mic,
+  PanelBottom,
   Play,
+  Save,
   SlidersHorizontal,
   Square,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useMicrofono } from "@/estado/microfono";
 import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
+import { hayParaGuardar, useRegistro } from "@/estado/registro";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
@@ -51,9 +53,13 @@ export function Barra() {
   const panel = usePantalla((s) => s.panel);
   const escuchando = useMicrofono((s) => s.escuchando);
   const modo = useZapada((s) => s.mode);
-  const grabando = usePantalla((s) => s.grabando);
+  const flotante = useZapada((s) => s.flo);
+  const hayAlgo = useRegistro(hayParaGuardar);
   const clic = useZapada((s) => s.clic);
 
+  // en Libre hay más botones: las herramientas van solo con su ícono, para que
+  // todo entre en una fila
+  const soloIconos = modo == "libre";
   const herramienta = (
     id: string,
     nombre: string,
@@ -66,7 +72,10 @@ export function Barra() {
       variant="borde"
       size="pildora"
       title={nombre}
-      className="max-[1230px]:size-12 max-[1230px]:px-0 max-[620px]:size-11"
+      className={cn(
+        "max-[1230px]:size-12 max-[1230px]:px-0 max-[620px]:size-11",
+        soloIconos && "size-12 px-0",
+      )}
       {...("panel" in p
         ? {
             "aria-expanded": panel == p.panel,
@@ -76,7 +85,9 @@ export function Barra() {
         : { "aria-pressed": p.pulsado, onClick: p.onClick })}
     >
       {icono}
-      <span className="max-[1230px]:sr-only">{nombre}</span>
+      <span className={soloIconos ? "sr-only" : "max-[1230px]:sr-only"}>
+        {nombre}
+      </span>
     </Button>
   );
 
@@ -132,22 +143,21 @@ export function Barra() {
         )}
         {modo == "libre" && (
           <>
-            <Button
-              type="button"
-              id="rec"
-              variant="campo"
-              size="pildora"
-              aria-pressed={grabando}
-              onClick={() => acciones.grabar()}
-            >
-              <Circle
-                className={cn(
-                  "text-coral",
-                  grabando && "fill-current motion-safe:animate-pulse",
-                )}
-              />
-              {grabando ? "Terminar toma" : "Grabar"}
-            </Button>
+            {/* con la tablatura flotante, el botón está ahí */}
+            {!flotante && (
+              <Button
+                type="button"
+                id="rec"
+                variant="campo"
+                size="pildora"
+                disabled={!hayAlgo}
+                title="Guarda lo que vienen tocando vos y la página"
+                onClick={() => acciones.guardarRegistro()}
+              >
+                <Save />
+                Guardar toma
+              </Button>
+            )}
             <Button
               type="button"
               id="clic"
@@ -160,6 +170,21 @@ export function Barra() {
               Solo clic
             </Button>
           </>
+        )}
+        {(modo == "libre" || modo == "preg" || modo == "solo") && (
+          <Button
+            type="button"
+            id="flo"
+            variant="borde"
+            size="pildora"
+            title="Tablatura siempre a la vista"
+            className="max-[1230px]:size-11 max-[1230px]:px-0"
+            aria-pressed={flotante}
+            onClick={() => cambiar({ flo: !flotante })}
+          >
+            <PanelBottom />
+            <span className="max-[1230px]:sr-only">Tablatura</span>
+          </Button>
         )}
         {(modo == "base" || modo == "riff") && (
           <Button

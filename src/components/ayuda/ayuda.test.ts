@@ -11,7 +11,7 @@ describe("textos de la ayuda", () => {
     expect(AYUDA_MODOS.preg.titulo).toBe("Contestar frases");
     // las tomas se explican en Libre, con el tope de verdad
     expect(AYUDA_MODOS.libre.pasos.join(" ")).toMatch(
-      /<b>Grabar<\/b>.*Corrida.*hasta \d+/,
+      /<b>Guardar toma<\/b>.*Corrida.*hasta \d+/,
     );
   });
 

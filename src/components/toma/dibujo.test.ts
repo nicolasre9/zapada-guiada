@@ -17,6 +17,8 @@ import {
   lugarDe,
   lugarDelCursor,
   puntoDe,
+  xDelCompas,
+  xEnFila,
 } from "./dibujo";
 
 /** Una toma con notas [comienzo, duración, cuerda, traste]. */
@@ -142,5 +144,24 @@ describe("la tablatura de una toma", () => {
     expect(puntoDe(d, 0, l.x + 1, lineaDe(2))).toEqual({ b: 81, s: 2 });
     // si entra en la pantalla, la ocupa entera
     expect(dibujarToma(toma(1), 900, cifrado, true).ancho).toBe(900);
+  });
+});
+
+describe("una toma en una sola fila", () => {
+  it("cada semicorchea ocupa lo mismo, también entre compases", () => {
+    const t = toma(3, [0, 4, 3, 5], [15, 1, 3, 7], [16, 4, 2, 5]);
+    const d = dibujarToma(t, 300, cifrado, false, true);
+    expect(d.renglones).toHaveLength(1);
+    const x = d.renglones[0].notas.map((n) => n.x);
+    expect(x[2] - x[1]).toBeCloseTo((x[1] - x[0]) / 15);
+    for (const b of [0, 15, 16, 40.5])
+      expect(lugarDe(d, b)!.x).toBeCloseTo(xEnFila(b));
+    expect(d.renglones[0].compases[2].x).toBe(1 + xDelCompas(2));
+    // lleva los acordes
+    expect(d.renglones[0].compases.map((c) => c.cifrado)).toEqual([
+      "Am",
+      null,
+      "F",
+    ]);
   });
 });
