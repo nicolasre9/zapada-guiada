@@ -27,17 +27,13 @@ export function Cabecera() {
   const modo = useZapada((s) => s.mode);
   // en Canción y Riffs el mástil es una franja: no hay lugar para la posición
   const conPosicion = modo != "base" && modo != "riff";
-  // con la tablatura flotante el mástil es más bajo: a la derecha la posición
-  // caería sobre los números de los trastes, así que va al lado del acorde
+  // va al lado del acorde: a la derecha caería sobre los números de los trastes
   const flotante = useZapada((s) => s.flo);
   const laPosicion = (
     <span
       id="pos"
       className={cn(
-        "text-lg leading-tight font-semibold",
-        flotante
-          ? "ml-4 whitespace-nowrap"
-          : "max-[620px]:absolute max-[620px]:right-4 max-[620px]:bottom-2 max-[620px]:text-[15px]",
+        "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:ml-0 max-[620px]:basis-full max-[620px]:text-[15px]",
       )}
     >
       {posicion}
@@ -78,7 +74,7 @@ export function Cabecera() {
         <span id="cx" className="whitespace-nowrap text-soft">
           {despues && "después, " + despues}
         </span>
-        {conPosicion && flotante && laPosicion}
+        {conPosicion && laPosicion}
       </div>
       <div
         id="hr"
@@ -86,7 +82,6 @@ export function Cabecera() {
       >
         <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
         <Compases />
-        {conPosicion && !flotante && laPosicion}
       </div>
     </div>
   );

@@ -24,28 +24,35 @@ export function Tablatura() {
   const flotante = useZapada((s) => s.flo) && !riff;
   if (!t.visible) return null;
   const oculto = !t.parado && "invisible";
+  const sola = (
+    <Button
+      type="button"
+      id="solo"
+      variant="campo"
+      size="pildora"
+      className={cn(oculto)}
+      onClick={() => acciones.escucharFrase(false)}
+    >
+      Escuchar sola
+    </Button>
+  );
   return (
     <div id="tb" className="bg-sea pb-3.5">
       <div className="in">
-        <div className="flex items-center justify-between gap-2.5">
-          <b id="th" className="text-[15px] font-semibold text-soft">
-            {flotante ? "La frase está en la tablatura de abajo" : t.titulo}
-          </b>
-          <span id="tn" className="flex-1 font-bold text-moon">
-            {!flotante && t.tecnica}
-          </span>
-          <Button
-            type="button"
-            id="solo"
-            variant="campo"
-            size="pildora"
-            className={cn(oculto)}
-            onClick={() => acciones.escucharFrase(false)}
-          >
-            Escuchar sola
-          </Button>
-        </div>
-        {!flotante && <Pentagrama />}
+        {!flotante && (
+          <>
+            <div className="flex items-center justify-between gap-2.5">
+              <b id="th" className="text-[15px] font-semibold text-soft">
+                {t.titulo}
+              </b>
+              <span id="tn" className="flex-1 font-bold text-moon">
+                {t.tecnica}
+              </span>
+              {sola}
+            </div>
+            <Pentagrama />
+          </>
+        )}
         <div
           id="dr"
           className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2"
@@ -58,6 +65,7 @@ export function Tablatura() {
               </span>
             </>
           )}
+          {flotante && sola}
           <Button
             type="button"
             id="slow"

@@ -1,20 +1,20 @@
 "use client";
 
 /*
- * La tablatura flotante: una sola fila, siempre a la vista abajo de la
- * pantalla, en Libre, Frases y Solo. En Frases y en Solo muestra la frase de
- * la página; en Libre (y en Solo cuando tocás vos), lo que se va tocando.
- * Mientras suena la banda la fila se corre sola y lo viejo se desvanece a la
- * izquierda; con la banda parada se desplaza entera con el dedo o la rueda.
+ * El bloque fijo de abajo, siempre a la vista: lo que dice la página, una
+ * fila de tablatura (en Libre, Frases y Solo) y los botones. En Frases y en
+ * Solo la fila muestra la frase de la página; en Libre (y en Solo cuando
+ * tocás vos), lo que se va tocando. Mientras suena la banda la fila se corre
+ * sola y lo viejo se desvanece a la izquierda; con la banda parada se
+ * desplaza entera con el dedo o la rueda.
  */
-import { Play, Save, Square, X } from "lucide-react";
+import { Play, Save, Square } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
   type RefObject,
 } from "react";
 
@@ -29,6 +29,7 @@ import {
 import { NotasDelRenglon, Pauta, RAYA } from "@/components/toma/Renglon";
 import { Button } from "@/components/ui/button";
 import { formasDeLaCancion, type Toma } from "@/core";
+import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import {
   hayParaGuardar,
@@ -38,77 +39,155 @@ import {
 } from "@/estado/registro";
 import { useTablatura } from "@/estado/tablatura";
 import { useToma } from "@/estado/toma";
-import { cambiar, useZapada } from "@/estado/zapada";
+import { useZapada, type Modo } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
-/** Lo que tapa abajo de la página (para poder llegar a lo último). */
-const LUGAR = "h-[214px]";
+import { Barra } from "./Barra";
+
 /** El alto de la fila: siempre el mismo, con barra para desplazarla o sin ella. */
 const FILA = "h-[160px]";
 
-export function TabFlotante() {
+/** ¿Este modo tiene la tablatura en el bloque de abajo? */
+export const conFila = (modo: Modo) =>
+  modo == "libre" || modo == "preg" || modo == "solo";
+
+export function Muelle() {
   const modo = useZapada((s) => s.mode);
+  const flo = useZapada((s) => s.flo);
   const frase = useTablatura((s) => s.visible);
+  const caja = useRef<HTMLElement>(null);
+  const barra = useRef<HTMLDivElement>(null);
+
+  // cuánto tapa abajo: de ahí sale el alto del mástil (ver Zapada.tsx) y el
+  // aire para llegar a lo último de la página
+  useLayoutEffect(() => {
+    const el = caja.current!;
+    const raiz = document.documentElement.style;
+    const medir = () => {
+      const fija = getComputedStyle(el).position == "fixed";
+      const alto = (fija ? el : barra.current!).offsetHeight;
+      raiz.setProperty("--muelle", alto + "px");
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    ro.observe(barra.current!);
+    addEventListener("resize", medir);
+    return () => {
+      ro.disconnect();
+      removeEventListener("resize", medir);
+      raiz.removeProperty("--muelle");
+    };
+  }, []);
+
+  // en una pantalla muy baja el bloque entero no entra: quedan fijos solo los
+  // botones y lo demás va en la página
   return (
-    <>
-      <div aria-hidden className={LUGAR} />
-      <section
-        id="tf"
-        aria-label="Tablatura"
-        className="fixed inset-x-0 bottom-0 z-4 border-t border-line bg-deep pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_#0006]"
-      >
-        <div className="in pt-1.5 pb-1">
-          {modo != "libre" && frase ? <DeLaFrase /> : <LoQueSeToca />}
+    <section
+      id="dock"
+      ref={caja}
+      aria-label="Tablatura y botones"
+      className="fixed inset-x-0 bottom-0 z-4 border-t border-line bg-deep shadow-[0_-8px_24px_#0006] baja:static"
+    >
+      <div className="in">
+        <div className="flex items-center gap-2 pt-2 pb-1">
+          <Mensaje />
+          {modo == "libre" && <BotonesDelRegistro />}
         </div>
-      </section>
-    </>
+        {flo && conFila(modo) && (
+          <div id="tf" className={FILA}>
+            {modo != "libre" && frase ? (
+              <Pentagrama fondo="var(--deep)" />
+            ) : (
+              <LoQueSeToca />
+            )}
+          </div>
+        )}
+      </div>
+      <div
+        ref={barra}
+        className="bg-sea pb-[env(safe-area-inset-bottom)] baja:fixed baja:inset-x-0 baja:bottom-0 baja:z-4"
+      >
+        <Barra />
+      </div>
+    </section>
   );
 }
 
-/** Arriba de la fila: qué se ve, los botones y la cruz para esconderla. */
-function Titulo(p: {
-  titulo: string;
-  detalle?: ReactNode;
-  children?: ReactNode;
-}) {
+/**
+ * Lo que dice la página, en un renglón arriba de la tablatura. Tiene lugar
+ * para dos líneas (tres en el celular), así el mástil no cambia de alto
+ * cuando cambia el texto.
+ */
+function Mensaje() {
+  const titulo = usePantalla((s) => s.titulo);
+  const texto = usePantalla((s) => s.texto);
+  const modo = useZapada((s) => s.mode);
+  const tecnica = useTablatura((s) => (s.visible ? s.tecnica : ""));
   return (
-    <div className="flex min-h-11 items-center gap-2">
-      <p className="max-w-none min-w-0 flex-1 truncate text-[15px]">
-        <b className="font-semibold">{p.titulo}</b>
-        {p.detalle && <span className="ml-2.5 text-soft">{p.detalle}</span>}
+    <div
+      id="say"
+      className="flex min-h-11 flex-1 items-center gap-4 text-[15px] leading-[1.4] max-[620px]:min-h-[60px] max-[620px]:text-sm"
+    >
+      <p aria-live="polite" className="max-w-none flex-1">
+        <b id="s1" className="mr-2 font-semibold text-moon">
+          {titulo}
+        </b>
+        <span id="s2" className="text-ink/90">
+          {texto}
+        </span>
       </p>
-      {p.children}
-      <Button
-        type="button"
-        variant="borde"
-        size="pildora-icon"
-        className="size-11 ring-0"
-        aria-label="Esconder la tablatura"
-        title="Esconder la tablatura"
-        onClick={() => {
-          cambiar({ flo: false });
-          // el foco va al botón que la vuelve a mostrar
-          document.getElementById("flo")?.focus({ preventScroll: true });
-        }}
-      >
-        <X aria-hidden />
-      </Button>
+      {(modo == "preg" || modo == "solo") && tecnica && (
+        <b className="shrink-0 font-semibold text-soft max-[620px]:hidden">
+          {tecnica}
+        </b>
+      )}
     </div>
   );
 }
 
-function DeLaFrase() {
-  const titulo = useTablatura((s) => s.titulo);
-  const tecnica = useTablatura((s) => s.tecnica);
+/** En Libre: escuchar lo último que se tocó y guardarlo. */
+function BotonesDelRegistro() {
+  const vivo = useRegistro((s) => s.vivo);
+  const ultima = useRegistro((s) => s.toma);
+  const hayAlgo = useRegistro(hayParaGuardar);
+  const suena = useToma((s) => s.suena);
+  const toma = vivo ? null : ultima;
+  const suenaEsta = !!toma && suena == toma.id;
   return (
     <>
-      <Titulo
-        titulo={titulo}
-        detalle={<b className="font-bold text-moon">{tecnica}</b>}
-      />
-      <div className={FILA}>
-        <Pentagrama fondo="var(--deep)" />
-      </div>
+      {toma && (
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          className="max-[620px]:w-11 max-[620px]:px-0"
+          aria-pressed={suenaEsta}
+          onClick={() =>
+            suenaEsta
+              ? acciones.pararToma()
+              : acciones.escucharToma(toma.id, false)
+          }
+        >
+          {suenaEsta ? <Square aria-hidden /> : <Play aria-hidden />}
+          <span className="max-[620px]:sr-only">
+            {suenaEsta ? "Parar" : "Escuchar"}
+          </span>
+        </Button>
+      )}
+      <Button
+        type="button"
+        id="rec"
+        variant="campo"
+        size="pildora"
+        className="max-[620px]:w-11 max-[620px]:px-0"
+        disabled={!hayAlgo}
+        title="Guarda lo que vienen tocando vos y la página"
+        onClick={() => acciones.guardarRegistro()}
+      >
+        <Save aria-hidden />
+        <span className="max-[620px]:sr-only">Guardar toma</span>
+      </Button>
     </>
   );
 }
@@ -117,72 +196,16 @@ function LoQueSeToca() {
   const libre = useZapada((s) => s.mode == "libre");
   const vivo = useRegistro((s) => s.vivo);
   const ultima = useRegistro((s) => s.toma);
-  const hayAlgo = useRegistro(hayParaGuardar);
-  const suena = useToma((s) => s.suena);
-  const toma = libre && !vivo ? ultima : null;
-  const cuantas = vivo?.cuantas ?? toma?.notas.length ?? 0;
-  const suenaEsta = !!toma && suena == toma.id;
+  if (vivo) return <FilaEnVivo vivo={vivo} />;
+  if (libre && ultima) return <FilaParada toma={ultima} />;
   return (
-    <>
-      <Titulo
-        titulo={
-          toma
-            ? "Lo último, sin guardar"
-            : libre
-              ? "Lo que van tocando"
-              : "Lo que vas tocando"
-        }
-        detalle={cuantas > 0 && `${cuantas} ${cuantas == 1 ? "nota" : "notas"}`}
-      >
-        {toma && (
-          <Button
-            type="button"
-            variant="campo"
-            size="pildora"
-            className="max-[620px]:w-11 max-[620px]:px-0"
-            aria-pressed={suenaEsta}
-            onClick={() =>
-              suenaEsta
-                ? acciones.pararToma()
-                : acciones.escucharToma(toma.id, false)
-            }
-          >
-            {suenaEsta ? <Square aria-hidden /> : <Play aria-hidden />}
-            <span className="max-[620px]:sr-only">
-              {suenaEsta ? "Parar" : "Escuchar"}
-            </span>
-          </Button>
-        )}
-        {libre && (
-          <Button
-            type="button"
-            id="rec"
-            variant="campo"
-            size="pildora"
-            disabled={!hayAlgo}
-            onClick={() => acciones.guardarRegistro()}
-          >
-            <Save aria-hidden />
-            Guardar toma
-          </Button>
-        )}
-      </Titulo>
-      <div className={FILA}>
-        {vivo ? (
-          <FilaEnVivo vivo={vivo} />
-        ) : toma ? (
-          <FilaParada toma={toma} />
-        ) : (
-          <Vacia
-            texto={
-              libre
-                ? "Tocá en el mástil o dejá que improvise la página: se va anotando acá, y después decidís si lo guardás."
-                : "Dale a Empezar: lo que toques en el mástil se va anotando acá."
-            }
-          />
-        )}
-      </div>
-    </>
+    <Vacia
+      texto={
+        libre
+          ? "Se va anotando acá lo que toques en el mástil y lo que improvise la página. Después decidís si lo guardás."
+          : "Dale a Empezar: lo que toques en el mástil se va anotando acá."
+      }
+    />
   );
 }
 
