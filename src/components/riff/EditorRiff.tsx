@@ -2,11 +2,18 @@
 
 /*
  * El editor del riff (modo Riff): ritmo, dibujo, remate y toque, la nota
- * elegida en la tablatura, volver al anterior y los riffs guardados.
+ * elegida en la tablatura y los riffs guardados. Escuchar, deshacer y guardar
+ * van junto a la tablatura (AccionesRiff), para que se vean sin scroll.
  */
-import type { ReactNode } from "react";
+import { Save, Undo2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { Casilla, Nota, Segmentado } from "@/components/ajustes/controles";
+import {
+  CAJA,
+  Casilla,
+  Nota,
+  Segmentado,
+} from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
 import { CANTIDADES, DIBUJOS, REMATES, TOQUES, type Riff } from "@/core";
 import { acciones } from "@/estado/puente";
@@ -44,7 +51,7 @@ export function EditorRiff() {
       />
       <Opciones titulo="Remate" k="e" riff={riff} lista={REMATES} />
       <Opciones titulo="Toque" k="q" riff={riff} lista={TOQUES} />
-      <Historia riff={riff} />
+      <SigueLosAcordes riff={riff} />
       <Guardados riff={riff} />
     </>
   );
@@ -129,21 +136,95 @@ function Opciones({
   );
 }
 
-function Historia({ riff }: { riff: Riff }) {
-  const hayAnterior = useRiff((s) => s.hayAnterior);
+function SigueLosAcordes({ riff }: { riff: Riff }) {
   return (
-    <div className={FILA}>
-      <Boton disabled={!hayAnterior} onClick={() => acciones.volverRiff()}>
-        Volver al anterior
-      </Boton>
-      <Boton onClick={() => acciones.guardarRiff()}>Guardar riff</Boton>
+    <div className="mt-3.5">
       <Casilla
         marcada={!!riff.sg}
         onCambio={(v) => acciones.cambiarRiff("sg", v ? 1 : 0)}
       >
         Sigue los acordes
       </Casilla>
+      <Nota className="pl-8">
+        {riff.sg
+          ? "El riff se muda a cada acorde: mismo dibujo, otras notas."
+          : "El riff queda en el tono, igual sobre todos los acordes."}{" "}
+        Cambiar una pieza deja las otras tres como están.
+      </Nota>
     </div>
+  );
+}
+
+/**
+ * Junto a la tablatura: escuchar el riff (los dos se esconden con la banda
+ * sonando), deshacer el último cambio y guardarlo con un nombre.
+ */
+export function AccionesRiff({ escuchar }: { escuchar: ReactNode }) {
+  const hayAnterior = useRiff((s) => s.hayAnterior);
+  const sugerido = useRiff((s) => s.sugerido);
+  const [nombre, setNombre] = useState<string | null>(null);
+  const caja = useRef<HTMLInputElement>(null);
+  const abrir = useRef<HTMLButtonElement>(null);
+  const editando = nombre != null;
+  useEffect(() => {
+    if (editando) caja.current?.select();
+  }, [editando]);
+  const cerrar = () => {
+    setNombre(null);
+    requestAnimationFrame(() => abrir.current?.focus());
+  };
+  const guardar = () => {
+    acciones.guardarRiff(nombre ?? "");
+    cerrar();
+  };
+  return (
+    <>
+      {escuchar}
+      <Boton disabled={!hayAnterior} onClick={() => acciones.volverRiff()}>
+        <Undo2 aria-hidden />
+        Deshacer
+      </Boton>
+      {editando ? (
+        <form
+          className="flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            guardar();
+          }}
+        >
+          <input
+            ref={caja}
+            type="text"
+            aria-label="Nombre del riff"
+            maxLength={40}
+            className={cn(CAJA, "w-48 bg-deep")}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key == "Escape") {
+                e.stopPropagation();
+                cerrar();
+              }
+            }}
+          />
+          <Button type="submit" variant="coral" size="pildora">
+            Guardar
+          </Button>
+          <Boton onClick={cerrar}>Cancelar</Boton>
+        </form>
+      ) : (
+        <Button
+          ref={abrir}
+          type="button"
+          variant="campo"
+          size="pildora"
+          onClick={() => setNombre(sugerido)}
+        >
+          <Save aria-hidden />
+          Guardar riff
+        </Button>
+      )}
+    </>
   );
 }
 

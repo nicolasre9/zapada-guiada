@@ -145,6 +145,9 @@ const mezcla = (p: number[], q: number[], u: number) =>
 
 const COLOR_LUZ = { r: "#fbe3c0", c: "#a9d0d0", t: "#f0826a" } as const;
 
+/** Cuánto amaneció (0 a 1) con `n` luces en la costa: cada frase aclara. */
+export const amanecerDe = (n: number) => Math.min(1, 0.22 + n * 0.02);
+
 export interface Escena {
   vista: Vista;
   variante: VarianteId;
@@ -206,7 +209,8 @@ export function dibujarEscena(
     x.beginPath();
     x.arc(
       W * (0.02 + ((i * 0.618) % 1) * 0.33),
-      hy - 3 - ((i * 7) % 10),
+      // pegadas al agua: más arriba caerían detrás del acorde de la cabecera
+      hy - 3 - ((i * 7) % 10) * 0.5,
       2.3,
       0,
       7,

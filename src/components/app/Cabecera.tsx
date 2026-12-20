@@ -5,11 +5,16 @@
  * y el que sigue, los modos y los cuatro compases a la vista.
  */
 import { ChevronDown } from "lucide-react";
+import type { CSSProperties } from "react";
 
+import { amanecerDe } from "@/components/mastil/mar";
 import { cn } from "@/lib/utils";
 import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, type Modo } from "@/estado/zapada";
+
+/** Opacidad del velo con el amanecer pleno. */
+const VELO = 0.55;
 
 const MODOS = [
   ["libre", "Libre"],
@@ -25,6 +30,7 @@ export function Cabecera() {
   const despues = usePantalla((s) => s.despues);
   const posicion = usePantalla((s) => s.posicion);
   const modo = useZapada((s) => s.mode);
+  const velo = VELO * amanecerDe(useZapada((s) => s.luces.length));
   // en Canción y Riffs el mástil es una franja: no hay lugar para la posición
   const conPosicion = modo != "base" && modo != "riff";
   // va al lado del acorde: a la derecha caería sobre los números de los trastes
@@ -42,8 +48,23 @@ export function Cabecera() {
   return (
     <div
       id="hd"
-      className="pointer-events-none relative in flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
+      className="pointer-events-none relative isolate in flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
     >
+      {/* el velo: con cada frase el cielo se aclara y la cabecera se leería
+          cada vez peor. Oscurece la franja del texto, de borde a borde, y se
+          desvanece antes del horizonte, donde sigue el amanecer. En el
+          celular la cabecera llega más cerca del sol: un poco más oscuro */}
+      <div
+        aria-hidden
+        className="absolute -inset-x-[100vw] top-0 -bottom-3 -z-10 [--k:1] max-[620px]:[--k:1.35]"
+        style={
+          {
+            "--velo": velo,
+            background:
+              "linear-gradient(to bottom, rgb(12 23 25 / calc(var(--velo) * var(--k) * 0.75)), rgb(12 23 25 / calc(var(--velo) * var(--k))) calc(100% - 12px), rgb(12 23 25 / 0))",
+          } as CSSProperties
+        }
+      />
       <div
         id="hl"
         className={cn(
@@ -71,7 +92,7 @@ export function Cabecera() {
         >
           {acorde}
         </span>
-        <span id="cx" className="whitespace-nowrap text-soft">
+        <span id="cx" className="whitespace-nowrap text-ink/85">
           {despues && "después, " + despues}
         </span>
         {conPosicion && laPosicion}

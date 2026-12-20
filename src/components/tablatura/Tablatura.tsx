@@ -1,14 +1,15 @@
 "use client";
 
 /*
- * La tablatura de la frase y, debajo, la dificultad (salvo en Riffs, donde
- * queda solo "Escuchar al 60 %").
+ * La tablatura de la frase y, debajo, la dificultad. En Riffs, en su lugar,
+ * escuchar, deshacer y guardar el riff.
  */
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { esNivel } from "@/components/ajustes/textos";
 import { esTecnica, verTecnica } from "@/components/ayuda/abrir";
+import { AccionesRiff } from "@/components/riff/EditorRiff";
 import { Button } from "@/components/ui/button";
 import { dificultad } from "@/core";
 import { acciones } from "@/estado/puente";
@@ -37,6 +38,18 @@ export function Tablatura() {
       Escuchar sin banda
     </Button>
   );
+  const lenta = (
+    <Button
+      type="button"
+      id="slow"
+      variant="campo"
+      size="pildora"
+      className={cn(oculto)}
+      onClick={() => acciones.escucharFrase(true)}
+    >
+      {ESCUCHAR_LENTA}
+    </Button>
+  );
   return (
     <div id="tb" className="bg-sea pb-3.5">
       <div className="in">
@@ -49,7 +62,7 @@ export function Tablatura() {
               <span id="tn" className="flex-1 font-bold text-moon">
                 <TecnicaQueSuena texto={t.tecnica} clave={t.tecnicaClave} />
               </span>
-              {sola}
+              {!riff && sola}
             </div>
             <Pentagrama />
           </>
@@ -66,17 +79,21 @@ export function Tablatura() {
               </span>
             </>
           )}
-          {flotante && sola}
-          <Button
-            type="button"
-            id="slow"
-            variant="campo"
-            size="pildora"
-            className={cn(oculto)}
-            onClick={() => acciones.escucharFrase(true)}
-          >
-            {ESCUCHAR_LENTA}
-          </Button>
+          {riff ? (
+            <AccionesRiff
+              escuchar={
+                <>
+                  {sola}
+                  {lenta}
+                </>
+              }
+            />
+          ) : (
+            <>
+              {flotante && sola}
+              {lenta}
+            </>
+          )}
         </div>
       </div>
     </div>
