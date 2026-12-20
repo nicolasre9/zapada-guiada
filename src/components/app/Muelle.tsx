@@ -8,7 +8,14 @@
  * sola y lo viejo se desvanece a la izquierda; con la banda parada se
  * desplaza entera con el dedo o la rueda.
  */
-import { PanelBottom, Play, Save, Square, Undo2 } from "lucide-react";
+import {
+  ListMusic,
+  PanelBottom,
+  Play,
+  Save,
+  Square,
+  Undo2,
+} from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -26,6 +33,7 @@ import {
   xDelCompas,
   xEnFila,
 } from "@/components/toma/dibujo";
+import { irATomas } from "@/components/toma/ListaTomas";
 import { NotasDelRenglon, Pauta, RAYA } from "@/components/toma/Renglon";
 import { Button } from "@/components/ui/button";
 import { formasDeLaCancion, type Toma } from "@/core";
@@ -39,6 +47,7 @@ import {
 } from "@/estado/registro";
 import { useTablatura } from "@/estado/tablatura";
 import { useToma } from "@/estado/toma";
+import { useTomas } from "@/estado/tomas";
 import { cambiar, useZapada, type Modo } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
@@ -236,7 +245,46 @@ function BotonesDelRegistro() {
         <Save aria-hidden />
         <span className="max-[620px]:sr-only">Guardar toma</span>
       </Button>
+      <BotonTomas />
     </>
+  );
+}
+
+/**
+ * Lleva a las tomas guardadas, con cuántas hay. Un rato después de guardar
+ * una, va directo a esa.
+ */
+function BotonTomas() {
+  const cuantas = useTomas((s) => s.lista.length);
+  const recien = usePantalla((s) => s.recien);
+  const nombre = useTomas(
+    (s) => (recien && s.lista.find((t) => t.id == recien)?.n) || "",
+  );
+  return (
+    <Button
+      type="button"
+      id="tms"
+      variant="borde"
+      size="pildora"
+      className="max-[620px]:px-2.5"
+      title={nombre ? `Abrir ${nombre}` : "Ver las tomas guardadas"}
+      aria-label={
+        nombre ? `Tomas: abrir ${nombre}` : `Tomas, ${cuantas} guardadas`
+      }
+      onClick={() => irATomas(nombre ? recien : null)}
+    >
+      <ListMusic aria-hidden />
+      <span className="max-[620px]:sr-only">Tomas</span>
+      <span
+        aria-hidden
+        className={cn(
+          "min-w-5 rounded-full px-1.5 text-sm leading-5 tabular-nums",
+          nombre ? "bg-moon text-deep" : "bg-field",
+        )}
+      >
+        {cuantas}
+      </span>
+    </Button>
   );
 }
 

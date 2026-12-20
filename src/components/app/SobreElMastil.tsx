@@ -97,10 +97,21 @@ export function faseDe(
   return { tuya: progreso >= 32, compas: ((progreso >> 4) & 1) + 1 };
 }
 
+/**
+ * En Libre: cuánto falta para la próxima consigna, como se lee en su
+ * recuadro, o "" si la banda no anda. Cada vuelta tiene cuatro compases.
+ */
+export function cuentaDeConsigna(vueltas: number, progreso: number): string {
+  if (progreso < 0) return "";
+  const n = vueltas * 4 - Math.floor(progreso / 16);
+  return n <= 1 ? "Otra en el próximo compás" : `Otra en ${n} compases`;
+}
+
 /** La consigna que corre, con la fase y el compás, debajo de los compases. */
 export function Consigna() {
   const consigna = usePantalla((s) => s.consigna);
   const progreso = usePantalla((s) => s.progreso);
+  const vueltas = usePantalla((s) => s.vueltasConsigna);
   const modo = useZapada((s) => s.mode);
   const quien = useZapada((s) => s.who);
   const visibles = useZapada((s) => s.cns);
@@ -108,6 +119,7 @@ export function Consigna() {
   if (modo == "libre" && !visibles) return null;
   if (modo != "libre" && modo != "preg" && modo != "solo") return null;
   const fase = faseDe(modo, quien, progreso);
+  const cuenta = modo == "libre" ? cuentaDeConsigna(vueltas, progreso) : "";
   return (
     <div
       id="consigna"
@@ -136,6 +148,12 @@ export function Consigna() {
         <b className="min-w-0 flex-1 font-semibold text-moon">
           {consigna.titulo}
         </b>
+        {cuenta && (
+          // cambia con cada compás: no se anuncia cada vez
+          <span aria-hidden className="flex-none text-sm text-ink/70">
+            {cuenta}
+          </span>
+        )}
         {modo == "libre" && (
           <button
             type="button"

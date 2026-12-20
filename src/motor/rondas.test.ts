@@ -78,6 +78,33 @@ describe("las rondas", () => {
     }
   });
 
+  it("en Libre se sabe en cuántas vueltas cambia la consigna", () => {
+    const { RO } = crear("libre", { lvl: 0 });
+    RO.preparar(0);
+    expect(RO.vueltasDeLaConsigna(0)).toBe(2);
+    // pedir otra la cambia en la vuelta que sigue
+    RO.forzar = true;
+    expect(RO.vueltasDeLaConsigna(0)).toBe(1);
+    RO.forzar = false;
+    RO.preparar(1);
+    expect(RO.vueltasDeLaConsigna(0)).toBe(2);
+    expect(RO.vueltasDeLaConsigna(1)).toBe(1);
+    RO.preparar(2);
+    expect(RO.vueltasDeLaConsigna(1)).toBe(1);
+    expect(RO.vueltasDeLaConsigna(2)).toBe(2);
+    // con la que sigue ya preparada, manda esa
+    RO.forzar = true;
+    RO.preparar(3);
+    expect(RO.vueltasDeLaConsigna(2)).toBe(1);
+    // la pedida también dura dos vueltas
+    expect(RO.vueltasDeLaConsigna(3)).toBe(2);
+    RO.preparar(4);
+    expect(RO.vueltas[4].con).toBe(RO.vueltas[3].con);
+    expect(RO.vueltasDeLaConsigna(4)).toBe(1);
+    RO.preparar(5);
+    expect(RO.vueltas[5].con).not.toBe(RO.vueltas[4].con);
+  });
+
   it("en Solo, las vueltas del solo; practicando, solo la sección elegida", () => {
     const { RO } = crear("solo");
     RO.componer();

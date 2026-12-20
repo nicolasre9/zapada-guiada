@@ -19,6 +19,22 @@ import { cn } from "@/lib/utils";
 import { detalleDeToma } from "./textos";
 import { VistaToma } from "./VistaToma";
 
+/**
+ * Lleva a la lista de tomas (que está debajo del mástil) y le pasa el foco;
+ * con un id, además abre esa toma.
+ */
+export function irATomas(id?: string | null) {
+  if (id && tiendaToma.getState().abierta != id) abrirToma(id);
+  const titulo = document.getElementById("tm-lista");
+  if (!titulo) return;
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  titulo.scrollIntoView({
+    block: "start",
+    behavior: quieto ? "auto" : "smooth",
+  });
+  titulo.focus({ preventScroll: true });
+}
+
 export function ListaTomas() {
   const lista = useTomas((s) => s.lista);
   const abierta = useToma((s) => s.abierta);

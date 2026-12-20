@@ -416,6 +416,11 @@ export function iniciarZapada() {
     const z = TOC.progreso(now);
     if (z != null) {
       progreso(z);
+      if (S.mode == "libre") {
+        const v = RO.vueltasDeLaConsigna(TOC.marca!.s >> 6);
+        if (tiendaPantalla.getState().vueltasConsigna !== v)
+          tiendaPantalla.setState({ vueltasConsigna: v });
+      }
       if (GR.grabando)
         tiendaRegistro.setState({
           ahora: TOC.marca!.s - (TOC.marca!.s & 63) + z - GR.inicio,
@@ -1495,17 +1500,22 @@ export function iniciarZapada() {
     const n = nombreNuevo(t.cancion.n);
     guardarToma({ ...t, n, creada: Date.now() });
     olvidarRegistro(t.id);
+    // un rato, el botón Tomas lleva directo a la que se acaba de guardar
+    clearTimeout(esperaRecien);
+    tiendaPantalla.setState({ recien: t.id });
+    esperaRecien = setTimeout(
+      () => tiendaPantalla.setState({ recien: null }),
+      OFERTA,
+    );
     if (tiendaTomas.getState().sinGuardar)
       decir(
         "La toma no se pudo guardar",
         `${n} está en la lista, pero el navegador no tiene más lugar: si cerrás la página se pierde. Borrá alguna toma y se guarda sola.`,
       );
     else
-      decir(
-        "Toma guardada",
-        `${n}: ${enNumeros(t)}. La tenés abajo, en Tomas.`,
-      );
+      decir("Toma guardada", `${n}: ${enNumeros(t)}. Para verla, tocá Tomas.`);
   }
+  let esperaRecien: ReturnType<typeof setTimeout> | undefined;
 
   /* ---------- tomas: escucharlas ---------- */
   function escucharToma(id: string, lenta: boolean) {

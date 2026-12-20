@@ -179,10 +179,11 @@ export class Rondas {
     if (S.mode == "libre") {
       const l = CONSIGNAS.filter((c) => c[2] <= S.lvl);
       const o = this.vueltas[R - 1];
+      // cada consigna dura dos vueltas desde que aparece (también la pedida)
       this.vueltas[R] = {
         bo,
         con:
-          o && R % 2 && !this.forzar
+          o && !this.forzar && !this.duroDos(R - 1)
             ? o.con
             : this.azar.elegir(l.filter((c) => !o || c !== o.con)),
       };
@@ -211,6 +212,22 @@ export class Rondas {
               : this.g.nuevaRespuesta(),
       };
     });
+  }
+
+  /** En Libre: si la consigna de la vuelta R ya venía de la anterior. */
+  private duroDos(R: number): boolean {
+    return R >= 1 && this.vueltas[R - 1]?.con === this.vueltas[R]?.con;
+  }
+
+  /**
+   * En Libre: en cuántas vueltas, contando la R, cambia la consigna (1 o 2).
+   * Cada una dura dos vueltas, salvo que se pida otra; si la que sigue ya
+   * está preparada, se mira esa.
+   */
+  vueltasDeLaConsigna(R: number): number {
+    const sig = this.vueltas[R + 1];
+    if (sig) return sig.con !== this.vueltas[R]?.con ? 1 : 2;
+    return this.forzar || this.duroDos(R) ? 1 : 2;
   }
 
   /** Con la banda parada: lo que se muestra (la vuelta -1) y dónde. */
