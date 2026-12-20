@@ -16,6 +16,7 @@ import { MapaSolo } from "@/components/solo/MapaSolo";
 import { Tablatura } from "@/components/tablatura/Tablatura";
 import { ListaTomas } from "@/components/toma/ListaTomas";
 import { useEscenaMastil } from "@/estado/mastil";
+import { usePantalla } from "@/estado/pantalla";
 import { useZapada, type Modo } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
@@ -138,6 +139,8 @@ function MastilDeLaApp() {
   const enlaces = useZapada((s) => s.enl);
   const zurdo = useZapada((s) => s.left);
   const luces = useZapada((s) => s.luces);
+  // la 1ª cuerda va debajo de la cabecera (en el celular, la empuja abajo)
+  const techo = usePantalla((s) => s.cabecera);
   return (
     <Mastil
       className="mastil-app"
@@ -153,6 +156,7 @@ function MastilDeLaApp() {
       enlaces={enlaces}
       zurdo={zurdo}
       luces={luces}
+      techo={techo}
       resalta={escena.resalta}
       onTocar={(n) => escena.alTocar(n.i)}
     />

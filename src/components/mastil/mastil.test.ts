@@ -85,6 +85,23 @@ describe("geometría", () => {
       }
   });
 
+  it("la 1ª cuerda baja si la cabecera la taparía, sin aplastar el mástil", () => {
+    const v = vista(0.22); // 400 de alto: la 1ª cuerda va en 154
+    const primera = (techo?: number) =>
+      posicionDeNota({ s: 1, f: 5 }, { ...v, techo }).y;
+    const sexta = (techo?: number) =>
+      posicionDeNota({ s: 6, f: 5 }, { ...v, techo }).y;
+    expect(primera()).toBeCloseTo(154);
+    // una cabecera baja no la mueve
+    expect(primera(100)).toBeCloseTo(154);
+    // una alta la empuja: queda 20 px debajo
+    expect(primera(167)).toBeCloseTo(187);
+    // la 6ª no se mueve
+    expect(sexta(167)).toBeCloseTo(sexta());
+    // y hay un tope
+    expect(primera(380)).toBeCloseTo(240);
+  });
+
   it("los nombres de las cuerdas van en su columna si no entran", () => {
     // la pantalla grande: el mástil entero entra y queda lugar a la izquierda
     expect(

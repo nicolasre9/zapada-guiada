@@ -15,7 +15,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { amanecerDe } from "@/components/mastil/mar";
 import { cn } from "@/lib/utils";
-import { usePantalla } from "@/estado/pantalla";
+import { tiendaPantalla, usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, type Modo } from "@/estado/zapada";
 
@@ -62,7 +62,11 @@ export function Cabecera() {
         const r = h.getBoundingClientRect();
         if (r.height) abajo = Math.max(abajo, r.bottom);
       }
-      setAlto(Math.round(abajo - arriba));
+      const a = Math.round(abajo - arriba);
+      setAlto(a);
+      // el mástil lo usa para no meter la 1ª cuerda debajo de la cabecera
+      if (tiendaPantalla.getState().cabecera !== a)
+        tiendaPantalla.setState({ cabecera: a });
     };
     medir();
     const ro = new ResizeObserver(medir);
@@ -137,7 +141,7 @@ export function Cabecera() {
             <span
               id="pos"
               className={cn(
-                "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:order-2 max-[620px]:col-span-2 max-[620px]:ml-0 max-[620px]:text-[15px] apaisada:hidden",
+                "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:col-span-2 max-[620px]:row-start-5 max-[620px]:ml-0 max-[620px]:text-[15px] apaisada:hidden",
                 // con la tablatura abajo no hay lugar: ya la muestra la tablatura
                 flotante && "max-[620px]:hidden",
               )}
@@ -148,8 +152,8 @@ export function Cabecera() {
           {leyenda && (
             <div
               className={cn(
-                "max-[620px]:order-3 max-[620px]:col-span-2 apaisada:col-span-3",
-                hayConsigna && "max-[620px]:hidden apaisada:hidden",
+                "max-[620px]:col-[1/-1] max-[620px]:row-start-4 apaisada:col-[1/-1] apaisada:row-start-3",
+                hayConsigna && "max-[620px]:invisible apaisada:invisible",
               )}
             >
               <Leyenda />
@@ -163,7 +167,7 @@ export function Cabecera() {
           <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
           <ModoCompacto valor={modo} onCambio={(mode) => cambiar({ mode })} />
           <Compases />
-          <Consigna className="max-[620px]:order-3 max-[620px]:col-span-2 max-[620px]:w-full apaisada:col-span-3 apaisada:justify-self-end" />
+          <Consigna className="max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:w-full apaisada:col-[1/-1] apaisada:row-start-3 apaisada:justify-self-end" />
         </div>
       </div>
     </>
@@ -233,7 +237,7 @@ function Compases() {
       id="bars"
       role="group"
       aria-label="Compases: tocá un acorde para escucharlo"
-      className="pointer-events-auto flex w-[min(330px,100%)] gap-1.5 max-[620px]:order-1 max-[620px]:col-span-2 max-[620px]:w-full apaisada:col-start-2 apaisada:row-span-2 apaisada:row-start-1 apaisada:justify-self-end"
+      className="pointer-events-auto flex w-[min(330px,100%)] gap-1.5 max-[620px]:col-span-2 max-[620px]:row-start-3 max-[620px]:w-full apaisada:col-start-2 apaisada:row-span-2 apaisada:row-start-1 apaisada:justify-self-end"
     >
       {compases.map((n, b) => (
         <button
