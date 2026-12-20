@@ -35,6 +35,8 @@ export interface Pantalla {
   hayCambios: boolean;
   /** Un rato después de perder algo, el botón Deshacer al lado del texto. */
   deshacer: "cancion" | "riff" | null;
+  /** Un rato después de guardar una toma: su id, para ir directo a ella. */
+  recien: string | null;
   /** Dónde se tocó la última nota. */
   posicion: string;
   /** Empezar o Parar. */
@@ -50,6 +52,8 @@ export interface Pantalla {
    * de cada nota van aparte, en el renglón de abajo (titulo y texto).
    */
   consigna: { titulo: string; texto: string } | null;
+  /** En Libre: en cuántas vueltas, contando la que suena, cambia la consigna. */
+  vueltasConsigna: number;
   demo: Boton;
   otra: Boton;
   repetir: Boton;
@@ -69,12 +73,14 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   texto: "",
   hayCambios: false,
   deshacer: null,
+  recien: null,
   posicion: "",
   tocar: "Empezar",
   preparando: false,
   trabado: false,
   cuenta: null,
   consigna: null,
+  vueltasConsigna: 2,
   demo: { visible: false, texto: "" },
   otra: { visible: true, texto: "Otra consigna" },
   repetir: { visible: false, texto: "Repetir esta frase", activo: false },

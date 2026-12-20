@@ -16,7 +16,7 @@ import { MapaSolo } from "@/components/solo/MapaSolo";
 import { Tablatura } from "@/components/tablatura/Tablatura";
 import { ListaTomas } from "@/components/toma/ListaTomas";
 import { useEscenaMastil } from "@/estado/mastil";
-import { useZapada } from "@/estado/zapada";
+import { useZapada, type Modo } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 // La sesión (src/motor/sesion) se inicia una sola vez por carga de página,
@@ -54,6 +54,19 @@ const useLista = () =>
 const ALTO_PARA_TOCAR =
   "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)_-_60px),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
 const ALTO_FRANJA = "h-[176px] max-[620px]:h-[196px]";
+/**
+ * En Libre la escena llena todo lo libre: a las tomas se llega con su botón
+ * (Muelle.tsx), así que no hace falta que asomen cortadas.
+ */
+const ALTO_LIBRE =
+  "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
+
+/** El alto de la escena según el modo (antes de cargar, el de tocar). */
+function altoDeLaEscena(listo: boolean, modo: Modo) {
+  if (!listo) return ALTO_PARA_TOCAR;
+  if (modo == "libre") return ALTO_LIBRE;
+  return conFila(modo) ? ALTO_PARA_TOCAR : ALTO_FRANJA;
+}
 
 export function Zapada() {
   const listo = useLista();
@@ -75,7 +88,7 @@ export function Zapada() {
           // isolate: las capas de adentro (notas, cabecera, cuenta) no se
           // mezclan con los paneles ni con el bloque de abajo
           "relative isolate overflow-hidden bg-[#132628]",
-          !listo || conFila(modo) ? ALTO_PARA_TOCAR : ALTO_FRANJA,
+          altoDeLaEscena(listo, modo),
         )}
       >
         {listo && (

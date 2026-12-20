@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { textoDe, tiendaPantalla } from "@/estado/pantalla";
 
 import { avance } from "./Cabecera";
-import { faseDe } from "./SobreElMastil";
+import { cuentaDeConsigna, faseDe } from "./SobreElMastil";
 
 describe("cabecera y barra", () => {
   it("la barrita de cada compás avanza con la vuelta", () => {
@@ -37,5 +37,16 @@ describe("fase de la vuelta", () => {
     expect(faseDe("solo", "turno", 40)).toEqual({ tuya: true, compas: 1 });
     expect(faseDe("solo", "yo", 40)).toBeNull();
     expect(faseDe("libre", "turno", 40)).toBeNull();
+  });
+});
+
+describe("cuenta de la consigna en Libre", () => {
+  it("dice cuántos compases faltan para la próxima", () => {
+    expect(cuentaDeConsigna(2, -1)).toBe("");
+    expect(cuentaDeConsigna(2, 0)).toBe("Otra en 8 compases");
+    expect(cuentaDeConsigna(2, 40)).toBe("Otra en 6 compases");
+    expect(cuentaDeConsigna(1, 32)).toBe("Otra en 2 compases");
+    expect(cuentaDeConsigna(1, 50)).toBe("Otra en el próximo compás");
+    expect(cuentaDeConsigna(1, 63.9)).toBe("Otra en el próximo compás");
   });
 });
