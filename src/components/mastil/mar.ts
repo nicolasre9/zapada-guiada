@@ -14,6 +14,7 @@ import {
 import { resoluciones, type NotaVisible } from "./enlaces";
 import {
   VARIANTES,
+  alturaDeLaPrimera,
   proyectar,
   uDeTraste,
   zDeCuerda,
@@ -184,7 +185,10 @@ export function dibujarEscena(
   const { ancho: W, alto: H } = v;
   const pos = new Map<number, Punto>();
   const a = e.amanecer;
-  const hy = e.soloAgua ? H * 0.74 : H * 0.265;
+  // el horizonte acompaña a la 1ª cuerda si la cabecera la empuja abajo
+  const hy = e.soloAgua
+    ? H * 0.74
+    : H * 0.265 + alturaDeLaPrimera(v) - alturaDeLaPrimera({ ...v, techo: 0 });
 
   // cielo, sol y costa
   const cielo = x.createLinearGradient(0, 0, 0, hy);

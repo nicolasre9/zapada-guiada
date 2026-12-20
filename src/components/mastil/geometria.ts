@@ -14,6 +14,11 @@ export interface Vista {
   /** Cuánto se achica lo lejano: 0 sin perspectiva, 0.5 muy marcada. */
   profundidad: number;
   zurdo?: boolean;
+  /**
+   * Lo que tapa la cabecera desde arriba, en px: la 1ª cuerda baja para
+   * quedar debajo (si no, va donde le toca).
+   */
+  techo?: number;
 }
 
 export interface Punto {
@@ -61,6 +66,18 @@ const ABAJO = 0.875;
 const CENTRO = 0.515;
 const LARGO = 0.9;
 
+/** Lo más abajo que puede bajar la 1ª cuerda, para que el mástil no se aplaste. */
+const ARRIBA_MAXIMO = 0.6;
+/** Aire entre lo que tapa la cabecera y el centro de la 1ª cuerda, en px. */
+const AIRE = 20;
+
+/** La altura (en px) de la 1ª cuerda: su lugar, o debajo de la cabecera. */
+export function alturaDeLaPrimera(v: Vista): number {
+  const propia = v.alto * ARRIBA;
+  if (!v.techo) return propia;
+  return Math.min(Math.max(propia, v.techo + AIRE), v.alto * ARRIBA_MAXIMO);
+}
+
 /** u de un traste (el centro del espacio entre dos trastes). */
 export const uDeTraste = (f: number, v: Vista) =>
   (f - v.primerTraste + 0.5) / (v.ultimoTraste - v.primerTraste + 1);
@@ -85,7 +102,9 @@ export function proyectar(u: number, z: number, v: Vista): Punto {
   return {
     x:
       v.ancho * ((v.zurdo ? 1 - CENTRO : CENTRO) + (uu - 0.5) * LARGO * escala),
-    y: v.alto * (ABAJO - (ABAJO - ARRIBA) * alturaEn(z, v.profundidad)),
+    y:
+      v.alto * ABAJO -
+      (v.alto * ABAJO - alturaDeLaPrimera(v)) * alturaEn(z, v.profundidad),
     escala,
   };
 }

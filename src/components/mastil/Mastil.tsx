@@ -56,6 +56,8 @@ export interface MastilProps {
   luces?: string;
   /** Zona clara fija; si no hay, sigue a la última nota tocada. */
   zona?: { desde: number; hasta: number } | null;
+  /** Lo que tapa la cabecera desde arriba, en px: la 1ª cuerda va debajo. */
+  techo?: number;
   /** Solo el mar, sin mástil. */
   soloAgua?: boolean;
   /** Resaltar un tipo de nota (reposo, color o tensión): las demás se apagan. */
@@ -71,13 +73,17 @@ const DESCRIPCION =
 
 const vistaDe = (
   tam: { ancho: number; alto: number },
-  p: Pick<MastilProps, "primerTraste" | "ultimoTraste" | "variante" | "zurdo">,
+  p: Pick<
+    MastilProps,
+    "primerTraste" | "ultimoTraste" | "variante" | "zurdo" | "techo"
+  >,
 ): Vista => ({
   ...tam,
   primerTraste: p.primerTraste,
   ultimoTraste: p.ultimoTraste,
   profundidad: VARIANTES[p.variante].profundidad,
   zurdo: p.zurdo,
+  techo: p.techo,
 });
 
 export function Mastil(p: MastilProps) {

@@ -59,6 +59,8 @@ export interface Pantalla {
   repetir: Boton;
   /** Qué panel está abierto. */
   panel: PanelId | null;
+  /** Hasta dónde tapa la cabecera desde arriba de la escena, en px. */
+  cabecera: number;
 }
 
 export const tiendaPantalla = createStore<Pantalla>()(() => ({
@@ -85,6 +87,7 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   otra: { visible: true, texto: "Otra consigna" },
   repetir: { visible: false, texto: "Repetir esta frase", activo: false },
   panel: null,
+  cabecera: 0,
 }));
 
 export const usePantalla = <T>(elegir: (s: Pantalla) => T) =>
