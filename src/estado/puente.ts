@@ -68,8 +68,8 @@ export interface Acciones {
   moverNotaRiff(paso: 1 | -1): void;
   /** Silenciar la nota elegida, o que vuelva a sonar. */
   silenciarNotaRiff(): void;
-  /** Guardar el riff en este navegador. */
-  guardarRiff(): void;
+  /** Guardar el riff en este navegador, con ese nombre (vacío: "Riff n"). */
+  guardarRiff(nombre?: string): void;
   /** Cargar un riff guardado. */
   elegirRiffGuardado(i: number): void;
   /** Borrar el guardado igual al riff que suena. */

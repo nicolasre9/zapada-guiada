@@ -84,14 +84,28 @@ export class EditorDeRiff {
     return true;
   }
 
-  /** Guarda el riff como "Riff n" (el primer número libre). Devuelve el nombre. */
-  guardar() {
+  /** Los nombres ocupados (el de uno recién borrado también, por si se deshace). */
+  private usado(n: string) {
     const E = this.estado();
+    return [...E.rfs, ...(this.antesDeBorrar ?? [])].some((x) => x.n == n);
+  }
+
+  /** "Riff n", con el primer número libre: lo que se propone al guardar. */
+  nombreLibre() {
     let i = 1;
-    // (el de uno recién borrado tampoco, por si se deshace)
-    const usados = [...E.rfs, ...(this.antesDeBorrar ?? [])];
-    while (usados.some((x) => x.n == "Riff " + i)) i++;
-    const n = "Riff " + i;
+    while (this.usado("Riff " + i)) i++;
+    return "Riff " + i;
+  }
+
+  /**
+   * Guarda el riff con ese nombre, o "Riff n" si viene vacío. Si ya hay uno
+   * con ese nombre, le agrega un número ("Bajo 2"). Devuelve el nombre.
+   */
+  guardar(nombre = "") {
+    const E = this.estado();
+    const base = nombre.trim().slice(0, 40);
+    let n = base || this.nombreLibre();
+    for (let i = 2; base && this.usado(n); i++) n = `${base} ${i}`;
     E.rfs.push({ n, r: JSON.parse(texto(E.riff)) });
     return n;
   }

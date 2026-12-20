@@ -23,12 +23,15 @@ export interface EstadoRiff {
   corriendo: boolean;
   /** Hay un riff anterior al que volver. */
   hayAnterior: boolean;
+  /** El nombre que se propone al guardar: "Riff 3". */
+  sugerido: string;
 }
 
 export const tiendaRiff = createStore<EstadoRiff>()(() => ({
   nota: null,
   corriendo: false,
   hayAnterior: false,
+  sugerido: "Riff 1",
 }));
 
 export const useRiff = <T>(elegir: (s: EstadoRiff) => T) =>

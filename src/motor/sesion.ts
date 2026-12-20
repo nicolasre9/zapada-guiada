@@ -1092,6 +1092,7 @@ export function iniciarZapada() {
     tiendaRiff.setState({
       corriendo: !!TOC.corriendo,
       hayAnterior: ER.hayAnterior,
+      sugerido: ER.nombreLibre(),
       nota: notaDelRiff(
         (e || null) as Parameters<typeof notaDelRiff>[0],
         !!TOC.corriendo,
@@ -1156,8 +1157,8 @@ export function iniciarZapada() {
         verRiff(true);
       }
     },
-    guardarRiff: () => {
-      const n = ER.guardar();
+    guardarRiff: (nombre) => {
+      const n = ER.guardar(nombre);
       guardar();
       publicarRiff();
       textoDe("texto").textContent = `Guardado en este navegador como ${n}.`;

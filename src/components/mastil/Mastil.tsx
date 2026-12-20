@@ -26,6 +26,7 @@ import {
 } from "./geometria";
 import {
   Superficie,
+  amanecerDe,
   cuerdaYTraste,
   dibujarEscena,
   escalaDeDiscos,
@@ -125,7 +126,7 @@ export function Mastil(p: MastilProps) {
       const t = ahora();
       const a = anim.current;
       const calma = quieto.matches;
-      const meta = Math.min(1, 0.22 + (q.luces?.length ?? 0) * 0.02);
+      const meta = amanecerDe(q.luces?.length ?? 0);
       a.amanecer += (meta - a.amanecer) * (inmediato ? 1 : dt * 0.4);
       const ultimo = q.toques[q.toques.length - 1];
       if (ultimo) {

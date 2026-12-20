@@ -64,6 +64,11 @@ describe("la fábrica de riffs", () => {
     expect(ER.guardar()).toBe("Riff 2");
     E.rfs.splice(0, 1);
     expect(ER.guardar()).toBe("Riff 1");
+    expect(ER.nombreLibre()).toBe("Riff 3");
+    expect(ER.guardar("  Bajo  ")).toBe("Bajo");
+    expect(ER.guardar("Bajo")).toBe("Bajo 2");
+    expect(ER.guardar("Riff 1")).toBe("Riff 1 2");
+    E.rfs.splice(3);
     E.riff.a = 99;
     expect(ER.abrirGuardado(0)).toBe(true);
     expect(E.riff.a).toBe(7);
