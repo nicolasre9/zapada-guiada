@@ -3,7 +3,8 @@
  * la pantalla y lo que improvisa la página, y al terminar lo deja como notas
  * de una toma (src/core/tomas). Las posiciones llegan en semicorcheas desde
  * que arrancó la banda (las de la tocada) y se guardan desde el compás en
- * que empezó la grabación.
+ * que empezó la grabación. Lo que tocás en la cuenta de entrada (semicorcheas
+ * negativas) queda en un compás de más al principio, como una anacrusa.
  */
 import {
   MAX_COMPASES,
@@ -20,7 +21,7 @@ export const TOPE_DE_NOTA = 8;
 
 /** Lo que queda de una grabación. */
 export interface Grabado {
-  /** El compás (desde que arrancó la banda) en que empezó. */
+  /** El compás (desde que arrancó la banda) en que empezó; -1 es la cuenta. */
   compas: number;
   compases: number;
   notas: NotaToma[];
@@ -114,7 +115,10 @@ export function sumarSuelta(
 }
 
 export class Grabadora {
-  /** Dónde empezó (semicorchea de la tocada, al principio de un compás), o null. */
+  /**
+   * Dónde empezó (semicorchea de la tocada, al principio de un compás), o
+   * null. Es un compás antes del cero si tocaste en la cuenta de entrada.
+   */
   private desde: number | null = null;
   private anotadas: Anotada[] = [];
 
@@ -127,9 +131,10 @@ export class Grabadora {
     return this.desde ?? 0;
   }
 
-  /** Cuántas notas van. */
+  /** Cuántas notas van: las mismas que quedan al terminar. */
   get cuantas() {
-    return this.anotadas.length;
+    // si dos caen juntas en la misma cuerda, queda una (ver enLimpio)
+    return new Set(this.anotadas.map(({ n }) => n.b * 6 + n.s)).size;
   }
 
   /**
@@ -163,10 +168,26 @@ export class Grabadora {
     return b >= 0 && b < LARGO_MAXIMO ? b : null;
   }
 
-  /** Una nota que tocaste en la pantalla, en la semicorchea st (con fracción). */
+  /** Suma el compás de la cuenta de entrada antes de lo anotado. */
+  private sumarEntrada() {
+    this.desde = -SEMICORCHEAS_POR_COMPAS;
+    for (const a of this.anotadas)
+      a.n = { ...a.n, b: a.n.b + SEMICORCHEAS_POR_COMPAS };
+  }
+
+  /**
+   * Una nota que tocaste en la pantalla, en la semicorchea st (con fracción;
+   * negativa en la cuenta de entrada). Dos tuyas seguidas en la misma cuerda
+   * no pueden caer juntas: la segunda va a la semicorchea siguiente.
+   */
   tuya(st: number, n: { s: number; f: number; m: number }) {
-    const b = this.dondeCae(st);
+    if (this.desde == 0 && Math.round(st) < 0) this.sumarEntrada();
+    let b = this.dondeCae(st);
     if (b == null) return;
+    const ocupada = (b: number) =>
+      this.anotadas.some((a) => a.abierta && a.n.s == n.s && a.n.b == b);
+    while (ocupada(b)) b++;
+    if (b >= LARGO_MAXIMO) return;
     this.anotadas.push({
       n: notaDeLaApp({ d: 1, n, m: n.m, t: "", x: "" }, b, "yo"),
       abierta: true,

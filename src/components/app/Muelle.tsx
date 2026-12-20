@@ -8,7 +8,7 @@
  * sola y lo viejo se desvanece a la izquierda; con la banda parada se
  * desplaza entera con el dedo o la rueda.
  */
-import { Play, Save, Square } from "lucide-react";
+import { Play, Save, Square, Undo2 } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -92,6 +92,7 @@ export function Muelle() {
       <div className="in">
         <div className="flex items-center gap-2 pt-2 pb-1">
           <Mensaje />
+          <Deshacer />
           {modo == "libre" && <BotonesDelRegistro />}
         </div>
         {flo && conFila(modo) && (
@@ -143,6 +144,31 @@ function Mensaje() {
         </b>
       )}
     </div>
+  );
+}
+
+/** Un rato después de perder algo (una canción, un riff guardado): recuperarlo. */
+function Deshacer() {
+  const que = usePantalla((s) => s.deshacer);
+  // en Libre comparte el renglón con otros dos botones: en el celular, ícono
+  const libre = useZapada((s) => s.mode == "libre");
+  if (!que) return null;
+  return (
+    <Button
+      type="button"
+      id="undo"
+      variant="campo"
+      size="pildora"
+      className={cn(libre && "max-[620px]:w-11 max-[620px]:px-0")}
+      onClick={() =>
+        que == "riff"
+          ? acciones.deshacerBorradoDeRiff()
+          : acciones.deshacerCancion()
+      }
+    >
+      <Undo2 aria-hidden />
+      <span className={cn(libre && "max-[620px]:sr-only")}>Deshacer</span>
+    </Button>
   );
 }
 

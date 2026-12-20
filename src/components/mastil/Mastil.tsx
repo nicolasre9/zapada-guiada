@@ -298,10 +298,19 @@ export function Mastil(p: MastilProps) {
                     } as CSSProperties
                   }
                   onPointerDown={(e) => {
+                    e.currentTarget.dataset.conPuntero = "";
                     if (e.button < 1) p.onTocar(n);
                   }}
+                  onBlur={(e) => {
+                    delete e.currentTarget.dataset.conPuntero;
+                  }}
                   onKeyDown={(e) => {
-                    if ((e.key == "Enter" || e.key == " ") && !e.repeat) {
+                    // si el foco llegó con el mouse o el dedo, la barra
+                    // espaciadora es de la banda (src/motor/sesion)
+                    const espacio =
+                      e.key == " " &&
+                      !("conPuntero" in e.currentTarget.dataset);
+                    if ((e.key == "Enter" || espacio) && !e.repeat) {
                       e.preventDefault();
                       p.onTocar(n);
                     }

@@ -156,9 +156,32 @@ export function quitarCompas(s: Tema, i: number) {
   return true;
 }
 
+const nombreLimpio = (n: string) => n.trim() || "Mi canción";
+
+/**
+ * El nombre con que quedaría, si ya lo tiene otra canción propia (guardar la
+ * reemplazaría), o null si no pisa a ninguna.
+ */
+export function pisaA(
+  E: Pick<EstadoCanciones, "song" | "mis">,
+  nombre: string,
+) {
+  const n = nombreLimpio(nombre);
+  const i = E.mis.findIndex((m) => m.n == n);
+  return i < 0 || E.song.id == "m" + i ? null : n;
+}
+
+/** Un nombre que no está entre las propias: "Mi canción 2". */
+export function nombreDeCopia(mis: readonly Tema[], nombre: string) {
+  const n = nombreLimpio(nombre);
+  let i = 2;
+  while (mis.some((m) => m.n == `${n} ${i}`)) i++;
+  return `${n} ${i}`;
+}
+
 /** Guarda la canción entre las propias con ese nombre (reemplaza la del mismo nombre). */
 export function guardarCancion(E: EstadoCanciones, nombre: string) {
-  const n = nombre.trim() || "Mi canción";
+  const n = nombreLimpio(nombre);
   const s = E.song;
   s.n = n;
   let i = E.mis.findIndex((m) => m.n == n);

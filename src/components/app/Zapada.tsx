@@ -4,10 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { conFila, Muelle } from "@/components/app/Muelle";
 import { Cabecera } from "@/components/app/Cabecera";
-import {
-  DatosCancion,
-  GuardarCancion,
-} from "@/components/cancion/DatosCancion";
+import { DatosCancion } from "@/components/cancion/DatosCancion";
 import {
   CompasPorCompas,
   ManoDerecha,
@@ -95,7 +92,6 @@ export function Zapada() {
             <DatosCancion />
             <CompasPorCompas />
             <ManoDerecha />
-            <GuardarCancion />
           </>
         )}
       </section>

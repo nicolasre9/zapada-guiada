@@ -96,6 +96,79 @@ describe("la grabadora", () => {
     expect(g.terminar(32)).toBeNull();
   });
 
+  it("tres notas rápidas, dos en la misma cuerda: quedan las tres", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    // a 66 BPM, 60 ms entre nota y nota: las tres en la misma semicorchea
+    g.tuya(4, nota(6, 5));
+    g.tuya(4.2, nota(5, 5));
+    g.tuya(4.4, nota(6, 8));
+    expect(g.cuantas).toBe(3);
+    const r = g.terminar(16)!;
+    expect(r.notas.map((n) => [n.b, n.s, n.f])).toEqual([
+      [4, 5, 5],
+      [4, 6, 5],
+      [5, 6, 8],
+    ]);
+  });
+
+  it("un ligado rápido en una cuerda no pierde notas ni cambia el orden", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    for (const [st, f] of [
+      [4, 5],
+      [4.2, 7],
+      [4.4, 8],
+      [5, 10],
+    ])
+      g.tuya(st, nota(1, f));
+    expect(g.terminar(16)!.notas.map((n) => [n.b, n.f])).toEqual([
+      [4, 5],
+      [5, 7],
+      [6, 8],
+      [7, 10],
+    ]);
+  });
+
+  it("lo tocado en la cuenta queda en un compás de más, al principio", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    g.tuya(-16, nota(3, 5));
+    expect(g.inicio).toBe(-16);
+    g.tuya(-4.1, nota(3, 7));
+    // apenas antes del primer tiempo: cae en el primer tiempo
+    g.tuya(-0.3, nota(2, 5));
+    g.tuya(4, nota(2, 8));
+    expect(g.cuantas).toBe(4);
+    expect(g.mirar(5)).toHaveLength(4);
+    const r = g.terminar(16)!;
+    expect(r.compas).toBe(-1);
+    expect(r.compases).toBe(2);
+    expect(r.notas.map((n) => n.b)).toEqual([0, 12, 16, 20]);
+  });
+
+  it("lo ya anotado se corre al sumar el compás de la cuenta", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    // la página anota un poco antes de que suene
+    g.deLaPagina(0, dePagina(2, 5, 4));
+    g.tuya(-2, nota(3, 5));
+    expect(g.terminar(16)!.notas.map((n) => [n.b, n.de])).toEqual([
+      [14, "yo"],
+      [16, "pagina"],
+    ]);
+  });
+
+  it("la cuenta de las que van es la misma que la del resumen", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    g.deLaPagina(8, dePagina(2, 5, 2));
+    g.tuya(8.2, nota(2, 7));
+    g.tuya(8.3, nota(2, 8));
+    const van = g.cuantas;
+    expect(g.terminar(16)!.notas).toHaveLength(van);
+  });
+
   it("los compases vacíos del final no se guardan", () => {
     const g = new Grabadora();
     g.empezar(0);

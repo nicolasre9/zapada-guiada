@@ -88,7 +88,9 @@ export class EditorDeRiff {
   guardar() {
     const E = this.estado();
     let i = 1;
-    while (E.rfs.some((x) => x.n == "Riff " + i)) i++;
+    // (el de uno recién borrado tampoco, por si se deshace)
+    const usados = [...E.rfs, ...(this.antesDeBorrar ?? [])];
+    while (usados.some((x) => x.n == "Riff " + i)) i++;
     const n = "Riff " + i;
     E.rfs.push({ n, r: JSON.parse(texto(E.riff)) });
     return n;
@@ -105,10 +107,27 @@ export class EditorDeRiff {
     return true;
   }
 
+  /** Los guardados como estaban antes del último borrado, o null. */
+  private antesDeBorrar: EstadoRiffs["rfs"] | null = null;
+
   /** Borra de los guardados los iguales al riff actual. */
   borrarGuardado() {
     const E = this.estado();
+    this.antesDeBorrar = E.rfs;
     const actual = texto(E.riff);
     E.rfs = E.rfs.filter((x) => texto(x.r) != actual);
+  }
+
+  /**
+   * Devuelve a la lista lo último que se borró, en su lugar; los guardados
+   * después quedan al final. Devuelve si había algo.
+   */
+  deshacerBorrado() {
+    const antes = this.antesDeBorrar;
+    if (!antes) return false;
+    const E = this.estado();
+    E.rfs = [...antes, ...E.rfs.filter((x) => !antes.some((y) => y.n == x.n))];
+    this.antesDeBorrar = null;
+    return true;
   }
 }

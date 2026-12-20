@@ -93,6 +93,7 @@ import {
   cambiarGenero,
   cambiarTono,
   guardarCancion,
+  pisaA,
   ponerAcorde,
   quitarCompas,
   sorprender,
@@ -106,6 +107,7 @@ import {
 } from "./escena";
 import { EditorDeRiff } from "./fabrica";
 import { Grabadora, sumarSuelta } from "./grabadora";
+import { HistorialDeCanciones } from "./historial";
 import { Improvisador } from "./improvisacion";
 import { OidoDeLaApp, tapaLaGuitarra } from "./oido";
 import { Reproductor } from "./reproductor";
@@ -389,6 +391,11 @@ export function iniciarZapada() {
         }
       }
     }
+    // en la cuenta de entrada, si ya tocaste algo, la tablatura también avanza
+    if (!TOC.marca && GR.inicio < 0)
+      tiendaRegistro.setState({
+        ahora: TOC.semicorcheaDe(now, false)! - GR.inicio,
+      });
     const z = TOC.progreso(now);
     if (z != null) {
       progreso(z);
@@ -420,6 +427,7 @@ export function iniciarZapada() {
     acordesTocados = [];
     abrirRegistro(0);
     callar();
+    acordeArriba();
     textoDe("tocar").textContent = "…";
     RJ.iniciar({ bpm: S.bpm, cuenta: 4, alContar: cuenta, alPaso: paso });
     requestAnimationFrame(cuadro);
@@ -437,6 +445,7 @@ export function iniciarZapada() {
     quieta();
     quieto();
     textoDe("tocar").textContent = "Empezar";
+    textoDe("posicion").textContent = "";
     if (termino !== true) enReposo();
     mapaDelSolo();
     acordeArriba();
@@ -545,7 +554,8 @@ export function iniciarZapada() {
     const b = TOC.actual.b;
     tiendaPantalla.setState({
       acorde: cifrado(b),
-      despues: siguiente(b)[0],
+      // parada (o con el acorde final), no hay nada que venga después
+      despues: TOC.corriendo && TOC.fin == null ? siguiente(b)[0] : "",
       actual: b,
     });
   }
@@ -876,6 +886,37 @@ export function iniciarZapada() {
   function cancionArriba() {
     textoDe("cancion").textContent = `${S.song.n}, en ${nombreDelTono()}`;
   }
+  /* deshacer: cada cambio de la canción se recuerda antes de hacerlo */
+  const HC = new HistorialDeCanciones();
+  let esperaDeshacer: ReturnType<typeof setTimeout> | undefined;
+  /** Cuánto queda el botón Deshacer al lado del texto. */
+  const OFERTA = 20e3;
+  function ofrecer(deshacer: "cancion" | "riff" | null) {
+    clearTimeout(esperaDeshacer);
+    tiendaPantalla.setState({ deshacer });
+    if (deshacer) esperaDeshacer = setTimeout(() => ofrecer(null), OFERTA);
+  }
+  function recordar(antes: EstadoZapada = S, seguido?: string) {
+    HC.recordar(antes, seguido);
+    tiendaPantalla.setState({ hayCambios: true });
+    // lo que se ofrecía deshacer ya no es lo último
+    if (tiendaPantalla.getState().deshacer == "cancion") ofrecer(null);
+  }
+  registrarAcciones({
+    deshacerCancion: () => {
+      if (!HC.volver(S)) return;
+      ofrecer(null);
+      tiendaPantalla.setState({ hayCambios: HC.hay });
+      G.bo = 0;
+      sel = Math.min(sel, total() - 1);
+      SO.olvidarRiff();
+      guardar();
+      sincronizar();
+      rehacer();
+      textoDe("texto").textContent =
+        `Se deshizo el último cambio. La canción es ${S.song.n}.`;
+    },
+  });
   function poner(s: Tema) {
     abrir(S, s);
     sel = 0;
@@ -886,10 +927,19 @@ export function iniciarZapada() {
   }
   registrarAcciones({
     elegirTema: (v) => {
-      if (v) poner(v[0] == "t" ? tema(+v.slice(1)) : S.mis[+v.slice(1)]);
+      const s = v && (v[0] == "t" ? tema(+v.slice(1)) : S.mis[+v.slice(1)]);
+      if (!s) return;
+      const { id, n } = S.song;
+      recordar();
+      poner(s);
+      if (id) return;
+      ofrecer("cancion");
+      textoDe("texto").textContent =
+        `${n} quedó sin guardar. Con Deshacer la recuperás.`;
     },
   });
   function cambio(f: (s: Tema) => void) {
+    recordar();
     f(S.song);
     sel = Math.min(sel, S.song.c.length - 1);
     guardar();
@@ -901,22 +951,30 @@ export function iniciarZapada() {
     cambiarEscala: (mo) => cambio((s) => cambiarEscala(s, mo)),
     transponer: (d) => cambio((s) => transponer(s, d)),
     cambiarGenero: (g) => {
+      recordar();
       cambiarGenero(S, g);
       guardar();
       sincronizar();
       rehacer();
     },
     guardarCancion: (nombre) => {
+      const pisa = pisaA(S, nombre);
+      recordar();
       const n = guardarCancion(S, nombre);
       guardar();
       editor();
       enReposo();
-      textoDe("texto").textContent = `Guardada en este navegador como “${n}”.`;
+      if (pisa) ofrecer("cancion");
+      textoDe("texto").textContent = pisa
+        ? `Reemplazaste “${n}”. Con Deshacer vuelve la de antes.`
+        : `Guardada en este navegador como “${n}”.`;
     },
     borrarCancion: () => {
+      recordar();
       borrarCancion(S);
       guardar();
       editor();
+      ofrecer("cancion");
       textoDe("texto").textContent =
         "Se borró de tus canciones. Sigue abierta por si querés guardarla de nuevo.";
     },
@@ -935,6 +993,7 @@ export function iniciarZapada() {
       if (!TOC.corriendo) compasesArriba();
     },
     elegirVersion: (v) => {
+      recordar();
       S.song.v[sel] = v;
       rasguear(sel);
       guardar();
@@ -958,6 +1017,7 @@ export function iniciarZapada() {
       cambio((s) => quitarCompas(s, sel));
     },
     cambiarPatron: (p, i) => {
+      recordar();
       S.song.p = p;
       guardar();
       if (i != null && !TOC.corriendo) {
@@ -966,9 +1026,17 @@ export function iniciarZapada() {
       }
     },
   });
-  const sorpresa = () => cambio((s) => sorprender(s, azar));
+  const sorpresa = () => {
+    cambio((s) => sorprender(s, azar));
+    ofrecer("cancion");
+    textoDe("texto").textContent =
+      "Cuatro acordes nuevos. Con Deshacer vuelven los de antes.";
+  };
   const alZapar = () => {
-    if (S.mode == "riff") S.song.rf = JSON.parse(JSON.stringify(S.riff));
+    if (S.mode == "riff") {
+      recordar();
+      S.song.rf = JSON.parse(JSON.stringify(S.riff));
+    }
     S.mode = "libre";
     const corria = TOC.corriendo;
     if (corria) parar();
@@ -979,6 +1047,7 @@ export function iniciarZapada() {
   };
   registrarAcciones({
     sacarRiff: () => {
+      recordar();
       S.song.rf = null;
       SO.olvidarRiff();
       guardar();
@@ -1101,6 +1170,16 @@ export function iniciarZapada() {
       ER.borrarGuardado();
       guardar();
       publicarRiff();
+      ofrecer("riff");
+      textoDe("texto").textContent =
+        "Se borró de los guardados. Con Deshacer vuelve.";
+    },
+    deshacerBorradoDeRiff: () => {
+      ofrecer(null);
+      if (!ER.deshacerBorrado()) return;
+      guardar();
+      publicarRiff();
+      textoDe("texto").textContent = "El riff volvió a los guardados.";
     },
   });
 
@@ -1249,14 +1328,25 @@ export function iniciarZapada() {
   }
   function publicarRegistro() {
     if (!GR.grabando) return;
-    const st = TOC.marca ? TOC.marca.s : -1;
+    const st = TOC.marca
+      ? TOC.marca.s
+      : GR.inicio < 0
+        ? Math.floor(
+            TOC.semicorcheaDe(C.currentTime - (C.outputLatency || 0), false) ??
+              -1,
+          )
+        : -1;
     const paso = Math.max(-1, st - GR.inicio);
     const base = Math.max(0, (paso >> 4) - COMPASES_A_LA_VISTA);
     tiendaRegistro.setState({
       vivo: {
         base,
         notas: GR.mirar(st + 1, base * 16),
-        acordes: acordesTocados.slice(GR.inicio >> 4),
+        // el compás de la cuenta va con el último acorde de la canción
+        acordes:
+          GR.inicio < 0
+            ? [formaDelCompas(total() - 1)[0], ...acordesTocados]
+            : acordesTocados.slice(GR.inicio >> 4),
         paso,
         cuantas: GR.cuantas,
         guardable: !!alGrabar?.guardable,
@@ -1279,7 +1369,8 @@ export function iniciarZapada() {
         acomp: x.clic ? "clic" : "banda",
         cancion: x.cancion,
         // en Libre la banda recorre la canción en orden desde el primer compás
-        desde: r.compas % x.cancion.c.length,
+        // (la cuenta de entrada, si tocaste ahí, es el compás de antes)
+        desde: md(r.compas, x.cancion.c.length),
         compases: r.compases,
       }),
       notas: r.notas,
@@ -1434,11 +1525,16 @@ export function iniciarZapada() {
     zapar: alZapar,
   });
   addEventListener("keydown", (e) => {
+    const en = e.target as Element;
+    // una nota del mástil enfocada con el mouse o el dedo no se queda con la
+    // barra espaciadora (ver Mastil.tsx); a la que se llegó con Tab, sí
     if (
       e.key == " " &&
-      !(e.target as Element).matches("input,button,textarea,select,summary")
+      (en.matches("[data-con-puntero]") ||
+        !en.matches("input,button,textarea,select,summary"))
     ) {
       e.preventDefault();
+      if (e.repeat) return;
       // con una toma sonando, la barra espaciadora la corta
       if (RP.toma) pararToma();
       else alternar();
@@ -1487,6 +1583,8 @@ export function iniciarZapada() {
       guardar();
     }
     if (h("bpm")) {
+      // v todavía tiene la canción como estaba: el tempo se copia recién acá
+      recordar(v, "tempo");
       S.song.bpm = S.bpm;
       sincronizar();
       guardar();
