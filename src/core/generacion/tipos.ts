@@ -1,5 +1,6 @@
 import type { GeneroId } from "../datos/tipos";
 import type { AcordeId, NotaMidi, Tono } from "../teoria/tipos";
+import type { Rango } from "./mastil";
 
 /** Un lugar del mástil: cuerda (1 = la más aguda), traste y nota que suena. */
 export interface NotaMastil {
@@ -63,7 +64,7 @@ export interface EstadoGeneracion {
   /** "todo" o el índice de una zona fija ("0" a "6"). */
   zona: string;
   /** Cuánto mástil se ve. */
-  ran: "todo" | "medio";
+  ran: Rango;
   /** Duración del solo: 0 corto, 1 largo. */
   len: number;
   mode: string;

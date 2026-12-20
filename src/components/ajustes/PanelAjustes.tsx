@@ -9,18 +9,15 @@ import { useEffect, useRef } from "react";
 
 import { VARIANTES } from "@/components/mastil/geometria";
 import { Button } from "@/components/ui/button";
-import {
-  PARAMETROS_DIFICULTAD,
-  dificultad,
-  textoDeZonas,
-  zonasElegidas,
-} from "@/core";
+import { PARAMETROS_DIFICULTAD, textoDeZonas, zonasElegidas } from "@/core";
 import { enMedidor, useMicrofono } from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
 import { cerrarPanel } from "@/estado/pantalla";
+import { TEMPO_MAX, TEMPO_MIN } from "@/components/app/AMano";
 import {
   cambiar,
   editarCancion,
+  ponerNivel,
   useZapada,
   type EstadoZapada,
 } from "@/estado/zapada";
@@ -43,9 +40,11 @@ import {
   ENLACES_TEXTO,
   NIVELES,
   PUNTOS_TEXTO,
+  RANGOS_TEXTO,
   TECNICAS,
   VOLUMENES,
   textoZonas,
+  enNivel,
   textoDelNivel,
   textoDelTema,
   textoDificultad,
@@ -163,10 +162,10 @@ function Banda({ s }: Props) {
         <div id="mix">
           <Mezcla
             id="bpm"
-            nombre={`Tempo: ${s.bpm}`}
+            nombre={`Tempo: ${s.bpm} BPM`}
             valor={s.bpm}
-            min={40}
-            max={180}
+            min={TEMPO_MIN}
+            max={TEMPO_MAX}
             onCambio={(bpm) => cambiar({ bpm })}
           />
           {VOLUMENES.filter(([k]) => conGuia || k != "l").map(([k, n]) => (
@@ -216,23 +215,33 @@ function Notas({ s }: Props) {
   return (
     <>
       <Seccion>
-        <Campo titulo="Cuánto mástil se ve">
+        <Campo
+          titulo="Trastes a la vista"
+          ayuda="Lo que se dibuja del mástil. Por dónde se mueven las frases y el solo se elige en Frases."
+        >
           <Segmentado
-            etiqueta="Cuánto mástil se ve"
+            etiqueta="Trastes a la vista"
             valor={s.ran}
-            opciones={[
-              ["todo", "Entero, hasta el 17"],
-              ["medio", "Trastes 3 a 12"],
-            ]}
+            opciones={RANGOS_TEXTO}
             onCambio={(ran) => cambiar({ ran })}
           />
         </Campo>
       </Seccion>
       {s.mode != "solo" && s.mode != "riff" && (
         <Seccion id="lvf">
-          <Campo titulo="Cuántas notas" ayuda={textoDelNivel(s.lvl, s.song)}>
+          <Campo
+            titulo="Notas en el mapa"
+            ayuda={
+              <>
+                {textoDelNivel(s.lvl, s.song)} Es un ajuste fino del nivel:
+                {enNivel(s)
+                  ? " al cambiarlo, el nivel queda a medida."
+                  : " ahora el nivel está a medida."}
+              </>
+            }
+          >
             <Segmentado
-              etiqueta="Cuántas notas"
+              etiqueta="Notas en el mapa"
               valor={s.lvl}
               opciones={NIVELES.map((n, i) => [i, n] as const)}
               onCambio={(lvl) => cambiar({ lvl })}
@@ -359,17 +368,22 @@ function Frases({ s }: Props) {
         </Campo>
       </Seccion>
       <Seccion>
-        <Subtitulo>Dificultad</Subtitulo>
+        <Deslizador
+          id="dif"
+          nombre={<b className="font-semibold">Nivel</b>}
+          texto={textoDificultad(s)}
+          valor={s.dif}
+          min={1}
+          max={10}
+          onCambio={ponerNivel}
+        />
+        <Nota>
+          Mueve juntos las frases y las notas del mapa. También se cambia desde
+          la barra de abajo.
+        </Nota>
+        <Subtitulo>Ajuste fino</Subtitulo>
+        <Nota>Al tocar uno, el nivel queda a medida.</Nota>
         <div>
-          <Deslizador
-            id="dif"
-            nombre="General"
-            texto={textoDificultad(s)}
-            valor={s.dif}
-            min={1}
-            max={10}
-            onCambio={(dif) => cambiar({ dif, df: dificultad(dif) })}
-          />
           {PARAMETROS_DIFICULTAD.map(([k, n, a, b, v]) => (
             <Deslizador
               key={k}

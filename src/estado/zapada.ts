@@ -12,10 +12,14 @@ import {
   CALIDADES,
   GENEROS,
   MODOS,
+  RANGOS,
+  dificultad,
   lee,
+  nivelDelMapa,
   tema,
   tonoDe,
   type Dificultad,
+  type Rango,
   type Riff,
   type Tecnicas,
   type Tema,
@@ -93,7 +97,8 @@ export interface EstadoZapada {
   /** Notas a la vista: 0 tres, 1 cinco, 2 pentatónica, 3 escala completa. */
   lvl: number;
   zona: string;
-  ran: "todo" | "medio";
+  /** Cuánto mástil se ve (no por dónde se mueven las frases: eso es `zona`). */
+  ran: Rango;
   dif: number;
   df: Dificultad;
   /** Subir la dificultad sola. */
@@ -209,7 +214,7 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   const S: EstadoZapada & Record<string, unknown> = {
     ...D,
     ...resto,
-    ran: resto.ran == "medio" ? "medio" : "todo",
+    ran: resto.ran && resto.ran in RANGOS ? resto.ran : "todo",
     vol: { ...D.vol, ...resto.vol },
     tec: { ...D.tec, ...resto.tec },
     fx: { ...D.fx, ...resto.fx },
@@ -325,3 +330,12 @@ export function cerrarEditor() {
   const { mode, ant } = tiendaZapada.getState();
   if (mode == "base") cambiar({ mode: ant });
 }
+
+/**
+ * El nivel (1 a 10): mueve juntos las frases (dificultad y sus ajustes finos)
+ * y cuántas notas hay en el mapa.
+ */
+export const ponerNivel = (nivel: number) => {
+  const dif = Math.max(1, Math.min(10, Math.round(nivel)));
+  cambiar({ dif, df: dificultad(dif), lvl: nivelDelMapa(dif) });
+};
