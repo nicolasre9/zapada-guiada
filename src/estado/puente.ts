@@ -10,6 +10,10 @@ import type { AjusteRiff } from "./riff";
 export interface Acciones {
   /** Elegir una canción de la lista: "t3" (incluida) o "m0" (propia). */
   elegirTema(valor: string): void;
+  /** Escuchar los primeros acordes de una canción de la lista, sin elegirla. */
+  escucharTema(valor: string): void;
+  /** Abrir una canción nueva, sin guardar, para escribirle los acordes. */
+  nuevaCancion(): void;
   /** Que la banda deje de tocar el riff de la fábrica. */
   sacarRiff(): void;
   /** Empezar o dejar de escuchar la guitarra. */
@@ -41,7 +45,7 @@ export interface Acciones {
   reintentarAudio(): void;
   /** Ver los cuatro compases que siguen. */
   verSiguientes(): void;
-  /** Abrir Ajustes en la canción. */
+  /** Abrir el selector de canciones. */
   cambiarCancion(): void;
   /** Escuchar una nota de reposo, color o tensión sobre el acorde. */
   oirTipo(k: "r" | "c" | "t"): void;
@@ -112,6 +116,8 @@ const nada = () => {};
 
 export const acciones: Acciones = {
   elegirTema: nada,
+  escucharTema: nada,
+  nuevaCancion: nada,
   sacarRiff: nada,
   alternarMicrofono: nada,
   tocar: nada,

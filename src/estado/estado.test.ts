@@ -4,6 +4,8 @@ import { tema } from "@/core";
 
 import { registrarToque, tiendaMastil } from "./mastil";
 import {
+  cerrarEditor,
+  editarCancion,
   iniciarEstado,
   migrar,
   porDefecto,
@@ -87,6 +89,33 @@ describe("migrar lo guardado", () => {
     expect(migrar(JSON.stringify({ v2: 1, ley: false })).ley).toBe(false);
     expect(migrar("{}").cns).toBe(true);
     expect(migrar(JSON.stringify({ v2: 1, cns: false })).cns).toBe(false);
+  });
+
+  it("el editor de la canción ya no es un modo: se vuelve al de antes", () => {
+    expect(porDefecto().ant).toBe("libre");
+    // quien tenía guardado el modo Canción sigue en el editor y vuelve a Libre
+    const viejo = migrar(JSON.stringify({ v2: 1, v3: 1, mode: "base" }));
+    expect(viejo.mode).toBe("base");
+    expect(viejo.ant).toBe("libre");
+    const s = migrar(JSON.stringify({ v2: 1, mode: "base", ant: "solo" }));
+    expect(s.ant).toBe("solo");
+    expect(migrar(JSON.stringify({ v2: 1, ant: "base" })).ant).toBe("libre");
+  });
+
+  it("editar y volver conserva el modo", () => {
+    tiendaZapada.setState({ ...porDefecto(), mode: "riff" }, true);
+    editarCancion();
+    expect(tiendaZapada.getState()).toMatchObject({
+      mode: "base",
+      ant: "riff",
+    });
+    // abrirlo de nuevo no pisa el modo al que se vuelve
+    editarCancion();
+    expect(tiendaZapada.getState().ant).toBe("riff");
+    cerrarEditor();
+    expect(tiendaZapada.getState().mode).toBe("riff");
+    cerrarEditor();
+    expect(tiendaZapada.getState().mode).toBe("riff");
   });
 
   it("de antes de v2 vuelve al modo libre, y de antes de v3 corre la zona", () => {

@@ -4,13 +4,16 @@
  * la app original, que después la publica). Portado de la app original.
  */
 import {
+  CANCIONES,
   GENEROS,
+  MODOS,
   acorde,
   desencontrados,
   md,
   mismoTono,
   pega,
   propios,
+  tema,
   tonoDe,
   type AcordeId,
   type Azar,
@@ -32,6 +35,39 @@ export interface EstadoCanciones {
 export const MAX_COMPASES = 32;
 
 const copia = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+
+/** La canción de un valor de la lista: "t3" (incluida) o "m0" (propia). */
+export function temaDe(v: string, mis: readonly Tema[]): Tema | undefined {
+  if (!/^[tm]\d+$/.test(v)) return undefined;
+  const i = +v.slice(1);
+  if (v[0] == "t") return i < CANCIONES.length ? tema(i) : undefined;
+  return mis[i];
+}
+
+/** El nombre de una canción nueva. */
+export const NOMBRE_NUEVA = "Canción nueva";
+
+/**
+ * Una canción nueva, sin guardar, para escribirle los acordes: cuatro
+ * compases del acorde de la tónica, con el género y el tempo de la de ahora.
+ * El tono se deduce de los acordes que se escriban.
+ */
+export function cancionNueva(s: Tema): Tema {
+  const t = `${s.k.r}:${MODOS[s.k.mo].m ? "m" : "M"}` as AcordeId;
+  const c = [t, t, t, t];
+  return {
+    n: NOMBRE_NUEVA,
+    g: s.g,
+    k: tonoDe(c),
+    a: 1,
+    c,
+    v: c.map(() => 0),
+    bpm: s.bpm,
+    p: null,
+    rf: null,
+    id: "",
+  };
+}
 
 /** Al cambiar un tema de la lista, pasa a ser una versión propia. */
 export function hacerPropia(s: Tema) {

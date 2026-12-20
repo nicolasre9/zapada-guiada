@@ -24,7 +24,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "Cada ocho compases aparece una <b>consigna</b>. Es opcional: cambiala con Otra consigna.",
       "<b>Que improvise</b> hace que la página toque sola por todo el mástil. Apenas tocás un punto, seguís vos.",
       "Con la banda parada, tocá un acorde de arriba para ver su mapa.",
-      "Para cambiar de canción, tono o género, tocá el nombre arriba a la izquierda o entrá a <b>Canción</b>.",
+      "Para cambiar de canción, tocá su nombre arriba a la izquierda. Para escribir tus acordes o cambiar el tono o el género, <b>Editar canción</b>, al lado del nombre.",
       "Si tocás durante la cuenta de entrada también se anota: queda en un compás antes del primero.",
       "Lo que no guardaste queda un rato en <b>Sin guardar</b>, más abajo. Con <b>Metrónomo</b> suena solo el clic, sin la banda.",
       "Abrí una toma para verla en tablatura y escucharla a tempo o lenta. <b>Corrida</b> la muestra seguida, sin compases.",
@@ -73,6 +73,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
     intro:
       "Todo sale de acá: el mapa, las frases, el solo y los riffs usan este tono y estos acordes.",
     pasos: [
+      "Se entra con <b>Editar canción</b>, al lado del nombre, y se vuelve al modo en el que estabas con el botón de al lado (o eligiendo un modo).",
       "Escribí o pegá los acordes, uno por compás: <b>Am F C G</b>. También sirve <b>Lam Fa Do Sol</b>. Para repetir, <b>Am x2</b> o <b>%</b>.",
       "¿No sabés qué es algo? Tocá el <b>signo de pregunta</b> que tiene al lado: te cuenta para qué sirve y qué probar.",
       "Si en un compás hay dos acordes, escribilos como dos compases y duplicá el tempo.",

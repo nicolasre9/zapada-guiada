@@ -1,8 +1,8 @@
 "use client";
 
 /*
- * Los paneles laterales (Afinador, Ayuda y Ajustes): se abre uno a la vez
- * desde la barra. Al abrirse toman el foco; Escape o la cruz los cierran y
+ * Los paneles laterales (Afinador, Ayuda, Ajustes y Canciones): se abre uno
+ * a la vez, desde la barra o, el de Canciones, desde el nombre de la canción. Al abrirse toman el foco; Escape o la cruz los cierran y
  * el foco vuelve a su botón. A la derecha en la pantalla grande; en el
  * celular, una hoja que sube desde abajo.
  */
@@ -12,6 +12,7 @@ import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { PanelAfinador } from "@/components/afinador/PanelAfinador";
 import { PanelAjustes } from "@/components/ajustes/PanelAjustes";
 import { PanelAyuda } from "@/components/ayuda/PanelAyuda";
+import { PanelCanciones } from "@/components/canciones/PanelCanciones";
 import { Button } from "@/components/ui/button";
 import {
   cerrarPanel,
@@ -20,11 +21,12 @@ import {
   type PanelId,
 } from "@/estado/pantalla";
 
-/** El botón de la barra que abre cada panel. */
+/** El botón que abre cada panel (el de Canciones, el nombre de arriba). */
 export const BOTON: Record<PanelId, string> = {
   pt1: "bt",
   ph1: "bh",
   ps1: "bs",
+  pc1: "sn",
 };
 
 const sinCambios = () => () => {};
@@ -58,6 +60,10 @@ export function Paneles() {
       </Panel>
       <Panel id="ps1" titulo="Ajustes" abierto={abierto == "ps1"}>
         <PanelAjustes />
+      </Panel>
+      <Panel id="pc1" titulo="Canciones" abierto={abierto == "pc1"}>
+        {/* de nuevo cada vez que se abre: sin la búsqueda de la vez anterior */}
+        <PanelCanciones key={abierto == "pc1" ? "abierto" : "cerrado"} />
       </Panel>
     </>
   );

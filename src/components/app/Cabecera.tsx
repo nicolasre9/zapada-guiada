@@ -1,8 +1,9 @@
 "use client";
 
 /*
- * Arriba de todo, sobre el cielo del mástil: la canción, el acorde que suena
- * y el que sigue, los modos y los cuatro compases a la vista.
+ * Arriba de todo, sobre el cielo del mástil: la canción (tocando el nombre
+ * se elige otra; al lado, Editar canción), el acorde que suena y el que
+ * sigue, los modos y los cuatro compases a la vista.
  *
  * En una pantalla compacta (celular parado o acostado) la cabecera es una
  * grilla: la canción y el acorde a la izquierda, el modo en un selector
@@ -10,14 +11,22 @@
  * Para eso los dos bloques de la pantalla grande (#hl y #hr) se disuelven
  * (`contents`) y sus partes se ubican en la grilla.
  */
-import { ChevronDown } from "lucide-react";
+import { ArrowLeft, ChevronDown, Pencil } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { amanecerDe } from "@/components/mastil/mar";
 import { cn } from "@/lib/utils";
 import { tiendaPantalla, usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
-import { cambiar, useZapada, type Modo } from "@/estado/zapada";
+import {
+  cambiar,
+  cerrarEditor,
+  editarCancion,
+  MODOS_DE_PRACTICA,
+  NOMBRE_DEL_MODO,
+  useZapada,
+  type Modo,
+} from "@/estado/zapada";
 
 import { Leyenda } from "./Leyenda";
 import { Consigna } from "./SobreElMastil";
@@ -25,13 +34,8 @@ import { Consigna } from "./SobreElMastil";
 /** Opacidad del velo con el amanecer pleno. */
 const VELO = 0.55;
 
-const MODOS = [
-  ["libre", "Libre"],
-  ["preg", "Frases"],
-  ["solo", "Solo"],
-  ["riff", "Riffs"],
-  ["base", "Canción"],
-] as const;
+/** Las formas de practicar. El editor de la canción no es una: se abre aparte. */
+const MODOS = MODOS_DE_PRACTICA.map((m) => [m, NOMBRE_DEL_MODO[m]] as const);
 
 /** Lo que tapa el velo: todo lo de la cabecera menos la consigna. */
 const CON_VELO = "#hl > *, #mode, #modo, #bars";
@@ -49,6 +53,7 @@ export function Cabecera() {
   const leyenda = useZapada((s) => s.ley) && conPosicion;
   // en una pantalla compacta, con la banda sonando, la consigna ocupa ese lugar
   const hayConsigna = usePantalla((s) => !!s.consigna);
+  const conSelector = usePantalla((s) => s.panel == "pc1");
   // el velo va aparte, debajo de las notas del mástil, y la cabecera encima
   // de ellas; cubre la franja del texto, sin la consigna
   const caja = useRef<HTMLDivElement>(null);
@@ -105,21 +110,27 @@ export function Cabecera() {
         )}
       >
         <div id="hl" className="max-[620px]:contents apaisada:contents">
-          <h1 className="col-start-1 row-start-1 self-end font-sans leading-none">
-            <button
-              type="button"
-              id="sn"
-              title="Cambiar de canción"
-              className="pointer-events-auto inline-flex min-h-8 max-w-full items-center gap-1 rounded-md bg-transparent p-0 text-left text-[15px] leading-tight font-semibold text-ink/85 hover:text-ink max-[620px]:min-h-6 max-[620px]:text-sm apaisada:min-h-6 apaisada:text-sm"
-              onClick={() => acciones.cambiarCancion()}
-            >
-              <span className="truncate">{cancion}</span>
-              <ChevronDown
-                aria-hidden="true"
-                className="size-4 flex-none text-soft"
-              />
-            </button>
-          </h1>
+          <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 self-end">
+            <h1 className="min-w-0 font-sans leading-none">
+              <button
+                type="button"
+                id="sn"
+                title="Cambiar de canción"
+                aria-haspopup="dialog"
+                aria-expanded={conSelector}
+                aria-controls="pc1"
+                className="pointer-events-auto inline-flex min-h-8 max-w-full items-center gap-1 rounded-md bg-transparent p-0 text-left text-[15px] leading-tight font-semibold text-ink/85 hover:text-ink max-[620px]:min-h-6 max-[620px]:text-sm apaisada:min-h-6 apaisada:text-sm"
+                onClick={() => acciones.cambiarCancion()}
+              >
+                <span className="truncate">{cancion}</span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className="size-4 flex-none text-soft"
+                />
+              </button>
+            </h1>
+            <EditarCancion modo={modo} />
+          </div>
           <span
             id="ac"
             className="col-start-1 row-start-2 min-w-0 truncate max-[620px]:leading-none apaisada:leading-none"
@@ -174,7 +185,41 @@ export function Cabecera() {
   );
 }
 
-/** Los cinco modos, unidos sobre un riel oscuro; el elegido, en luna. */
+/**
+ * Al lado del nombre: Editar canción, o, con el editor abierto, volver al
+ * modo en el que se estaba. En el celular, solo el ícono.
+ */
+function EditarCancion({ modo }: { modo: Modo }) {
+  const ant = useZapada((s) => s.ant);
+  const editando = modo == "base";
+  const texto = editando
+    ? `Volver a ${NOMBRE_DEL_MODO[ant]}`
+    : "Editar canción";
+  return (
+    <button
+      type="button"
+      id="edc"
+      title={texto}
+      className={cn(
+        // el área para el dedo es más grande que el botón (::after)
+        "pointer-events-auto relative inline-flex min-h-7 flex-none items-center gap-1.5 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap ring-[1.5px] ring-ink/40 transition-colors ring-inset after:absolute after:-inset-2 hover:bg-field hover:ring-ink/70 max-[620px]:size-7 max-[620px]:justify-center max-[620px]:px-0 apaisada:size-7 apaisada:justify-center apaisada:px-0",
+        editando
+          ? "bg-moon text-[#132628] ring-moon hover:bg-moon/90 hover:ring-moon"
+          : "bg-transparent text-ink/85",
+      )}
+      onClick={() => (editando ? cerrarEditor() : editarCancion())}
+    >
+      {editando ? (
+        <ArrowLeft aria-hidden className="size-4" />
+      ) : (
+        <Pencil aria-hidden className="size-3.5" />
+      )}
+      <span className="max-[620px]:sr-only apaisada:sr-only">{texto}</span>
+    </button>
+  );
+}
+
+/** Los cuatro modos, unidos sobre un riel oscuro; el elegido, en luna. */
 function Modos(p: { valor: Modo; onCambio(m: Modo): void }) {
   return (
     <div
@@ -200,7 +245,8 @@ function Modos(p: { valor: Modo; onCambio(m: Modo): void }) {
 
 /**
  * En una pantalla compacta: el modo en un selector (el del sistema, que en el
- * celular abre su propia lista), en lugar de los cinco botones.
+ * celular abre su propia lista), en lugar de los cuatro botones. Con el
+ * editor de la canción abierto lo dice, y elegir un modo lo cierra.
  */
 function ModoCompacto(p: { valor: Modo; onCambio(m: Modo): void }) {
   return (
@@ -212,6 +258,11 @@ function ModoCompacto(p: { valor: Modo; onCambio(m: Modo): void }) {
         className="min-h-11 cursor-pointer appearance-none rounded-full bg-moon py-0 pr-9 pl-4 text-[15px] font-semibold text-[#132628] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
         onChange={(e) => p.onCambio(e.target.value as Modo)}
       >
+        {p.valor == "base" && (
+          <option value="base" disabled hidden>
+            Canción
+          </option>
+        )}
         {MODOS.map(([v, n]) => (
           <option key={v} value={v}>
             {n}

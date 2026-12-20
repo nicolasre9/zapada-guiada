@@ -27,7 +27,25 @@ import type { Efectos, EstiloEnlaces } from "@/components/mastil/tipos";
 
 export type { Efectos, EstiloEnlaces };
 
+/**
+ * Las formas de practicar, y "base": el editor de la canción, que no es un
+ * modo más sino un lugar al que se entra con Editar canción y del que se
+ * vuelve al modo de antes (`ant`).
+ */
 export type Modo = "libre" | "preg" | "solo" | "riff" | "base";
+export type ModoDePractica = Exclude<Modo, "base">;
+export const MODOS_DE_PRACTICA: readonly ModoDePractica[] = [
+  "libre",
+  "preg",
+  "solo",
+  "riff",
+];
+export const NOMBRE_DEL_MODO: Record<ModoDePractica, string> = {
+  libre: "Libre",
+  preg: "Frases",
+  solo: "Solo",
+  riff: "Riffs",
+};
 export type Etiqueta = "nota" | "traste" | "grado" | "dedo";
 
 export interface Volumenes {
@@ -48,6 +66,8 @@ export interface EstadoZapada {
   v2: number;
   v3: number;
   mode: Modo;
+  /** El modo al que se vuelve al cerrar el editor de la canción. */
+  ant: ModoDePractica;
   song: Tema;
   /** Canciones propias. */
   mis: Tema[];
@@ -113,6 +133,7 @@ export function porDefecto(): EstadoZapada {
     v2: 1,
     v3: 1,
     mode: "libre",
+    ant: "libre",
     song,
     mis: [],
     riff: null,
@@ -198,6 +219,9 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   if (S.tv != "corrida") S.tv = "compases";
   // antes de v2 el modo era otro concepto
   if (!o.v2) S.mode = "libre";
+  // antes, Canción era un modo más: quien lo tenía guardado sigue en el
+  // editor, y al cerrarlo vuelve a Libre
+  if (!MODOS_DE_PRACTICA.includes(S.ant)) S.ant = "libre";
   if (!["nota", "traste", "grado", "dedo"].includes(S.lab)) S.lab = "nota";
   if (S.flo !== false) S.flo = true;
   if (S.ley !== false) S.ley = true;
@@ -289,3 +313,15 @@ export const cambiar = (parcial: Partial<EstadoZapada>) =>
 /** Hook para leer una parte del estado desde React. */
 export const useZapada = <T>(elegir: (s: EstadoZapada) => T) =>
   useStore(tiendaZapada, elegir);
+
+/** Abre el editor de la canción; al cerrarlo se vuelve al modo de ahora. */
+export function editarCancion() {
+  const { mode } = tiendaZapada.getState();
+  if (mode != "base") cambiar({ mode: "base", ant: mode });
+}
+
+/** Cierra el editor de la canción y vuelve al modo en el que se estaba. */
+export function cerrarEditor() {
+  const { mode, ant } = tiendaZapada.getState();
+  if (mode == "base") cambiar({ mode: ant });
+}

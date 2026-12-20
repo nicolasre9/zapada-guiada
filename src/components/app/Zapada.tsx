@@ -50,7 +50,8 @@ const useLista = () =>
 /**
  * El alto de la escena: donde se toca sobre el mástil, todo lo que deja libre
  * el bloque de abajo (`--muelle` la mide Muelle.tsx), menos una franja para
- * que asome lo que sigue en la página; en Canción y Riffs, una franja.
+ * que asome lo que sigue en la página; en el editor de la canción y en Riffs,
+ * una franja.
  */
 const ALTO_PARA_TOCAR =
   "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)_-_60px),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
