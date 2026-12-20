@@ -10,8 +10,11 @@ import {
 } from "./enlaces";
 import {
   VARIANTES,
+  anchoMinimo,
   controlDeArco,
   enCurva,
+  masCercana,
+  necesitaCanal,
   posicionDeNota,
   proyectar,
   uDeTraste,
@@ -80,6 +83,39 @@ describe("geometría", () => {
         expect(Math.abs(p.x - q.x)).toBeLessThan(2);
         expect(Math.abs(p.y - q.y)).toBeLessThan(2);
       }
+  });
+
+  it("los nombres de las cuerdas van en su columna si no entran", () => {
+    // la pantalla grande: el mástil entero entra y queda lugar a la izquierda
+    expect(
+      necesitaCanal({ ...vista(0.22), ancho: 1440, ultimoTraste: 17 }),
+    ).toBe(false);
+    // el celular: el mástil se desliza
+    expect(
+      necesitaCanal({ ...vista(0.22), ancho: 390, ultimoTraste: 17 }),
+    ).toBe(true);
+    // entra sin deslizar, pero la primera nota tocaría los nombres
+    expect(anchoMinimo(10)).toBeLessThanOrEqual(700);
+    expect(
+      necesitaCanal({
+        ...vista(0.22),
+        ancho: 700,
+        primerTraste: 3,
+        ultimoTraste: 12,
+      }),
+    ).toBe(true);
+  });
+
+  it("al tocar entre dos notas gana la más cercana", () => {
+    const centros = [
+      { i: 1, x: 100, y: 100 },
+      { i: 2, x: 130, y: 100 },
+      { i: 3, x: 100, y: 135 },
+    ];
+    expect(masCercana(centros, 112, 100)).toBe(1);
+    expect(masCercana(centros, 118, 100)).toBe(2);
+    expect(masCercana(centros, 100, 120)).toBe(3);
+    expect(masCercana([], 0, 0)).toBeNull();
   });
 
   it("los arcos suben más cuanto más lejos van", () => {

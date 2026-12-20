@@ -108,7 +108,7 @@ export function cuentaDeConsigna(vueltas: number, progreso: number): string {
 }
 
 /** La consigna que corre, con la fase y el compás, debajo de los compases. */
-export function Consigna() {
+export function Consigna({ className }: { className?: string }) {
   const consigna = usePantalla((s) => s.consigna);
   const progreso = usePantalla((s) => s.progreso);
   const vueltas = usePantalla((s) => s.vueltasConsigna);
@@ -124,7 +124,10 @@ export function Consigna() {
     <div
       id="consigna"
       aria-live="polite"
-      className="pointer-events-auto w-[min(360px,100%)] rounded-2xl bg-deep/85 px-3.5 py-2.5 text-[15px] leading-snug shadow-lg max-[620px]:px-3 max-[620px]:py-2 max-[620px]:text-sm"
+      className={cn(
+        "pointer-events-auto w-[min(360px,100%)] rounded-2xl bg-deep/85 px-3.5 py-2.5 text-[15px] leading-snug shadow-lg max-[620px]:px-3 max-[620px]:py-2 max-[620px]:text-sm apaisada:px-3 apaisada:py-2 apaisada:text-sm",
+        className,
+      )}
     >
       <div className="flex items-center gap-2">
         {fase && (
@@ -167,7 +170,7 @@ export function Consigna() {
         )}
       </div>
       {consigna.texto && (
-        <p className="mt-0.5 text-ink/90 max-[620px]:hidden">
+        <p className="mt-0.5 text-ink/90 max-[620px]:hidden apaisada:hidden">
           {consigna.texto}
         </p>
       )}
