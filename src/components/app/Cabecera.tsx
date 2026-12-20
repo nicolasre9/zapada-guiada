@@ -13,6 +13,8 @@ import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, type Modo } from "@/estado/zapada";
 
+import { Leyenda } from "./Leyenda";
+
 /** Opacidad del velo con el amanecer pleno. */
 const VELO = 0.55;
 
@@ -35,11 +37,16 @@ export function Cabecera() {
   const conPosicion = modo != "base" && modo != "riff";
   // va al lado del acorde: a la derecha caería sobre los números de los trastes
   const flotante = useZapada((s) => s.flo);
+  const leyenda = useZapada((s) => s.ley) && conPosicion;
+  // en el celular no hay lugar para todo: el acorde que suena ya se ve en los
+  // compases, y queda la leyenda
+  const sinLugar = conPosicion && flotante && "max-[620px]:hidden";
   const laPosicion = (
     <span
       id="pos"
       className={cn(
         "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:ml-0 max-[620px]:basis-full max-[620px]:text-[15px]",
+        sinLugar,
       )}
     >
       {posicion}
@@ -69,12 +76,15 @@ export function Cabecera() {
         id="hl"
         className={cn(
           "max-[620px]:flex max-[620px]:flex-wrap max-[620px]:items-baseline",
-          // en el celular no hay lugar para las dos cosas: el acorde que suena
-          // ya se ve en los compases
-          conPosicion && flotante && "max-[620px]:hidden",
+          sinLugar && !leyenda && "max-[620px]:hidden",
         )}
       >
-        <h1 className="font-sans leading-none max-[620px]:basis-full">
+        <h1
+          className={cn(
+            "font-sans leading-none max-[620px]:basis-full",
+            sinLugar,
+          )}
+        >
           <button
             type="button"
             id="sn"
@@ -88,14 +98,18 @@ export function Cabecera() {
         </h1>
         <span
           id="cn"
-          className="mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:text-[32px]"
+          className={cn(
+            "mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:text-[32px]",
+            sinLugar,
+          )}
         >
           {acorde}
         </span>
-        <span id="cx" className="whitespace-nowrap text-ink/85">
+        <span id="cx" className={cn("whitespace-nowrap text-ink/85", sinLugar)}>
           {despues && "después, " + despues}
         </span>
         {conPosicion && laPosicion}
+        {leyenda && <Leyenda />}
       </div>
       <div
         id="hr"

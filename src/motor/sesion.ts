@@ -127,6 +127,12 @@ import { botones, compases, notaDelRiff, tablatura } from "./vista";
 
 type Toque = "r" | "c" | "t";
 
+const NINGUNA_A_LA_VISTA: Record<Toque, string> = {
+  r: "Con las notas a la vista no hay reposos sobre este acorde.",
+  c: "Con las notas a la vista no hay notas de color sobre este acorde: para verlas, sumá notas en Ajustes > Notas.",
+  t: "Con las notas a la vista no hay tensiones sobre este acorde: para verlas, sumá notas en Ajustes > Notas.",
+};
+
 export function iniciarZapada() {
   /* ---------- núcleo ---------- */
   const azar = crearAzar();
@@ -781,7 +787,10 @@ export function iniciarZapada() {
         }
     if (m == null) return;
     SO.ejemploDeTipo(m, c, k == "t");
-    textoDe("texto").textContent = textoDeTipo(m, c, c.n, NOM);
+    // si no hay ninguna a la vista, el ejemplo suena igual y se explica por qué
+    // no se ve: no es que falte algo, es que el mapa muestra pocas notas
+    textoDe("texto").textContent =
+      textoDeTipo(m, c, c.n, NOM) + (n ? "" : " " + NINGUNA_A_LA_VISTA[k]);
     if (n) LT.mostrar(n);
   };
   registrarAcciones({ oirTipo });

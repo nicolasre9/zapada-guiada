@@ -8,7 +8,7 @@
  * sola y lo viejo se desvanece a la izquierda; con la banda parada se
  * desplaza entera con el dedo o la rueda.
  */
-import { Play, Save, Square, Undo2 } from "lucide-react";
+import { PanelBottom, Play, Save, Square, Undo2 } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -39,7 +39,7 @@ import {
 } from "@/estado/registro";
 import { useTablatura } from "@/estado/tablatura";
 import { useToma } from "@/estado/toma";
-import { useZapada, type Modo } from "@/estado/zapada";
+import { cambiar, useZapada, type Modo } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import { Barra } from "./Barra";
@@ -94,6 +94,7 @@ export function Muelle() {
           <Mensaje />
           <Deshacer />
           {modo == "libre" && <BotonesDelRegistro />}
+          {conFila(modo) && <BotonTablatura />}
         </div>
         {flo && conFila(modo) && (
           <div id="tf" className={FILA}>
@@ -169,6 +170,26 @@ function Deshacer() {
     >
       <Undo2 aria-hidden />
       <span className={cn(libre && "max-[620px]:sr-only")}>Deshacer</span>
+    </Button>
+  );
+}
+
+/** Prende y apaga la fila de tablatura, justo arriba de ella. */
+function BotonTablatura() {
+  const flo = useZapada((s) => s.flo);
+  return (
+    <Button
+      type="button"
+      id="flo"
+      variant="borde"
+      size="pildora"
+      title="Tablatura siempre a la vista"
+      className="max-[620px]:w-11 max-[620px]:px-0"
+      aria-pressed={flo}
+      onClick={() => cambiar({ flo: !flo })}
+    >
+      <PanelBottom aria-hidden />
+      <span className="max-[620px]:sr-only">Tablatura</span>
     </Button>
   );
 }

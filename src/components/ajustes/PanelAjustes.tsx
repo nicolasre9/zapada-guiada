@@ -240,6 +240,9 @@ function Notas({ s }: Props) {
             onCambio={(lab) => cambiar({ lab })}
           />
         </Campo>
+        <Casilla marcada={s.ley} onCambio={(ley) => cambiar({ ley })}>
+          Leyenda de reposo, color y tensión arriba del mástil
+        </Casilla>
         <Casilla marcada={s.left} onCambio={(left) => cambiar({ left })}>
           Soy zurdo
         </Casilla>
