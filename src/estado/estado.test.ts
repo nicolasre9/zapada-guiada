@@ -85,6 +85,8 @@ describe("migrar lo guardado", () => {
     expect(s.ley).toBe(true);
     expect(migrar("{}").ley).toBe(true);
     expect(migrar(JSON.stringify({ v2: 1, ley: false })).ley).toBe(false);
+    expect(migrar("{}").cns).toBe(true);
+    expect(migrar(JSON.stringify({ v2: 1, cns: false })).cns).toBe(false);
   });
 
   it("de antes de v2 vuelve al modo libre, y de antes de v3 corre la zona", () => {

@@ -37,8 +37,19 @@ export interface Pantalla {
   deshacer: "cancion" | "riff" | null;
   /** Dónde se tocó la última nota. */
   posicion: string;
-  /** Empezar, la cuenta, Parar. */
+  /** Empezar o Parar. */
   tocar: string;
+  /** Al empezar: el sonido todavía no arrancó. */
+  preparando: boolean;
+  /** El navegador no deja arrancar el sonido (se ofrece reintentar). */
+  trabado: boolean;
+  /** La cuenta de entrada: 1 a 4, o null. */
+  cuenta: number | null;
+  /**
+   * La consigna mientras suena la banda, arriba del mástil. Los comentarios
+   * de cada nota van aparte, en el renglón de abajo (titulo y texto).
+   */
+  consigna: { titulo: string; texto: string } | null;
   demo: Boton;
   otra: Boton;
   repetir: Boton;
@@ -60,6 +71,10 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   deshacer: null,
   posicion: "",
   tocar: "Empezar",
+  preparando: false,
+  trabado: false,
+  cuenta: null,
+  consigna: null,
   demo: { visible: false, texto: "" },
   otra: { visible: true, texto: "Otra consigna" },
   repetir: { visible: false, texto: "Repetir esta frase", activo: false },

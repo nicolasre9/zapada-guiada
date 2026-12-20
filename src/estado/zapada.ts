@@ -66,6 +66,8 @@ export interface EstadoZapada {
   flo: boolean;
   /** La leyenda de reposo, color y tensión, arriba del mástil. */
   ley: boolean;
+  /** En Libre: mostrar las consignas arriba del mástil. */
+  cns: boolean;
   /** Cómo se ven las tomas: por compases (con los acordes) o corrida. */
   tv: "compases" | "corrida";
   /** Notas a la vista: 0 tres, 1 cinco, 2 pentatónica, 3 escala completa. */
@@ -122,6 +124,7 @@ export function porDefecto(): EstadoZapada {
     clic: false,
     flo: true,
     ley: true,
+    cns: true,
     tv: "compases",
     lvl: 1,
     zona: "todo",
@@ -198,6 +201,7 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   if (!["nota", "traste", "grado", "dedo"].includes(S.lab)) S.lab = "nota";
   if (S.flo !== false) S.flo = true;
   if (S.ley !== false) S.ley = true;
+  if (S.cns !== false) S.cns = true;
   // en v3 se sumó la zona "al aire": las demás se corrieron un lugar
   if (!o.v3 && S.zona != "todo") S.zona = String(+S.zona + 1);
   S.v3 = 1;
