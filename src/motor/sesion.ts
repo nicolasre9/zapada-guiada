@@ -371,7 +371,12 @@ export function iniciarZapada() {
         TOC.sonando = x;
         dibujarMastil();
         marcarNota();
-      } else if (x.tipo == "cuenta") textoDe("tocar").textContent = x.c;
+      } else if (x.tipo == "cuenta")
+        tiendaPantalla.setState({
+          preparando: false,
+          trabado: false,
+          cuenta: x.c,
+        });
       else if (x.tipo == "fin") {
         TOC.marca = null;
         TOC.sonando = null;
@@ -388,7 +393,12 @@ export function iniciarZapada() {
         marcarNota();
         progresoDelSolo(1e3);
       } else {
-        if (!TOC.marca) textoDe("tocar").textContent = "Parar";
+        if (!TOC.marca)
+          tiendaPantalla.setState({
+            preparando: false,
+            trabado: false,
+            cuenta: null,
+          });
         TOC.marca = x;
         alPaso(x.s);
         // si ya no entra más, queda sin guardar y se sigue en otro registro
@@ -435,12 +445,35 @@ export function iniciarZapada() {
     abrirRegistro(0);
     callar();
     acordeArriba();
-    textoDe("tocar").textContent = "…";
+    // el botón ya sirve para cancelar; sobre el mástil se ve que se prepara
+    // el sonido y después la cuenta
+    textoDe("tocar").textContent = "Parar";
+    tiendaPantalla.setState({
+      preparando: true,
+      trabado: false,
+      cuenta: null,
+      consigna: null,
+    });
+    clearTimeout(esperaAudio);
+    esperaAudio = setTimeout(() => {
+      if (TOC.corriendo && tiendaPantalla.getState().preparando)
+        tiendaPantalla.setState({ trabado: true });
+    }, ESPERA_AUDIO);
     RJ.iniciar({ bpm: S.bpm, cuenta: 4, alContar: cuenta, alPaso: paso });
     requestAnimationFrame(cuadro);
     if (S.mode == "riff") publicarRiff();
   }
+  /** Cuánto se espera a que arranque el sonido antes de avisar, en ms. */
+  const ESPERA_AUDIO = 4000;
+  let esperaAudio: ReturnType<typeof setTimeout> | undefined;
   function parar(termino?: boolean) {
+    clearTimeout(esperaAudio);
+    tiendaPantalla.setState({
+      preparando: false,
+      trabado: false,
+      cuenta: null,
+      consigna: null,
+    });
     // lo que se tocó se cierra antes de olvidar dónde iba
     cerrarRegistro();
     TOC.parar();
@@ -527,7 +560,12 @@ export function iniciarZapada() {
       acordeAnterior: (b) => conVentana(bo0, () => ch(b)),
       nombres: NOM,
     } as Parameters<typeof avisosDelPaso>[0]))
-      decir(x.titulo, x.texto);
+      // la consigna va arriba del mástil; abajo quedan los comentarios
+      tiendaPantalla.setState({
+        consigna: { titulo: x.titulo, texto: x.texto },
+        titulo: "",
+        texto: "",
+      });
     if (nr) compasesArriba();
     if (S.mode == "base") tiendaCompas.setState({ suena: { b: indice(b), i } });
     if (nr && S.mode == "riff") publicarRiff();
@@ -1526,6 +1564,11 @@ export function iniciarZapada() {
     escucharToma,
     pararToma,
     tocar: alternar,
+    reintentarAudio: () => {
+      void C?.resume();
+      if (TOC.corriendo) parar();
+      empezar();
+    },
     demo: alDemo,
     otra: alOtra,
     repetir: () => {

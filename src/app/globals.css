@@ -13,6 +13,18 @@
 /* Pantallas muy bajas: un teléfono acostado. */
 @custom-variant baja (@media (max-height: 560px));
 
+/* un golpe suave al aparecer (la cuenta, el cambio de turno) */
+@keyframes latido {
+  from {
+    scale: 1.1;
+    opacity: 0.4;
+  }
+  to {
+    scale: 1;
+    opacity: 1;
+  }
+}
+
 @theme inline {
   /* marca */
   --color-sea: var(--sea);

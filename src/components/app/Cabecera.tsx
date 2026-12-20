@@ -5,7 +5,7 @@
  * y el que sigue, los modos y los cuatro compases a la vista.
  */
 import { ChevronDown } from "lucide-react";
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { amanecerDe } from "@/components/mastil/mar";
 import { cn } from "@/lib/utils";
@@ -14,6 +14,7 @@ import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, type Modo } from "@/estado/zapada";
 
 import { Leyenda } from "./Leyenda";
+import { Consigna } from "./SobreElMastil";
 
 /** Opacidad del velo con el amanecer pleno. */
 const VELO = 0.55;
@@ -38,9 +39,32 @@ export function Cabecera() {
   // va al lado del acorde: a la derecha caería sobre los números de los trastes
   const flotante = useZapada((s) => s.flo);
   const leyenda = useZapada((s) => s.ley) && conPosicion;
+  // en el celular, con la banda sonando, la consigna ocupa ese lugar
+  const hayConsigna = usePantalla((s) => !!s.consigna);
   // en el celular no hay lugar para todo: el acorde que suena ya se ve en los
   // compases, y queda la leyenda
   const sinLugar = conPosicion && flotante && "max-[620px]:hidden";
+  // el velo va aparte, debajo de las notas del mástil, y la cabecera encima
+  // de ellas; cubre la franja del texto, sin la consigna
+  const caja = useRef<HTMLDivElement>(null);
+  const [alto, setAlto] = useState(0);
+  useLayoutEffect(() => {
+    const el = caja.current!;
+    const medir = () => {
+      const arriba = el.getBoundingClientRect().top;
+      let abajo = 0;
+      for (const q of ["#hl", "#bars", "#mode"]) {
+        const h = el.querySelector(q);
+        if (h) abajo = Math.max(abajo, h.getBoundingClientRect().bottom);
+      }
+      setAlto(Math.round(abajo - arriba));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    for (const h of el.children) ro.observe(h);
+    return () => ro.disconnect();
+  }, []);
   const laPosicion = (
     <span
       id="pos"
@@ -53,72 +77,85 @@ export function Cabecera() {
     </span>
   );
   return (
-    <div
-      id="hd"
-      className="pointer-events-none relative isolate in flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
-    >
+    <>
       {/* el velo: con cada frase el cielo se aclara y la cabecera se leería
           cada vez peor. Oscurece la franja del texto, de borde a borde, y se
           desvanece antes del horizonte, donde sigue el amanecer. En el
-          celular la cabecera llega más cerca del sol: un poco más oscuro */}
+          celular la cabecera llega más cerca del sol: un poco más oscuro.
+          Va debajo de las notas (z 10 a 20) y sobre el dibujo del mar */}
       <div
         aria-hidden
-        className="absolute -inset-x-[100vw] top-0 -bottom-3 -z-10 [--k:1] max-[620px]:[--k:1.35]"
+        className="pointer-events-none absolute inset-x-0 top-0 z-1 [--k:1] max-[620px]:[--k:1.35]"
         style={
           {
             "--velo": velo,
+            height: alto ? alto + 12 : undefined,
             background:
               "linear-gradient(to bottom, rgb(12 23 25 / calc(var(--velo) * var(--k) * 0.75)), rgb(12 23 25 / calc(var(--velo) * var(--k))) calc(100% - 12px), rgb(12 23 25 / 0))",
           } as CSSProperties
         }
       />
       <div
-        id="hl"
-        className={cn(
-          "max-[620px]:flex max-[620px]:flex-wrap max-[620px]:items-baseline",
-          sinLugar && !leyenda && "max-[620px]:hidden",
-        )}
+        id="hd"
+        ref={caja}
+        className="pointer-events-none relative z-30 in flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
       >
-        <h1
+        <div
+          id="hl"
           className={cn(
-            "font-sans leading-none max-[620px]:basis-full",
-            sinLugar,
+            "max-[620px]:flex max-[620px]:flex-wrap max-[620px]:items-baseline",
+            sinLugar && !leyenda && "max-[620px]:hidden",
           )}
         >
-          <button
-            type="button"
-            id="sn"
-            title="Cambiar de canción"
-            className="pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-md bg-transparent p-0 text-left text-[15px] leading-tight font-semibold text-ink/85 hover:text-ink max-[620px]:min-h-7 max-[620px]:text-sm"
-            onClick={() => acciones.cambiarCancion()}
+          <h1
+            className={cn(
+              "font-sans leading-none max-[620px]:basis-full",
+              sinLugar,
+            )}
           >
-            {cancion}
-            <ChevronDown aria-hidden="true" className="size-4 text-soft" />
-          </button>
-        </h1>
-        <span
-          id="cn"
-          className={cn(
-            "mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:text-[32px]",
-            sinLugar,
+            <button
+              type="button"
+              id="sn"
+              title="Cambiar de canción"
+              className="pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-md bg-transparent p-0 text-left text-[15px] leading-tight font-semibold text-ink/85 hover:text-ink max-[620px]:min-h-7 max-[620px]:text-sm"
+              onClick={() => acciones.cambiarCancion()}
+            >
+              {cancion}
+              <ChevronDown aria-hidden="true" className="size-4 text-soft" />
+            </button>
+          </h1>
+          <span
+            id="cn"
+            className={cn(
+              "mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:text-[32px]",
+              sinLugar,
+            )}
+          >
+            {acorde}
+          </span>
+          <span
+            id="cx"
+            className={cn("whitespace-nowrap text-ink/85", sinLugar)}
+          >
+            {despues && "después, " + despues}
+          </span>
+          {conPosicion && laPosicion}
+          {leyenda && (
+            <div className={cn(hayConsigna && "max-[620px]:hidden")}>
+              <Leyenda />
+            </div>
           )}
+        </div>
+        <div
+          id="hr"
+          className="flex flex-col items-end gap-2 max-[620px]:order-[-1] max-[620px]:items-stretch"
         >
-          {acorde}
-        </span>
-        <span id="cx" className={cn("whitespace-nowrap text-ink/85", sinLugar)}>
-          {despues && "después, " + despues}
-        </span>
-        {conPosicion && laPosicion}
-        {leyenda && <Leyenda />}
+          <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
+          <Compases />
+          <Consigna />
+        </div>
       </div>
-      <div
-        id="hr"
-        className="flex flex-col items-end gap-2 max-[620px]:order-[-1] max-[620px]:items-stretch"
-      >
-        <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
-        <Compases />
-      </div>
-    </div>
+    </>
   );
 }
 

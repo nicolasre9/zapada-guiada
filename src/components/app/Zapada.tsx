@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { conFila, Muelle } from "@/components/app/Muelle";
 import { Cabecera } from "@/components/app/Cabecera";
+import { Cuenta } from "@/components/app/SobreElMastil";
 import { DatosCancion } from "@/components/cancion/DatosCancion";
 import {
   CompasPorCompas,
@@ -71,7 +72,9 @@ export function Zapada() {
       <section
         id="sc"
         className={cn(
-          "relative overflow-hidden bg-[#132628]",
+          // isolate: las capas de adentro (notas, cabecera, cuenta) no se
+          // mezclan con los paneles ni con el bloque de abajo
+          "relative isolate overflow-hidden bg-[#132628]",
           !listo || conFila(modo) ? ALTO_PARA_TOCAR : ALTO_FRANJA,
         )}
       >
@@ -82,6 +85,7 @@ export function Zapada() {
               <MastilDeLaApp />
             </div>
             <Cabecera />
+            <Cuenta />
           </>
         )}
       </section>

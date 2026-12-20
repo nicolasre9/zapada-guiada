@@ -37,6 +37,8 @@ export interface Acciones {
   zapar(): void;
   /** Tocar el acorde de uno de los cuatro compases a la vista. */
   tocarCompas(b: number): void;
+  /** Si el sonido no arrancó al empezar: volver a intentarlo. */
+  reintentarAudio(): void;
   /** Ver los cuatro compases que siguen. */
   verSiguientes(): void;
   /** Abrir Ajustes en la canción. */
@@ -122,6 +124,7 @@ export const acciones: Acciones = {
   repetir: nada,
   zapar: nada,
   tocarCompas: nada,
+  reintentarAudio: nada,
   verSiguientes: nada,
   cambiarCancion: nada,
   oirTipo: nada,

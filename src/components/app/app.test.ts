@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { textoDe, tiendaPantalla } from "@/estado/pantalla";
 
 import { avance } from "./Cabecera";
+import { faseDe } from "./SobreElMastil";
 
 describe("cabecera y barra", () => {
   it("la barrita de cada compás avanza con la vuelta", () => {
@@ -21,5 +22,20 @@ describe("cabecera y barra", () => {
     expect(t.textContent).toBe("Hola, ¿todo bien?");
     textoDe("tocar").textContent = 3;
     expect(tiendaPantalla.getState().tocar).toBe("3");
+  });
+});
+
+describe("fase de la vuelta", () => {
+  it("en Frases: dos compases escuchás y dos tocás", () => {
+    expect(faseDe("preg", "turno", -1)).toBeNull();
+    expect(faseDe("preg", "turno", 0)).toEqual({ tuya: false, compas: 1 });
+    expect(faseDe("preg", "turno", 20)).toEqual({ tuya: false, compas: 2 });
+    expect(faseDe("preg", "turno", 32)).toEqual({ tuya: true, compas: 1 });
+    expect(faseDe("preg", "turno", 63)).toEqual({ tuya: true, compas: 2 });
+  });
+  it("en el solo solo hay turnos si se turnan", () => {
+    expect(faseDe("solo", "turno", 40)).toEqual({ tuya: true, compas: 1 });
+    expect(faseDe("solo", "yo", 40)).toBeNull();
+    expect(faseDe("libre", "turno", 40)).toBeNull();
   });
 });
