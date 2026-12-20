@@ -190,6 +190,26 @@
     0 0 0 5px #fff;
 }
 
+/* desde la leyenda: un tipo de nota a la vista, las demás se apagan */
+.raiz[data-resalta="r"] .disco:not([data-tipo="r"]),
+.raiz[data-resalta="c"] .disco:not([data-tipo="c"]),
+.raiz[data-resalta="t"] .disco:not([data-tipo="t"]) {
+  opacity: 0.18;
+  transition-duration: 0.2s;
+}
+/* las del tipo elegido se ven todas, también fuera de la zona clara */
+.raiz[data-resalta="r"] .disco[data-tipo="r"],
+.raiz[data-resalta="c"] .disco[data-tipo="c"],
+.raiz[data-resalta="t"] .disco[data-tipo="t"] {
+  opacity: 1;
+  transition-duration: 0.2s;
+}
+.raiz[data-resalta="r"] .disco[data-tipo="r"] .pieza,
+.raiz[data-resalta="c"] .disco[data-tipo="c"] .pieza,
+.raiz[data-resalta="t"] .disco[data-tipo="t"] .pieza {
+  scale: 1.15;
+}
+
 /* sugeridas: un halo que respira */
 .halo {
   position: absolute;

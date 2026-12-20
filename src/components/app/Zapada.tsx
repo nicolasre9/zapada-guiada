@@ -136,6 +136,7 @@ function MastilDeLaApp() {
       enlaces={enlaces}
       zurdo={zurdo}
       luces={luces}
+      resalta={escena.resalta}
       onTocar={(n) => escena.alTocar(n.i)}
     />
   );

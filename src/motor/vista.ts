@@ -146,10 +146,10 @@ export function botones(o: {
     : lb
       ? o.improvisa
         ? "Ahora toco yo"
-        : "Que improvise la página"
+        : "Que improvise"
       : o.demo
-        ? "Ahora contesto yo"
-        : "Ver una respuesta";
+        ? "Contesto yo"
+        : "Ver respuesta";
   return {
     demo: {
       visible: p || lb || ri,

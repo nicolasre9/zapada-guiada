@@ -18,6 +18,8 @@ export interface EscenaMastil {
   zona: { desde: number; hasta: number } | null;
   /** Solo el mar, sin mástil (al editar la canción o el riff). */
   soloAgua: boolean;
+  /** Un tipo de nota resaltado (desde la leyenda): las demás se apagan. */
+  resalta: "r" | "c" | "t" | null;
   /** Últimos toques, del más viejo al más nuevo. */
   toques: Toque[];
   /** Qué hacer cuando se toca una nota en pantalla (índice de la nota). */
@@ -33,6 +35,7 @@ export const tiendaMastil = createStore<EscenaMastil>()(() => ({
   sugeridas: [],
   zona: null,
   soloAgua: false,
+  resalta: null,
   toques: [],
   alTocar: () => {},
 }));

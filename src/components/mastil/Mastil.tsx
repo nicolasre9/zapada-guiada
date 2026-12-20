@@ -54,6 +54,8 @@ export interface MastilProps {
   zona?: { desde: number; hasta: number } | null;
   /** Solo el mar, sin mástil. */
   soloAgua?: boolean;
+  /** Resaltar un tipo de nota (reposo, color o tensión): las demás se apagan. */
+  resalta?: "r" | "c" | "t" | null;
   onTocar(n: NotaDelMastil): void;
   className?: string;
 }
@@ -256,7 +258,11 @@ export function Mastil(p: MastilProps) {
   const listo = tam.ancho > 0 && !p.soloAgua;
 
   return (
-    <div className={cn(s.raiz, p.className)} data-variante={p.variante}>
+    <div
+      className={cn(s.raiz, p.className)}
+      data-variante={p.variante}
+      data-resalta={p.resalta || undefined}
+    >
       <div ref={desliza} className={s.desliza}>
         <div
           ref={interior}
