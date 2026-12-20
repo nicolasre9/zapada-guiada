@@ -4,6 +4,7 @@ import { CANCIONES, dificultad, tema } from "@/core";
 import { enMedidor } from "@/estado/microfono";
 
 import {
+  buscarTemas,
   enLista,
   esNivel,
   gruposDeTemas,
@@ -42,11 +43,31 @@ describe("textos del panel de Ajustes", () => {
     const g = gruposDeTemas([{ ...tema(0), n: "La mía" }]);
     expect(g[0]).toEqual({
       nombre: "Mis canciones",
-      temas: [{ valor: "m0", nombre: "La mía" }],
+      temas: [{ valor: "m0", nombre: "La mía", tono: "La menor", bpm: 66 }],
     });
     const incluidas = g.slice(1).flatMap((x) => x.temas);
     expect(incluidas).toHaveLength(CANCIONES.length);
+    for (const t of incluidas) {
+      expect(t.tono).not.toBe("");
+      expect(t.bpm).toBeGreaterThan(0);
+    }
     expect(gruposDeTemas([])[0].nombre).not.toBe("Mis canciones");
+  });
+
+  it("busca canciones por nombre, tono o género, sin mirar tildes", () => {
+    const g = gruposDeTemas([{ ...tema(0), n: "Canción mía" }]);
+    expect(buscarTemas(g, "")).toEqual(g);
+    const mia = buscarTemas(g, "  CANCION mi");
+    expect(mia).toHaveLength(1);
+    expect(mia[0].temas.map((t) => t.valor)).toEqual(["m0"]);
+    // por tono
+    const enLa = buscarTemas(g, "la menor").flatMap((x) => x.temas);
+    expect(enLa.length).toBeGreaterThan(0);
+    expect(enLa.every((t) => t.tono == "La menor")).toBe(true);
+    // por género: el grupo entero
+    const genero = g[1];
+    expect(buscarTemas(g, genero.nombre)).toContainEqual(genero);
+    expect(buscarTemas(g, "zzz")).toEqual([]);
   });
 
   it("la dificultad se nombra por nivel, o queda a medida", () => {

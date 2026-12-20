@@ -15,6 +15,7 @@ import {
   actualizarPropia,
   agregarCompas,
   borrarCancion,
+  cancionNueva,
   cambiarAcordes,
   cambiarEscala,
   cambiarGenero,
@@ -25,8 +26,31 @@ import {
   ponerAcorde,
   quitarCompas,
   sorprender,
+  temaDe,
   transponer,
 } from "./cancion";
+
+describe("elegir y empezar canciones", () => {
+  it("encuentra la canción de cada valor de la lista", () => {
+    const mia = { ...tema(2), n: "Mía", id: "m0" };
+    expect(temaDe("t1", [])).toEqual(tema(1));
+    expect(temaDe("m0", [mia])).toBe(mia);
+    for (const v of ["", "t", "m1", "t-1", "t9999", "x0", "t1.5"])
+      expect(temaDe(v, [mia])).toBeUndefined();
+  });
+
+  it("una nueva: sin guardar, en la tónica, con el género y el tempo de antes", () => {
+    const s = { ...tema(0), bpm: 90 };
+    const n = cancionNueva(s);
+    expect(n.id).toBe("");
+    expect(n.c).toEqual(["9:m", "9:m", "9:m", "9:m"]);
+    expect(n.v).toEqual([0, 0, 0, 0]);
+    expect(n.a).toBe(1);
+    expect(n.k).toEqual(tonoDe(n.c));
+    expect(n.g).toBe(s.g);
+    expect(n.bpm).toBe(90);
+  });
+});
 
 const estado = () => {
   const E = { song: tema(0), mis: [] as ReturnType<typeof tema>[], bpm: 90 };

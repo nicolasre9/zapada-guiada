@@ -1,15 +1,15 @@
 "use client";
 
 /*
- * El editor de canción, la parte de arriba: qué canción, guardarla y
- * deshacer, los acordes escritos, tono, escala, género, tempo y correr todo
+ * El editor de canción, la parte de arriba: elegir otra y volver al modo en
+ * el que se estaba, guardarla y deshacer, los acordes escritos, tono, escala, género, tempo y correr todo
  * medio tono. Compás por compás está en EditorCompases.tsx.
  */
-import { Undo2 } from "lucide-react";
+import { ArrowLeft, Undo2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { CAJA, Campo, Desplegable, Nota } from "@/components/ajustes/controles";
-import { gruposDeTemas, nombreDelTono } from "@/components/ajustes/textos";
+import { CAJA, Desplegable, Nota } from "@/components/ajustes/controles";
+import { nombreDelTono } from "@/components/ajustes/textos";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -27,7 +27,12 @@ import {
 } from "@/core";
 import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
-import { cambiar, useZapada } from "@/estado/zapada";
+import {
+  NOMBRE_DEL_MODO,
+  cambiar,
+  cerrarEditor,
+  useZapada,
+} from "@/estado/zapada";
 import { nombreDeCopia, pisaA } from "@/motor/cancion";
 
 import { SOBRE_EL_GENERO, SOBRE_LA_ESCALA } from "./ayudas";
@@ -84,31 +89,37 @@ export const FILA = "mt-3.5 flex flex-wrap items-center gap-2";
 
 export function DatosCancion() {
   const s = useZapada((x) => x.song);
-  const mis = useZapada((x) => x.mis);
+  const ant = useZapada((x) => x.ant);
   const bpm = useZapada((x) => x.bpm);
   const notas = notacionDe(s.k).notas;
   return (
     <>
-      <Campo titulo="Canción" etiqueta>
-        <Desplegable
-          className="bg-deep"
-          value={s.id}
-          onChange={(e) =>
-            e.target.value && acciones.elegirTema(e.target.value)
-          }
+      <div className={cn(FILA, "mt-0")}>
+        <h2 className="mr-auto text-[19px] font-semibold text-moon">
+          Editar canción
+        </h2>
+        <Button
+          type="button"
+          variant="borde"
+          size="pildora"
+          aria-haspopup="dialog"
+          onClick={() => acciones.cambiarCancion()}
         >
-          {!s.id && <option value="">{s.n}, sin guardar</option>}
-          {gruposDeTemas(mis).map((g) => (
-            <optgroup key={g.nombre} label={g.nombre}>
-              {g.temas.map((t) => (
-                <option key={t.valor} value={t.valor}>
-                  {t.nombre}
-                </option>
-              ))}
-            </optgroup>
-          ))}
-        </Desplegable>
-      </Campo>
+          Elegir otra
+        </Button>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          onClick={() => {
+            cerrarEditor();
+            scrollTo({ top: 0 });
+          }}
+        >
+          <ArrowLeft aria-hidden />
+          Volver a {NOMBRE_DEL_MODO[ant]}
+        </Button>
+      </div>
       <GuardarCancion />
       <Acordes s={s} />
       <Tonos s={s} />

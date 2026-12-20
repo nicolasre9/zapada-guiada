@@ -17,7 +17,13 @@ import {
 } from "@/core";
 import { enMedidor, useMicrofono } from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
-import { cambiar, useZapada, type EstadoZapada } from "@/estado/zapada";
+import { cerrarPanel } from "@/estado/pantalla";
+import {
+  cambiar,
+  editarCancion,
+  useZapada,
+  type EstadoZapada,
+} from "@/estado/zapada";
 
 import {
   Campo,
@@ -40,7 +46,6 @@ import {
   TECNICAS,
   VOLUMENES,
   textoZonas,
-  gruposDeTemas,
   textoDelNivel,
   textoDelTema,
   textoDificultad,
@@ -87,35 +92,44 @@ type Props = { s: EstadoZapada };
 
 function Banda({ s }: Props) {
   const solo = s.mode == "solo";
-  // en Canción la canción se elige en el editor; en Canción y Riffs la
-  // guitarra guía no toca
+  // en el editor de la canción y en Riffs la guitarra guía no toca
   const conGuia = s.mode != "base" && s.mode != "riff";
+  // la canción se elige tocando su nombre, arriba: acá solo se recuerda cuál
+  // suena, para la mezcla y el sonido
   return (
     <>
-      <Seccion id="o2" hidden={s.mode == "base"}>
-        <Campo titulo="Canción" etiqueta>
-          <Desplegable
-            value={s.song.id}
-            onChange={(e) =>
-              e.target.value && acciones.elegirTema(e.target.value)
-            }
-          >
-            {!s.song.id && <option value="">{s.song.n}, sin guardar</option>}
-            {gruposDeTemas(s.mis).map((g) => (
-              <optgroup key={g.nombre} label={g.nombre}>
-                {g.temas.map((t) => (
-                  <option key={t.valor} value={t.valor}>
-                    {t.nombre}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </Desplegable>
+      <Seccion id="o2">
+        <Campo titulo="Canción">
+          <p className="text-[17px] font-semibold">
+            {s.song.n}
+            {!s.song.id && ", sin guardar"}
+          </p>
         </Campo>
         <Nota>{textoDelTema(s.song)}</Nota>
-        <Nota>
-          Para escribir tus acordes o cambiar el tono, entrá a Canción.
-        </Nota>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="campo"
+            size="pildora"
+            aria-haspopup="dialog"
+            onClick={() => acciones.cambiarCancion()}
+          >
+            Elegir otra
+          </Button>
+          {s.mode != "base" && (
+            <Button
+              type="button"
+              variant="borde"
+              size="pildora"
+              onClick={() => {
+                editarCancion();
+                cerrarPanel();
+              }}
+            >
+              Editar canción
+            </Button>
+          )}
+        </div>
         {!!s.song.rf && (
           <div className="space-y-2">
             <Nota>La banda está tocando tu riff.</Nota>

@@ -6,7 +6,8 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 
-export type PanelId = "pt1" | "ph1" | "ps1";
+/** Afinador, Ayuda, Ajustes y el selector de canciones. */
+export type PanelId = "pt1" | "ph1" | "ps1" | "pc1";
 
 export interface Boton {
   visible: boolean;

@@ -12,6 +12,7 @@ import {
   acorde,
   md,
   notacionDe,
+  tema,
   zonasElegidas,
   type Dificultad,
   type Tema,
@@ -65,27 +66,70 @@ export const nombreDelTono = (song: Tema) =>
 export const textoDelTema = (song: Tema) =>
   song.t || `${song.c.length} compases en ${nombreDelTono(song)}.`;
 
-export interface GrupoDeTemas {
+export interface TemaDeLaLista {
+  /** "t3" (incluida) o "m0" (propia). */
+  valor: string;
   nombre: string;
-  temas: { valor: string; nombre: string }[];
+  /** "La menor", "Re mixolidio"... */
+  tono: string;
+  bpm: number;
 }
 
-/** Las canciones para elegir: las propias y las incluidas, por género. */
+export interface GrupoDeTemas {
+  nombre: string;
+  temas: TemaDeLaLista[];
+}
+
+const deLaLista = (valor: string, t: Tema): TemaDeLaLista => ({
+  valor,
+  nombre: t.n,
+  tono: nombreDelTono(t),
+  bpm: t.bpm,
+});
+
+/** Las canciones para elegir: las propias primero y las incluidas, por género. */
 export function gruposDeTemas(mis: readonly Tema[]): GrupoDeTemas[] {
   const g: GrupoDeTemas[] = [];
   if (mis.length)
     g.push({
       nombre: "Mis canciones",
-      temas: mis.map((m, i) => ({ valor: "m" + i, nombre: m.n })),
+      temas: mis.map((m, i) => deLaLista("m" + i, m)),
     });
   for (const [id, gen] of Object.entries(GENEROS))
     g.push({
       nombre: gen.n,
       temas: CANCIONES.flatMap((t, i) =>
-        t[1] == id ? [{ valor: "t" + i, nombre: t[0] }] : [],
+        t[1] == id ? [deLaLista("t" + i, tema(i))] : [],
       ),
     });
   return g;
+}
+
+/** Sin mayúsculas ni tildes, para buscar. */
+const simple = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+
+/**
+ * Los grupos con las canciones que coinciden con lo buscado (por nombre,
+ * tono o género); sin los grupos que quedan vacíos.
+ */
+export function buscarTemas(
+  grupos: readonly GrupoDeTemas[],
+  busqueda: string,
+): GrupoDeTemas[] {
+  const b = simple(busqueda);
+  if (!b) return [...grupos];
+  return grupos.flatMap((g) => {
+    const enGrupo = simple(g.nombre).includes(b);
+    const temas = g.temas.filter(
+      (t) => enGrupo || simple(t.nombre + " " + t.tono).includes(b),
+    );
+    return temas.length ? [{ ...g, temas }] : [];
+  });
 }
 
 export const ZONAS_TEXTO: Record<string, string> = {

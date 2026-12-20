@@ -368,6 +368,23 @@ export class SonidoDeLaApp {
     );
   }
 
+  /**
+   * Los primeros acordes de otra canción, rasgueados a su tempo (dos tiempos
+   * cada uno), para escucharla antes de elegirla. Con la banda parada.
+   */
+  adelanto(
+    trastes: readonly (readonly number[])[],
+    bpm: number,
+    sonido: SonidoGuitarra,
+  ) {
+    this.iniciar();
+    if (this.d.corriendo()) return;
+    this.callar();
+    const paso = 120 / bpm;
+    const t = this.ahora + 0.03;
+    trastes.forEach((f, i) => this.d.banda.rasguear(f, t + i * paso, sonido));
+  }
+
   /** Corta lo que suena solo (y todo lo programado en el motor). */
   callar() {
     this.esperas.forEach(clearTimeout);

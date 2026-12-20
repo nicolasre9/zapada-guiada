@@ -36,7 +36,6 @@ import {
   notacionDe,
   nuevoRiff,
   semilla,
-  tema,
   textoDeZonas,
   tomaVacia,
   versiones as versionesBase,
@@ -81,13 +80,14 @@ import {
   type EstadoZapada,
 } from "@/estado/zapada";
 
-import { Banda } from "./banda";
+import { Banda, type SonidoGuitarra } from "./banda";
 import {
   MAX_COMPASES,
   abrir,
   actualizarPropia,
   agregarCompas,
   borrarCancion,
+  cancionNueva,
   cambiarAcordes,
   cambiarEscala,
   cambiarGenero,
@@ -97,6 +97,7 @@ import {
   ponerAcorde,
   quitarCompas,
   sorprender,
+  temaDe,
   transponer,
 } from "./cancion";
 import {
@@ -980,8 +981,10 @@ export function iniciarZapada() {
     rehacer();
   }
   registrarAcciones({
+    // con la banda andando, la canción cambia en el acto y la banda sigue
+    // con la nueva desde el primer compás (rehacer)
     elegirTema: (v) => {
-      const s = v && (v[0] == "t" ? tema(+v.slice(1)) : S.mis[+v.slice(1)]);
+      const s = temaDe(v, S.mis);
       if (!s) return;
       const { id, n } = S.song;
       recordar();
@@ -990,6 +993,27 @@ export function iniciarZapada() {
       ofrecer("cancion");
       textoDe("texto").textContent =
         `${n} quedó sin guardar. Con Deshacer la recuperás.`;
+    },
+    nuevaCancion: () => {
+      const { id, n } = S.song;
+      recordar();
+      poner(cancionNueva(S.song));
+      ofrecer("cancion");
+      textoDe("texto").textContent = id
+        ? "Escribí los acordes de tu canción. Con Deshacer volvés a la de antes."
+        : `${n} quedó sin guardar. Con Deshacer la recuperás.`;
+    },
+    escucharTema: (v) => {
+      const s = temaDe(v, S.mis);
+      if (!s || TOC.corriendo) return;
+      const trastes = formasDeLaCancion(s)
+        .slice(0, 4)
+        .map((f) => f[1]);
+      SO.adelanto(
+        trastes,
+        s.bpm,
+        S.snd == "auto" ? (GENEROS[s.g].snd as SonidoGuitarra) : S.snd,
+      );
     },
   });
   function cambio(f: (s: Tema) => void) {
@@ -1604,11 +1628,7 @@ export function iniciarZapada() {
     }
   });
   registrarAcciones({
-    cambiarCancion: () => {
-      S.aj = "banda";
-      guardar();
-      abrirPanel("ps1");
-    },
+    cambiarCancion: () => abrirPanel("pc1"),
     oirCuerda: (m) => SO.cuerdaAlAire(m, !PUEDE),
   });
   // el Afinador escucha mientras su panel está abierto
