@@ -46,7 +46,13 @@ export interface EstadoTablatura {
   activa: number;
   /** La técnica de la nota que suena: "hammer-on + vibrato". */
   tecnica: string;
+  /** Su letra (h, p, s, b o v), para abrir la explicación en la Ayuda. */
+  tecnicaClave: string;
 }
+
+/** "Escuchar lenta": la frase y las tomas suenan a esta fracción del tempo. */
+export const VELOCIDAD_LENTA = 0.6;
+export const ESCUCHAR_LENTA = `Escuchar al ${Math.round(VELOCIDAD_LENTA * 100)} %`;
 
 export const tiendaTablatura = createStore<EstadoTablatura>()(() => ({
   visible: false,
@@ -60,6 +66,7 @@ export const tiendaTablatura = createStore<EstadoTablatura>()(() => ({
   seleccionada: null,
   activa: -1,
   tecnica: "",
+  tecnicaClave: "",
 }));
 
 export const useTablatura = <T>(elegir: (s: EstadoTablatura) => T) =>

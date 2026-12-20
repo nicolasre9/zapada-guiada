@@ -1,6 +1,6 @@
 /*
  * Los cambios de la canción: acordes, tono, escala, género, compases,
- * guardar y borrar, y "Sorprendeme". Cambian la canción en el lugar (como
+ * guardar y borrar, y "Otros acordes". Cambian la canción en el lugar (como
  * la app original, que después la publica). Portado de la app original.
  */
 import {
@@ -211,7 +211,7 @@ export function abrir(E: EstadoCanciones, s: Tema) {
 }
 
 /**
- * "Sorprendeme": cuatro acordes nuevos dentro del mismo tono, que se
+ * "Otros acordes": cuatro acordes nuevos dentro del mismo tono, que se
  * encadenan bien, empiezan casi siempre en la tónica y no repiten los de
  * ahora. En los géneros pesados, con quintas.
  */

@@ -139,7 +139,7 @@ describe("los botones de la barra", () => {
     expect(b({ demo: true, repetir: true })).toEqual({
       demo: { visible: true, texto: "Ahora contesto yo", activo: true },
       otra: { visible: true, texto: "Otra frase" },
-      repetir: { visible: true, texto: "Repetirla", activo: true },
+      repetir: { visible: true, texto: "Repetir esta frase", activo: true },
     });
   });
   it("en Libre y en Riff", () => {

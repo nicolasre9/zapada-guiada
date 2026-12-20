@@ -62,7 +62,7 @@ import {
 } from "@/estado/registro";
 import { tiendaRiff } from "@/estado/riff";
 import { tiendaSolo } from "@/estado/solo";
-import { tiendaTablatura } from "@/estado/tablatura";
+import { tiendaTablatura, VELOCIDAD_LENTA } from "@/estado/tablatura";
 import { agregarEnElCursor, tiendaToma } from "@/estado/toma";
 import {
   guardarToma,
@@ -100,6 +100,7 @@ import {
   transponer,
 } from "./cancion";
 import {
+  claveDeTecnica,
   escenaDelMastil,
   tecnicaDe,
   zonaDelSolo,
@@ -636,7 +637,7 @@ export function iniciarZapada() {
     escucharFrase: (lenta) => {
       audio();
       callar();
-      tocarSola(TL, (lenta ? 25 : 15) / S.bpm);
+      tocarSola(TL, 15 / (S.bpm * (lenta ? VELOCIDAD_LENTA : 1)));
     },
   });
 
@@ -732,6 +733,7 @@ export function iniciarZapada() {
     });
     tiendaTablatura.setState({
       tecnica: oculta ? "" : tecnicaDe(TOC.sonando as never, NOM),
+      tecnicaClave: oculta ? "" : claveDeTecnica(TOC.sonando as never),
     });
   }
   // tocar una nota en la pantalla suena con la guitarra grabada, sin vibrato
@@ -1458,8 +1460,6 @@ export function iniciarZapada() {
   }
 
   /* ---------- tomas: escucharlas ---------- */
-  /** Escuchar lenta: como la frase de la tablatura. */
-  const LENTA = 0.6;
   function escucharToma(id: string, lenta: boolean) {
     const t = tomaGuardada(id) ?? registrada(id);
     if (!t) return;
@@ -1468,7 +1468,7 @@ export function iniciarZapada() {
     pararToma();
     formasDeLaToma = formasDeLaCancion(t.cancion).map((v) => v[1]);
     RP.empezar(t);
-    const bpm = t.bpm * (lenta ? LENTA : 1);
+    const bpm = t.bpm * (lenta ? VELOCIDAD_LENTA : 1);
     M.tempo(bpm);
     tiendaToma.setState({ suena: id, lenta, donde: null });
     RJ.iniciar({

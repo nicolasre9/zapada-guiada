@@ -18,7 +18,7 @@ import {
   type RefObject,
 } from "react";
 
-import { Pentagrama } from "@/components/tablatura/Tablatura";
+import { Pentagrama, TecnicaQueSuena } from "@/components/tablatura/Tablatura";
 import {
   ALTO_RENGLON,
   dibujarToma,
@@ -125,6 +125,7 @@ function Mensaje() {
   const texto = usePantalla((s) => s.texto);
   const modo = useZapada((s) => s.mode);
   const tecnica = useTablatura((s) => (s.visible ? s.tecnica : ""));
+  const clave = useTablatura((s) => s.tecnicaClave);
   return (
     <div
       id="say"
@@ -140,7 +141,7 @@ function Mensaje() {
       </p>
       {(modo == "preg" || modo == "solo") && tecnica && (
         <b className="shrink-0 font-semibold text-soft max-[620px]:hidden">
-          {tecnica}
+          <TecnicaQueSuena texto={tecnica} clave={clave} />
         </b>
       )}
     </div>

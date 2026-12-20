@@ -2,16 +2,17 @@
 
 /*
  * La tablatura de la frase y, debajo, la dificultad (salvo en Riffs, donde
- * queda solo "Escuchar lenta").
+ * queda solo "Escuchar al 60 %").
  */
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { esNivel } from "@/components/ajustes/textos";
+import { esTecnica, verTecnica } from "@/components/ayuda/abrir";
 import { Button } from "@/components/ui/button";
 import { dificultad } from "@/core";
 import { acciones } from "@/estado/puente";
-import { useTablatura } from "@/estado/tablatura";
+import { ESCUCHAR_LENTA, useTablatura } from "@/estado/tablatura";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +34,7 @@ export function Tablatura() {
       className={cn(oculto)}
       onClick={() => acciones.escucharFrase(false)}
     >
-      Escuchar sola
+      Escuchar sin banda
     </Button>
   );
   return (
@@ -46,7 +47,7 @@ export function Tablatura() {
                 {t.titulo}
               </b>
               <span id="tn" className="flex-1 font-bold text-moon">
-                {t.tecnica}
+                <TecnicaQueSuena texto={t.tecnica} clave={t.tecnicaClave} />
               </span>
               {sola}
             </div>
@@ -74,11 +75,27 @@ export function Tablatura() {
             className={cn(oculto)}
             onClick={() => acciones.escucharFrase(true)}
           >
-            Escuchar lenta
+            {ESCUCHAR_LENTA}
           </Button>
         </div>
       </div>
     </div>
+  );
+}
+
+/** La técnica de la nota que suena; tocarla abre su explicación en la Ayuda. */
+export function TecnicaQueSuena(p: { texto: string; clave: string }) {
+  const k = p.clave;
+  if (!p.texto || !esTecnica(k)) return p.texto;
+  return (
+    <button
+      type="button"
+      title="Ver cómo se hace, en la Ayuda"
+      className="cursor-pointer underline decoration-current/50 decoration-dotted underline-offset-4 hover:decoration-current"
+      onClick={() => verTecnica(k)}
+    >
+      {p.texto}
+    </button>
   );
 }
 

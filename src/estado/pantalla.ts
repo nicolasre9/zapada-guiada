@@ -62,7 +62,7 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   tocar: "Empezar",
   demo: { visible: false, texto: "" },
   otra: { visible: true, texto: "Otra consigna" },
-  repetir: { visible: false, texto: "Repetirla", activo: false },
+  repetir: { visible: false, texto: "Repetir esta frase", activo: false },
   panel: null,
 }));
 

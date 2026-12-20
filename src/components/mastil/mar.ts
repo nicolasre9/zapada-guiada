@@ -319,7 +319,8 @@ export function dibujarEscena(
   }
   x.globalAlpha = 1;
 
-  // números de traste, cerca y lejos
+  // números de traste, una sola regla abajo: con la perspectiva, una segunda
+  // arriba no queda alineada con esta y obliga a leer en diagonal
   x.textAlign = "center";
   for (let f = v.primerTraste; f <= v.ultimoTraste; f++) {
     const on = f > lo && f < hi;
@@ -327,9 +328,7 @@ export function dibujarEscena(
     x.font = `${on || marca ? 700 : 500} ${on ? 18 : 15}px ${letra()}`;
     x.fillStyle = on ? "#f7dfc2" : marca ? "#d5e2e0" : "#9db3b1";
     const p = proyectar(U(f), 0, v);
-    const q = proyectar(U(f), 1, v);
     x.fillText(String(f), p.x, p.y + H * 0.095);
-    x.fillText(String(f), q.x, q.y - H * 0.07);
   }
 
   for (const n of e.notas) pos.set(n.i, en(U(n.f), zDeCuerda(n.s)));

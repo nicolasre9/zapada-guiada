@@ -4,7 +4,7 @@
  * El contenido del panel de Ayuda: qué se hace en el modo actual, qué dice
  * cada punto del mapa y las técnicas.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   Cuerpo,
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 
+import { soltarFoco, useTecnicaEnFoco } from "./abrir";
 import {
   ATAJOS,
   AYUDA_MODOS,
@@ -36,11 +37,30 @@ const esPestana = (v: string): v is Pestana => PESTANAS.some(([k]) => k == v);
 
 export function PanelAyuda() {
   const guardada = useZapada((s) => s.ay);
+  const modo = useZapada((s) => s.mode);
   const ay: Pestana = esPestana(guardada) ? guardada : "modo";
+  const foco = useTecnicaEnFoco();
   const cuerpo = useRef<HTMLDivElement>(null);
+  // al cambiar de pestaña, arriba de todo
   useEffect(() => {
     cuerpo.current?.scrollTo({ top: 0 });
   }, [ay]);
+  // desde la tablatura: directo a la técnica que sonaba (después del de
+  // arriba, que corre antes por estar declarado antes)
+  useEffect(() => {
+    const c = cuerpo.current;
+    if (!c || !foco) return;
+    const el = ay == "tec" && foco && document.getElementById(`tec-${foco}`);
+    if (el)
+      c.scrollTo({
+        top:
+          el.getBoundingClientRect().top -
+          c.getBoundingClientRect().top +
+          c.scrollTop -
+          8,
+      });
+    soltarFoco();
+  }, [ay, foco]);
   return (
     <>
       <Pestanas
@@ -50,7 +70,7 @@ export function PanelAyuda() {
         onCambio={(v) => cambiar({ ay: v })}
       />
       <Cuerpo ref={cuerpo}>
-        {ay == "modo" && <EsteModo />}
+        {ay == "modo" && <EsteModo key={modo} />}
         {ay == "mapa" && <ElMapa />}
         {ay == "tec" && <Tecnicas />}
       </Cuerpo>
@@ -66,21 +86,41 @@ const Rico = ({ html }: { html: string }) => (
   <span dangerouslySetInnerHTML={{ __html: html }} />
 );
 
+/** Los puntos que se ven antes de "Ver todo". */
+const CLAVE = 3;
+
 function EsteModo() {
   const modo = useZapada((s) => s.mode);
   const { titulo, intro, pasos } = AYUDA_MODOS[modo];
+  // se vuelve a plegar al cambiar de modo (ver la key en PanelAyuda)
+  const [todo, setTodo] = useState(false);
+  const resto = pasos.length - CLAVE;
+  const visibles = todo || resto < 2 ? pasos : pasos.slice(0, CLAVE);
   return (
     <>
       <Seccion>
         <Subtitulo>{titulo}</Subtitulo>
         <p>{intro}</p>
-        <ul className={LISTA}>
-          {pasos.map((x) => (
+        <ul id="ayuda-pasos" className={LISTA}>
+          {visibles.map((x) => (
             <li key={x}>
               <Rico html={x} />
             </li>
           ))}
         </ul>
+        {resto >= 2 && (
+          <Button
+            type="button"
+            variant="campo"
+            size="pildora"
+            className="mt-1"
+            aria-expanded={todo}
+            aria-controls="ayuda-pasos"
+            onClick={() => setTodo(!todo)}
+          >
+            {todo ? "Ver menos" : `Ver todo (${resto} más)`}
+          </Button>
+        )}
       </Seccion>
       <Seccion>
         <Subtitulo>Con el teclado</Subtitulo>
@@ -144,6 +184,7 @@ function Tecnicas() {
         {AYUDA_TECNICAS.map((t) => (
           <div
             key={t.k}
+            id={`tec-${t.k}`}
             className="grid gap-2 [div+&]:border-t [div+&]:border-line [div+&]:pt-4.5"
           >
             <Subtitulo>{t.nombre}</Subtitulo>

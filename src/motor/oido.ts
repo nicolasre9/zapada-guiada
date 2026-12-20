@@ -219,7 +219,7 @@ export class OidoDeLaApp {
     }));
   }
 
-  /** El botón "Escucharme": empieza o deja de escuchar. */
+  /** El botón "Escuchar mi guitarra": empieza o deja de escuchar. */
   async alternar() {
     if (!this.d.puede) {
       this.d.abrirAjustes();

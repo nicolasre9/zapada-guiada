@@ -87,7 +87,15 @@ describe("compás por compás", () => {
     // un acorde fuera del tono también aparece, al final
     const otro = elegibles({ ...s, c: ["9:m", "1:M"] }, 1);
     expect(otro.lista.at(-1)).toBe("1:M");
-    expect(elegibles({ ...s, c: ["9:m"] }, 0).bien).toEqual([]);
+    expect(otro.grupos.map((g) => g.titulo)).toEqual([
+      "Los que mejor siguen al anterior",
+      "Otros del tono",
+      "De afuera del tono",
+    ]);
+    expect(otro.grupos[2].acordes).toEqual(["1:M"]);
+    const solo = elegibles({ ...s, c: ["9:m"] }, 0);
+    expect(solo.bien).toEqual([]);
+    expect(solo.grupos.map((g) => g.titulo)).toEqual(["Los del tono"]);
   });
 
   it("cuenta qué comparte con el acorde anterior", () => {
