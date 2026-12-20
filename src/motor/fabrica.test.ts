@@ -76,4 +76,23 @@ describe("la fábrica de riffs", () => {
     ER.borrarGuardado();
     expect(E.rfs).toHaveLength(0);
   });
+
+  it("deshace el último borrado, sin perder lo guardado después", () => {
+    const { E, ER } = crear();
+    ER.guardar();
+    ER.cambiar((r) => (r.a = 50));
+    ER.guardar();
+    expect(ER.deshacerBorrado()).toBe(false);
+    ER.borrarGuardado();
+    expect(E.rfs.map((x) => x.n)).toEqual(["Riff 1"]);
+    ER.cambiar((r) => (r.a = 51));
+    expect(ER.guardar()).toBe("Riff 3");
+    expect(ER.deshacerBorrado()).toBe(true);
+    expect(E.rfs.map((x) => [x.n, x.r.a])).toEqual([
+      ["Riff 1", 7],
+      ["Riff 2", 50],
+      ["Riff 3", 51],
+    ]);
+    expect(ER.deshacerBorrado()).toBe(false);
+  });
 });

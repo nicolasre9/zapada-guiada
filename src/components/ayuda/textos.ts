@@ -25,6 +25,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "Con la banda parada, tocá un acorde de arriba para ver su mapa.",
       "Para cambiar de canción, tono o género, tocá el nombre arriba a la izquierda o entrá a <b>Canción</b>.",
       "Todo lo que tocás en la pantalla, y lo que improvisa la página, se va anotando solo en la tablatura de abajo. Si te gusta, <b>Guardar toma</b>; si no, seguí tocando. El botón <b>Tablatura</b> la muestra o la esconde.",
+      "Si tocás durante la cuenta de entrada también se anota: queda en un compás antes del primero.",
       "Lo que no guardaste queda un rato en <b>Sin guardar</b>, más abajo. Con <b>Solo clic</b> suena el metrónomo en vez de la banda.",
       "Abrí una toma para verla en tablatura y escucharla a tempo o lenta. <b>Corrida</b> la muestra seguida, sin compases.",
       "Para editarla, tocá una nota: le cambiás cuerda, traste, técnica y duración. Tocá un lugar vacío y lo que toques en el mástil se agrega ahí. Ctrl+Z deshace.",
@@ -85,6 +86,15 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
     ],
   },
 };
+
+/** Los atajos de teclado, iguales en todos los modos. */
+export const ATAJOS: [string, string][] = [
+  [
+    "Barra espaciadora",
+    "empieza y para la banda, también después de tocar el mástil con el mouse.",
+  ],
+  ["Enter", "toca la nota del mástil que está enfocada."],
+];
 
 export type Tecnica = "h" | "p" | "s" | "b" | "v";
 

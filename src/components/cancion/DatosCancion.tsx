@@ -1,19 +1,14 @@
 "use client";
 
 /*
- * El editor de canción, la parte de arriba: qué canción, los acordes
- * escritos, tono, escala, género, tempo y correr todo medio tono; y, al
- * final, guardarla. Compás por compás está en EditorCompases.tsx.
+ * El editor de canción, la parte de arriba: qué canción, guardarla y
+ * deshacer, los acordes escritos, tono, escala, género, tempo y correr todo
+ * medio tono. Compás por compás está en EditorCompases.tsx.
  */
+import { Undo2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import {
-  CAJA,
-  Campo,
-  Desplegable,
-  Nota,
-  Plegable,
-} from "@/components/ajustes/controles";
+import { CAJA, Campo, Desplegable, Nota } from "@/components/ajustes/controles";
 import { gruposDeTemas, nombreDelTono } from "@/components/ajustes/textos";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,8 +25,10 @@ import {
   type AcordeId,
   type Tema,
 } from "@/core";
+import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
+import { nombreDeCopia, pisaA } from "@/motor/cancion";
 
 import { SOBRE_EL_GENERO, SOBRE_LA_ESCALA } from "./ayudas";
 import { BotonAyuda, CampoConAyuda, ConAyuda } from "./BotonAyuda";
@@ -112,6 +109,7 @@ export function DatosCancion() {
           ))}
         </Desplegable>
       </Campo>
+      <GuardarCancion />
       <Acordes s={s} />
       <Tonos s={s} />
       <div className="mt-3.5 grid grid-cols-4 items-end gap-x-4 gap-y-3.5 max-[820px]:grid-cols-2">
@@ -334,35 +332,62 @@ function Acordes({ s }: { s: Tema }) {
   );
 }
 
-/** Guardar la canción en este navegador, o borrarla de las propias. */
-export function GuardarCancion() {
+/** Si la canción abierta está guardada, en pocas palabras. */
+export const estadoDeGuardado = (id: string) =>
+  id[0] == "m"
+    ? "Guardada: los cambios se guardan solos."
+    : id
+      ? "De la lista. Si la cambiás, queda como una versión tuya sin guardar."
+      : "Sin guardar.";
+
+/** Guardar la canción en este navegador, borrarla de las propias y deshacer. */
+function GuardarCancion() {
   const s = useZapada((x) => x.song);
   // el nombre vuelve al de la canción cada vez que cambia de canción
   return <Guardar key={s.id + "|" + s.n} s={s} />;
 }
 
 function Guardar({ s }: { s: Tema }) {
+  const mis = useZapada((x) => x.mis);
+  const hayCambios = usePantalla((x) => x.hayCambios);
   const [nombre, setNombre] = useState(s.n);
+  // ya hay otra con ese nombre: se pregunta antes de reemplazarla
+  const [pisa, setPisa] = useState<string | null>(null);
+  const copia = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (pisa) copia.current?.focus();
+  }, [pisa]);
+  const propia = s.id[0] == "m";
+  const guardar = () => {
+    const otra = pisaA({ song: s, mis }, nombre);
+    if (otra) setPisa(otra);
+    else acciones.guardarCancion(nombre);
+  };
   return (
-    <Plegable titulo="Guardar" open>
-      <div className={cn(FILA, "mt-1")}>
+    <div className="mt-2.5">
+      <div className={cn(FILA, "mt-0")}>
         <input
           type="text"
           aria-label="Nombre de la canción"
           maxLength={40}
           className={cn(CAJA, "w-auto flex-[1_1_200px] bg-deep")}
           value={nombre}
-          onChange={(e) => setNombre(e.target.value)}
+          onChange={(e) => {
+            setNombre(e.target.value);
+            setPisa(null);
+          }}
         />
-        <Button
-          type="button"
-          variant="campo"
-          size="pildora"
-          onClick={() => acciones.guardarCancion(nombre)}
-        >
-          Guardar
-        </Button>
-        {s.id[0] == "m" && (
+        {(!propia || nombre.trim() != s.n) && (
+          <Button
+            type="button"
+            variant={s.id ? "campo" : "default"}
+            size="pildora"
+            onClick={guardar}
+          >
+            {propia ? "Guardar como otra" : "Guardar canción"}
+          </Button>
+        )}
+        {propia && (
           <Button
             type="button"
             variant="campo"
@@ -372,7 +397,49 @@ function Guardar({ s }: { s: Tema }) {
             Borrar
           </Button>
         )}
+        <Button
+          type="button"
+          variant="borde"
+          size="pildora"
+          disabled={!hayCambios}
+          title="Vuelve atrás el último cambio de la canción"
+          onClick={() => acciones.deshacerCancion()}
+        >
+          <Undo2 aria-hidden />
+          Deshacer
+        </Button>
       </div>
-    </Plegable>
+      {pisa ? (
+        <div className={cn(FILA, "mt-2.5")}>
+          <span className="text-[15px]" role="status">
+            Ya tenés una canción que se llama “{pisa}”.
+          </span>
+          <Button
+            ref={copia}
+            type="button"
+            variant="campo"
+            size="pildora"
+            onClick={() => acciones.guardarCancion(nombreDeCopia(mis, pisa))}
+          >
+            Guardar como “{nombreDeCopia(mis, pisa)}”
+          </Button>
+          <Button
+            type="button"
+            variant="borde"
+            size="pildora"
+            onClick={() => {
+              setPisa(null);
+              acciones.guardarCancion(pisa);
+            }}
+          >
+            Reemplazarla
+          </Button>
+        </div>
+      ) : (
+        <Nota className={cn("mt-1.5", !s.id && "font-semibold text-moon")}>
+          {estadoDeGuardado(s.id)}
+        </Nota>
+      )}
+    </div>
   );
 }

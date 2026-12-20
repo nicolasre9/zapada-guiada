@@ -74,6 +74,8 @@ export interface Acciones {
   elegirRiffGuardado(i: number): void;
   /** Borrar el guardado igual al riff que suena. */
   borrarRiffGuardado(): void;
+  /** Devolver a la lista el riff recién borrado. */
+  deshacerBorradoDeRiff(): void;
   /** Cambiar los acordes de la canción (ya leídos), un acorde por compás. */
   cambiarAcordes(c: AcordeId[]): void;
   /**
@@ -89,6 +91,8 @@ export interface Acciones {
   guardarCancion(nombre: string): void;
   /** Borrarla de las canciones propias. */
   borrarCancion(): void;
+  /** Volver atrás el último cambio de la canción (también elegir otra, guardar o borrar). */
+  deshacerCancion(): void;
   /** Elegir un compás de la canción (suena su acorde). */
   elegirCompas(b: number): void;
   /** Tocar el compás elegido con la forma simple (0) o con más atmósfera (1). */
@@ -137,6 +141,7 @@ export const acciones: Acciones = {
   guardarRiff: nada,
   elegirRiffGuardado: nada,
   borrarRiffGuardado: nada,
+  deshacerBorradoDeRiff: nada,
   cambiarAcordes: nada,
   cambiarTono: nada,
   cambiarEscala: nada,
@@ -144,6 +149,7 @@ export const acciones: Acciones = {
   transponer: nada,
   guardarCancion: nada,
   borrarCancion: nada,
+  deshacerCancion: nada,
   elegirCompas: nada,
   elegirVersion: nada,
   cambiarAcordeCompas: nada,

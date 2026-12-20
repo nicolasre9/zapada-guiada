@@ -17,7 +17,13 @@ import { Button } from "@/components/ui/button";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 
-import { AYUDA_MODOS, AYUDA_TECNICAS, SENALES, TIPOS_DE_NOTA } from "./textos";
+import {
+  ATAJOS,
+  AYUDA_MODOS,
+  AYUDA_TECNICAS,
+  SENALES,
+  TIPOS_DE_NOTA,
+} from "./textos";
 
 const PESTANAS = [
   ["modo", "Este modo"],
@@ -64,17 +70,29 @@ function EsteModo() {
   const modo = useZapada((s) => s.mode);
   const { titulo, intro, pasos } = AYUDA_MODOS[modo];
   return (
-    <Seccion>
-      <Subtitulo>{titulo}</Subtitulo>
-      <p>{intro}</p>
-      <ul className={LISTA}>
-        {pasos.map((x) => (
-          <li key={x}>
-            <Rico html={x} />
-          </li>
-        ))}
-      </ul>
-    </Seccion>
+    <>
+      <Seccion>
+        <Subtitulo>{titulo}</Subtitulo>
+        <p>{intro}</p>
+        <ul className={LISTA}>
+          {pasos.map((x) => (
+            <li key={x}>
+              <Rico html={x} />
+            </li>
+          ))}
+        </ul>
+      </Seccion>
+      <Seccion>
+        <Subtitulo>Con el teclado</Subtitulo>
+        <ul className={LISTA}>
+          {ATAJOS.map(([tecla, que]) => (
+            <li key={tecla}>
+              <b>{tecla}:</b> {que}
+            </li>
+          ))}
+        </ul>
+      </Seccion>
+    </>
   );
 }
 

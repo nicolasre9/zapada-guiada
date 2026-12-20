@@ -145,6 +145,22 @@ describe("la tocada", () => {
     expect(T.semicorcheaDe(10, false)).toBeNull();
   });
 
+  it("en la cuenta de entrada, las semicorcheas van de -16 a 0", () => {
+    const { T } = crear();
+    T.empezar();
+    const sp = 15 / T["d"].estado().bpm;
+    // antes del primer golpe, todo va al principio de la cuenta
+    expect(T.semicorcheaDe(5, false)).toBe(-16);
+    T.cuenta(4, 10);
+    expect(T.semicorcheaDe(9, false)).toBe(-16);
+    expect(T.semicorcheaDe(10, false)).toBeCloseTo(-16);
+    T.cuenta(3, 10 + 4 * sp);
+    expect(T.semicorcheaDe(10 + 6 * sp, false)).toBeCloseTo(-10);
+    expect(T.semicorcheaDe(10 + 17 * sp, false)).toBe(0);
+    T.parar();
+    expect(T.semicorcheaDe(10, false)).toBeNull();
+  });
+
   it("en Libre anota cada nota que improvisa la página, en su semicorchea", () => {
     const anotadas: { st: number; m: number; t: string }[] = [];
     const { T } = crear(

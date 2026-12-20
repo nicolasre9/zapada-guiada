@@ -20,6 +20,8 @@ import {
   cambiarGenero,
   cambiarTono,
   guardarCancion,
+  nombreDeCopia,
+  pisaA,
   ponerAcorde,
   quitarCompas,
   sorprender,
@@ -165,6 +167,20 @@ describe("los cambios de la canción", () => {
     borrarCancion(E);
     expect(E.mis.map((m) => m.n)).toEqual(["Mi canción"]);
     expect(E.song.id).toBe("");
+  });
+
+  it("sabe cuándo guardar pisaría a otra, y propone un nombre libre", () => {
+    const E = estado();
+    expect(pisaA(E, "")).toBeNull();
+    guardarCancion(E, "Mi canción");
+    // la misma que está abierta no cuenta
+    expect(pisaA(E, "Mi canción")).toBeNull();
+    abrir(E, tema(1));
+    expect(pisaA(E, "  ")).toBe("Mi canción");
+    expect(pisaA(E, "Otra")).toBeNull();
+    expect(nombreDeCopia(E.mis, "Mi canción")).toBe("Mi canción 2");
+    guardarCancion(E, "Mi canción 2");
+    expect(nombreDeCopia(E.mis, "")).toBe("Mi canción 3");
   });
 
   it("sorprendeme: cuatro acordes del tono, que empiezan en casa", () => {

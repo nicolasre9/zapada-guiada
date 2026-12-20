@@ -31,6 +31,10 @@ export interface Pantalla {
   /** Lo que dice la página: un título y un texto. */
   titulo: string;
   texto: string;
+  /** Si hay cambios de la canción para deshacer. */
+  hayCambios: boolean;
+  /** Un rato después de perder algo, el botón Deshacer al lado del texto. */
+  deshacer: "cancion" | "riff" | null;
   /** Dónde se tocó la última nota. */
   posicion: string;
   /** Empezar, la cuenta, Parar. */
@@ -52,6 +56,8 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   progreso: -1,
   titulo: "",
   texto: "",
+  hayCambios: false,
+  deshacer: null,
   posicion: "",
   tocar: "Empezar",
   demo: { visible: false, texto: "" },

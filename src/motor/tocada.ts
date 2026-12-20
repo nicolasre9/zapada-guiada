@@ -141,6 +141,8 @@ export class Tocada {
   cola: EventoDeCola[] = [];
   /** La última semicorchea que sonó. */
   marca: Marca | null = null;
+  /** A qué hora termina la cuenta de entrada y cuánto dura una semicorchea. */
+  private entrada: { t: number; sp: number } | null = null;
   /** Dónde está: compás de la ventana, vuelta y semicorchea del compás. */
   actual = { b: 0, R: -1, i: 0 };
   /** Tus notas en esta vuelta. */
@@ -160,6 +162,7 @@ export class Tocada {
     this.d.rondas.empezar();
     this.cola = [];
     this.marca = null;
+    this.entrada = null;
     this.grabadas = [];
   }
 
@@ -167,6 +170,7 @@ export class Tocada {
     this.corriendo = false;
     this.fin = null;
     this.marca = null;
+    this.entrada = null;
     this.sonando = null;
     this.grabadas = [];
     this.actual = { b: 0, R: -1, i: 0 };
@@ -174,6 +178,8 @@ export class Tocada {
 
   /** Cada negra de la cuenta de entrada (n: 4, 3, 2, 1). */
   cuenta(n: number, t: number) {
+    const sp = 15 / this.d.estado().bpm;
+    this.entrada = { t: t + n * 4 * sp, sp };
     this.cola.push({ tipo: "cuenta", t, c: 5 - n });
   }
 
@@ -266,11 +272,18 @@ export class Tocada {
 
   /**
    * En qué semicorchea desde que arrancó la banda (con fracción) cayó una
-   * nota tuya tocada en `ahora`, o null si todavía no sonó ninguna.
+   * nota tuya tocada en `ahora`. En la cuenta de entrada es negativa: de -16
+   * (también antes del primer golpe) a 0. Null si la banda está parada.
    */
   semicorcheaDe(ahora: number, mic: boolean): number | null {
     const m = this.marca;
-    if (!m) return null;
+    if (!m) {
+      if (!this.corriendo) return null;
+      const e = this.entrada;
+      if (!e) return -16;
+      const st = (ahora - e.t) / e.sp - (mic ? 0.09 / e.sp : 0);
+      return Math.max(-16, Math.min(0, st));
+    }
     return (
       m.s +
       Math.min(1, Math.max(0, (ahora - m.t) / m.sp)) -
