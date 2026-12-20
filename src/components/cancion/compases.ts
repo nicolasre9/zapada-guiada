@@ -62,6 +62,7 @@ export function textoDelCambio(o: Version, q: Version) {
 /**
  * Los acordes para elegir en un compás: los del tono, primero los tres que
  * mejor siguen al anterior ("bien"), y el que ya está si no es del tono.
+ * `grupos` los reparte con un título, para que ninguno parezca "malo".
  */
 export function elegibles(s: Pick<Tema, "c" | "k">, sel: number) {
   const N = s.c.length;
@@ -75,9 +76,14 @@ export function elegibles(s: Pick<Tema, "c" | "k">, sel: number) {
           .sort((a, b) => pega(pv, b, s.k) - pega(pv, a, s.k))
           .slice(0, 3)
       : [];
-  const lista = [...bien, ...P.filter((c) => !bien.includes(c))];
-  if (!lista.includes(me)) lista.push(me);
-  return { lista: [...new Set(lista)], bien };
+  const otros = [...new Set(P.filter((c) => !bien.includes(c)))];
+  const fuera = P.includes(me) ? [] : [me];
+  const grupos = [
+    { titulo: "Los que mejor siguen al anterior", acordes: bien },
+    { titulo: bien.length ? "Otros del tono" : "Los del tono", acordes: otros },
+    { titulo: "De afuera del tono", acordes: fuera },
+  ].filter((g) => g.acordes.length);
+  return { lista: grupos.flatMap((g) => g.acordes), bien, grupos };
 }
 
 const yy = (l: string[]) =>

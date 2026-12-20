@@ -66,7 +66,7 @@ export const AYUDAS = {
   },
   compases: {
     titulo: "Compás por compás",
-    que: "Acá cambiás un acorde por vez. Los que dicen “Va bien” son los que mejor siguen al compás anterior. El dibujo muestra cómo se pone la mano: los números son los dedos.",
+    que: "Acá cambiás un acorde por vez. Arriba están los que mejor siguen al compás anterior; los otros del tono también combinan, con un cambio más marcado. El dibujo muestra cómo se pone la mano: los números son los dedos.",
     probar: [
       "Cambiá uno solo y escuchá la vuelta entera antes de cambiar otro.",
       "Para que el final pida volver a empezar, terminá en un acorde distinto del primero.",

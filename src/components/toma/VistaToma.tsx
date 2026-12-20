@@ -13,6 +13,7 @@ import { CAJA } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
 import type { Toma } from "@/core";
 import { acciones } from "@/estado/puente";
+import { ESCUCHAR_LENTA } from "@/estado/tablatura";
 import { abrirToma, alternarRepetir, tiendaToma, useToma } from "@/estado/toma";
 import { MAX_TOMAS, duplicarToma, renombrarToma } from "@/estado/tomas";
 import { cambiar, useZapada } from "@/estado/zapada";
@@ -118,7 +119,7 @@ export function VistaToma({ toma }: { toma: Toma }) {
           aria-pressed={suena && lenta}
           onClick={() => escuchar(true)}
         >
-          {suena && lenta ? "Parar" : "Escuchar lenta"}
+          {suena && lenta ? "Parar" : ESCUCHAR_LENTA}
         </Button>
         <Button
           type="button"

@@ -29,7 +29,7 @@ export interface Acciones {
   pararToma(): void;
   /** El segundo botón: que improvise la página, ver una respuesta, etc. */
   demo(): void;
-  /** Otra frase, otro solo, otro riff, otra consigna o sorprendeme. */
+  /** Otra frase, otro solo, otro riff, otra consigna u otros acordes. */
   otra(): void;
   /** Repetir la misma frase. */
   repetir(): void;

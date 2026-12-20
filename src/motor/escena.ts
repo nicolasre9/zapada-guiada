@@ -137,6 +137,15 @@ export function tecnicaDe(
     .join(" + ");
 }
 
+/** La letra de esa técnica (la llegada antes que el adorno), o "". */
+export function claveDeTecnica(
+  e: { t?: string; k?: string; x?: string } | null,
+) {
+  if (!e) return "";
+  const l = (e.k ?? e.t) as string;
+  return LLEGADA[l] ? l : e.x == "b" || e.x == "v" ? e.x : "";
+}
+
 /** Una nota de frase o de riff, como la dibuja la tablatura. */
 export type NotaDeFrase = Pick<Evento, "b" | "d" | "n"> & {
   t?: string;

@@ -137,7 +137,7 @@ export function CompasPorCompas() {
   const big = N < 5;
   const o = forma(sel);
   const V = formas[sel];
-  const { lista, bien } = elegibles(song, sel);
+  const { grupos } = elegibles(song, sel);
   const { notas, cifrado } = notacionDe(song.k);
   const A = acorde(song.c[sel]);
   const otro = (r: number, q: string) =>
@@ -218,26 +218,29 @@ export function CompasPorCompas() {
           />
         )}
       </div>
-      <div id="cho" className="grid grid-cols-7 gap-2 max-[620px]:grid-cols-4">
-        {lista.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={song.c[sel] == c}
-            onClick={() => acciones.cambiarAcordeCompas(c)}
-            className="group/ac flex flex-col items-center justify-center rounded-[14px] bg-field px-1.5 py-2.5 text-sm leading-snug font-normal transition-colors hover:bg-field/75 aria-pressed:bg-moon aria-pressed:text-[#132628]"
-          >
-            <b className="font-display text-[21px] leading-tight font-normal">
-              {nombreAcorde(acorde(c), cifrado)}
-            </b>
-            {bien.includes(c) ? (
-              <em className="font-semibold text-moon not-italic group-aria-pressed/ac:text-inherit">
-                Va bien
-              </em>
-            ) : (
-              <span>&nbsp;</span>
-            )}
-          </button>
+      <div id="cho" className="grid gap-3.5">
+        {grupos.map((g, i) => (
+          <div key={g.titulo} role="group" aria-labelledby={`cho${i}`}>
+            <p
+              id={`cho${i}`}
+              className="mb-1.5 text-[15px] font-semibold text-soft"
+            >
+              {g.titulo}
+            </p>
+            <div className="grid grid-cols-7 gap-2 max-[620px]:grid-cols-4">
+              {g.acordes.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={song.c[sel] == c}
+                  onClick={() => acciones.cambiarAcordeCompas(c)}
+                  className="rounded-[14px] bg-field px-1.5 py-2.5 font-display text-[21px] leading-tight font-normal transition-colors hover:bg-field/75 aria-pressed:bg-moon aria-pressed:text-[#132628]"
+                >
+                  {nombreAcorde(acorde(c), cifrado)}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
       <Nota id="chd" className="mt-2.5">

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { NOTAS_SOSTENIDOS, TODAS_LAS_NOTAS, acorde, kind } from "@/core";
 
 import {
+  claveDeTecnica,
   escenaDelMastil,
   notasDeTablatura,
   tecnicaDe,
@@ -115,6 +116,14 @@ describe("tablatura", () => {
     expect(tecnicaDe({ k: "p", x: "v", m: 60 }, NOTAS_SOSTENIDOS)).toBe(
       "pull-off + vibrato",
     );
+  });
+
+  it("la letra de la técnica, para abrir su explicación", () => {
+    expect(claveDeTecnica(null)).toBe("");
+    expect(claveDeTecnica({ t: "", x: "" })).toBe("");
+    expect(claveDeTecnica({ t: "s", x: "b" })).toBe("s");
+    expect(claveDeTecnica({ k: "p", x: "v" })).toBe("p");
+    expect(claveDeTecnica({ t: "", x: "v" })).toBe("v");
   });
 
   it("las notas, como las dibuja la tablatura", () => {

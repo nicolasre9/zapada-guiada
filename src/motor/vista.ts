@@ -118,7 +118,7 @@ export function compases(o: {
 const OTRA: Record<string, string> = {
   preg: "Otra frase",
   solo: "Otro solo",
-  base: "Sorprendeme",
+  base: "Otros acordes",
   riff: "Otro riff",
   libre: "Otra consigna",
 };
@@ -157,7 +157,7 @@ export function botones(o: {
       activo: ri ? o.call : lb ? o.improvisa : o.demo,
     },
     otra: { visible: !(m == "solo" && o.who == "yo"), texto: OTRA[m] },
-    repetir: { visible: p, texto: "Repetirla", activo: o.repetir },
+    repetir: { visible: p, texto: "Repetir esta frase", activo: o.repetir },
   };
 }
 

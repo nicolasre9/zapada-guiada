@@ -16,12 +16,18 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { alternarAyuda } from "@/components/ayuda/abrir";
 import { Button } from "@/components/ui/button";
 import { useMicrofono } from "@/estado/microfono";
 import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
+
+/** Los interruptores llevan un punto: hueco apagado, lleno prendido. Así no
+ * se confunden con las acciones, que hacen algo una vez. */
+const INTERRUPTOR =
+  "before:size-2.5 before:flex-none before:rounded-full before:ring-2 before:ring-current before:content-[''] aria-pressed:before:bg-current";
 
 export function Barra() {
   const tocar = usePantalla((s) => s.tocar);
@@ -57,7 +63,8 @@ export function Barra() {
         ? {
             "aria-expanded": panel == p.panel,
             "aria-controls": p.panel,
-            onClick: () => alternarPanel(p.panel),
+            onClick: () =>
+              p.panel == "ph1" ? alternarAyuda() : alternarPanel(p.panel),
           }
         : { "aria-pressed": p.pulsado, onClick: p.onClick })}
     >
@@ -96,6 +103,7 @@ export function Barra() {
             id="demo"
             variant="campo"
             size="pildora"
+            className={INTERRUPTOR}
             aria-pressed={!!demo.activo}
             onClick={() => acciones.demo()}
           >
@@ -119,6 +127,7 @@ export function Barra() {
             id="hold"
             variant="campo"
             size="pildora"
+            className={INTERRUPTOR}
             aria-pressed={!!repetir.activo}
             onClick={() => acciones.repetir()}
           >
@@ -136,7 +145,7 @@ export function Barra() {
               onClick={() => cambiar({ clic: !clic })}
             >
               <Metronome />
-              Solo clic
+              Metrónomo
             </Button>
           </>
         )}
@@ -171,7 +180,7 @@ export function Barra() {
         id="tools"
         className="ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5 baja:order-1"
       >
-        {herramienta("bm", "Escucharme", <Mic />, {
+        {herramienta("bm", "Escuchar mi guitarra", <Mic />, {
           pulsado: escuchando,
           onClick: () => acciones.alternarMicrofono(),
         })}

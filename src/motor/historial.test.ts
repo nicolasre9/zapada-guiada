@@ -32,7 +32,7 @@ describe("deshacer en las canciones", () => {
     expect(H.volver(E)).toBe(false);
   });
 
-  it("Sorprendeme sobre una guardada: vuelven la abierta y la copia", () => {
+  it("Otros acordes sobre una guardada: vuelven la abierta y la copia", () => {
     const { E, H } = crear();
     cambiarAcordes(E.song, ACORDES);
     guardarCancion(E, "Mía");
