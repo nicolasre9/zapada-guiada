@@ -137,7 +137,7 @@ describe("los botones de la barra", () => {
     });
   it("en Frases: ver una respuesta, otra frase y repetir", () => {
     expect(b({ demo: true, repetir: true })).toEqual({
-      demo: { visible: true, texto: "Ahora contesto yo", activo: true },
+      demo: { visible: true, texto: "Contesto yo", activo: true },
       otra: { visible: true, texto: "Otra frase" },
       repetir: { visible: true, texto: "Repetir esta frase", activo: true },
     });

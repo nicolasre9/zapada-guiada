@@ -29,12 +29,24 @@ import { cn } from "@/lib/utils";
 const INTERRUPTOR =
   "before:size-2.5 before:flex-none before:rounded-full before:ring-2 before:ring-current before:content-[''] aria-pressed:before:bg-current";
 
-/** Las cuatro herramientas, siempre en el mismo lugar. */
+/** Las cuatro herramientas, siempre en el mismo lugar. `corto` es lo que
+ * se lee en la barra, para que entre; el nombre completo queda para los
+ * lectores de pantalla y la etiqueta. */
 const HERRAMIENTAS = [
-  { id: "bm", nombre: "Escuchar mi guitarra", icono: <Mic /> },
-  { id: "bt", nombre: "Afinador", icono: <Diapason /> },
-  { id: "bh", nombre: "Ayuda", icono: <CircleHelp /> },
-  { id: "bs", nombre: "Ajustes", icono: <SlidersHorizontal /> },
+  {
+    id: "bm",
+    nombre: "Escuchar mi guitarra",
+    corto: "Mi guitarra",
+    icono: <Mic />,
+  },
+  { id: "bt", nombre: "Afinador", corto: "Afinador", icono: <Diapason /> },
+  { id: "bh", nombre: "Ayuda", corto: "Ayuda", icono: <CircleHelp /> },
+  {
+    id: "bs",
+    nombre: "Ajustes",
+    corto: "Ajustes",
+    icono: <SlidersHorizontal />,
+  },
 ] as const;
 
 const PANELES: Partial<Record<string, PanelId>> = {
@@ -156,13 +168,14 @@ export function Barra() {
         id="tools"
         className="ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5 baja:order-1"
       >
-        {HERRAMIENTAS.map(({ id, nombre, icono }) => {
+        {HERRAMIENTAS.map(({ id, nombre, corto, icono }) => {
           const p = PANELES[id];
           return (
             <Button
               key={id}
               type="button"
               id={id}
+              aria-label={nombre}
               variant="borde"
               size="pildora"
               className={cn(
@@ -182,7 +195,7 @@ export function Barra() {
                   })}
             >
               {icono}
-              <span className={cn(!conTexto && "sr-only")}>{nombre}</span>
+              {conTexto && <span>{corto}</span>}
               {!conTexto && (
                 <span
                   aria-hidden
@@ -202,13 +215,13 @@ export function Barra() {
         inert
         className="pointer-events-none invisible absolute top-0 left-0 flex gap-2"
       >
-        {HERRAMIENTAS.map(({ id, nombre, icono }) => (
+        {HERRAMIENTAS.map(({ id, corto, icono }) => (
           <span
             key={id}
             className={buttonVariants({ variant: "borde", size: "pildora" })}
           >
             {icono}
-            {nombre}
+            {corto}
           </span>
         ))}
       </div>
