@@ -17,7 +17,11 @@ import {
 
 import type { Toque } from "./enlaces";
 import {
+  CANAL,
   VARIANTES,
+  anchoMinimo,
+  masCercana,
+  necesitaCanal,
   posicionDeNota,
   proyectar,
   zDeCuerda,
@@ -77,11 +81,14 @@ const vistaDe = (
 });
 
 export function Mastil(p: MastilProps) {
+  const raiz = useRef<HTMLDivElement>(null);
   const desliza = useRef<HTMLDivElement>(null);
   const interior = useRef<HTMLDivElement>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
   const botones = useRef(new Map<number, HTMLButtonElement>());
   const [tam, setTam] = useState({ ancho: 0, alto: 0 });
+  /** El ancho de todo el mástil, con la columna de las cuerdas si la hay. */
+  const [anchoTotal, setAnchoTotal] = useState(0);
   const props = useRef(p);
   const superficie = useRef(new Superficie());
   // estado de la animación: amanecer, centro de la zona que sigue, reloj
@@ -92,6 +99,10 @@ export function Mastil(p: MastilProps) {
   const V = VARIANTES[p.variante];
   const vista = vistaDe(tam, p);
   const zz = tam.ancho ? escalaDeDiscos(vista) : 1;
+  const canal =
+    anchoTotal > 0 &&
+    !p.soloAgua &&
+    necesitaCanal(vistaDe({ ancho: anchoTotal, alto: tam.alto }, p));
 
   useLayoutEffect(() => {
     props.current = p;
@@ -110,6 +121,31 @@ export function Mastil(p: MastilProps) {
     ro.observe(e);
     return () => ro.disconnect();
   }, []);
+
+  useEffect(() => {
+    const e = raiz.current;
+    if (!e) return;
+    const ro = new ResizeObserver(([x]) =>
+      setAnchoTotal(Math.round(x.contentRect.width)),
+    );
+    ro.observe(e);
+    return () => ro.disconnect();
+  }, []);
+
+  // si se desliza, un borde desvanecido avisa de qué lado hay más trastes
+  useEffect(() => {
+    const R = desliza.current;
+    const e = raiz.current;
+    if (!R || !e) return;
+    const bordes = () => {
+      const max = R.scrollWidth - R.clientWidth;
+      e.toggleAttribute("data-izq", R.scrollLeft > 2);
+      e.toggleAttribute("data-der", R.scrollLeft < max - 2);
+    };
+    bordes();
+    R.addEventListener("scroll", bordes, { passive: true });
+    return () => R.removeEventListener("scroll", bordes);
+  }, [tam, nf]);
 
   // el lienzo y el cuadro de animación
   useEffect(() => {
@@ -253,21 +289,34 @@ export function Mastil(p: MastilProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ultimo]);
 
+  /** La nota cuyo disco está más cerca de donde se apoyó el dedo. */
+  const laMasCercana = (e: { clientX: number; clientY: number }) => {
+    const centros = [...botones.current].map(([i, b]) => {
+      const r = b.getBoundingClientRect();
+      return { i, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+    const i = masCercana(centros, e.clientX, e.clientY);
+    return props.current.notas.find((n) => n.i == i);
+  };
+
   const sug = new Set(p.sugeridas);
   const cuerdaActiva = ultimo ? cuerdaYTraste(ultimo.i).s : 0;
   const listo = tam.ancho > 0 && !p.soloAgua;
 
   return (
     <div
+      ref={raiz}
       className={cn(s.raiz, p.className)}
       data-variante={p.variante}
+      data-canal={canal || undefined}
+      style={{ "--canal": `${CANAL}px` } as CSSProperties}
       data-resalta={p.resalta || undefined}
     >
       <div ref={desliza} className={s.desliza}>
         <div
           ref={interior}
           className={s.interior}
-          style={{ minWidth: nf * (nf > 10 ? 63 : 70) }}
+          style={{ minWidth: anchoMinimo(nf) }}
         >
           <canvas
             ref={lienzo}
@@ -306,7 +355,7 @@ export function Mastil(p: MastilProps) {
                   }
                   onPointerDown={(e) => {
                     e.currentTarget.dataset.conPuntero = "";
-                    if (e.button < 1) p.onTocar(n);
+                    if (e.button < 1) p.onTocar(laMasCercana(e) ?? n);
                   }}
                   onBlur={(e) => {
                     delete e.currentTarget.dataset.conPuntero;
@@ -335,6 +384,12 @@ export function Mastil(p: MastilProps) {
             })}
         </div>
       </div>
+      {listo && (
+        <>
+          <span className={s.bordeIzq} aria-hidden />
+          <span className={s.bordeDer} aria-hidden />
+        </>
+      )}
       {listo && (
         <div className={s.cuerdas} aria-hidden>
           {CUERDAS.map((c, i) => (

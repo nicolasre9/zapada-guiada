@@ -250,6 +250,60 @@
   }
 }
 
+/* si los nombres no entran al costado de las notas, van en su columna y el
+   mástil empieza después (ver necesitaCanal en geometria.ts) */
+.raiz[data-canal] .desliza {
+  left: var(--canal);
+}
+
+.raiz[data-canal] .cuerdas {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 22;
+  width: var(--canal);
+  background: #132628;
+  box-shadow: 1px 0 0 rgb(242 239 232 / 0.12);
+}
+
+.raiz[data-canal] .cuerdas span {
+  left: 4px;
+  padding: 1px 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* hay más trastes de ese lado: el borde se desvanece */
+.bordeIzq,
+.bordeDer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 21;
+  width: 36px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.bordeIzq {
+  left: 0;
+  background: linear-gradient(to right, rgb(19 38 40 / 0.95), transparent);
+}
+
+.raiz[data-canal] .bordeIzq {
+  left: var(--canal);
+}
+
+.bordeDer {
+  right: 0;
+  background: linear-gradient(to left, rgb(19 38 40 / 0.95), transparent);
+}
+
+.raiz[data-izq] .bordeIzq,
+.raiz[data-der] .bordeDer {
+  opacity: 1;
+}
+
 /* nombres de las cuerdas, fijos a la izquierda */
 .cuerdas span {
   position: absolute;

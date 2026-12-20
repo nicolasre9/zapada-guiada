@@ -3,6 +3,12 @@
 /*
  * Arriba de todo, sobre el cielo del mástil: la canción, el acorde que suena
  * y el que sigue, los modos y los cuatro compases a la vista.
+ *
+ * En una pantalla compacta (celular parado o acostado) la cabecera es una
+ * grilla: la canción y el acorde a la izquierda, el modo en un selector
+ * compacto a la derecha, y abajo los compases y la leyenda (o la consigna).
+ * Para eso los dos bloques de la pantalla grande (#hl y #hr) se disuelven
+ * (`contents`) y sus partes se ubican en la grilla.
  */
 import { ChevronDown } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
@@ -27,6 +33,9 @@ const MODOS = [
   ["base", "Canción"],
 ] as const;
 
+/** Lo que tapa el velo: todo lo de la cabecera menos la consigna. */
+const CON_VELO = "#hl > *, #mode, #modo, #bars";
+
 export function Cabecera() {
   const cancion = usePantalla((s) => s.cancion);
   const acorde = usePantalla((s) => s.acorde);
@@ -36,14 +45,10 @@ export function Cabecera() {
   const velo = VELO * amanecerDe(useZapada((s) => s.luces.length));
   // en Canción y Riffs el mástil es una franja: no hay lugar para la posición
   const conPosicion = modo != "base" && modo != "riff";
-  // va al lado del acorde: a la derecha caería sobre los números de los trastes
   const flotante = useZapada((s) => s.flo);
   const leyenda = useZapada((s) => s.ley) && conPosicion;
-  // en el celular, con la banda sonando, la consigna ocupa ese lugar
+  // en una pantalla compacta, con la banda sonando, la consigna ocupa ese lugar
   const hayConsigna = usePantalla((s) => !!s.consigna);
-  // en el celular no hay lugar para todo: el acorde que suena ya se ve en los
-  // compases, y queda la leyenda
-  const sinLugar = conPosicion && flotante && "max-[620px]:hidden";
   // el velo va aparte, debajo de las notas del mástil, y la cabecera encima
   // de ellas; cubre la franja del texto, sin la consigna
   const caja = useRef<HTMLDivElement>(null);
@@ -53,29 +58,18 @@ export function Cabecera() {
     const medir = () => {
       const arriba = el.getBoundingClientRect().top;
       let abajo = 0;
-      for (const q of ["#hl", "#bars", "#mode"]) {
-        const h = el.querySelector(q);
-        if (h) abajo = Math.max(abajo, h.getBoundingClientRect().bottom);
+      for (const h of el.querySelectorAll(CON_VELO)) {
+        const r = h.getBoundingClientRect();
+        if (r.height) abajo = Math.max(abajo, r.bottom);
       }
       setAlto(Math.round(abajo - arriba));
     };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
-    for (const h of el.children) ro.observe(h);
+    for (const h of el.querySelectorAll(CON_VELO)) ro.observe(h);
     return () => ro.disconnect();
   }, []);
-  const laPosicion = (
-    <span
-      id="pos"
-      className={cn(
-        "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:ml-0 max-[620px]:basis-full max-[620px]:text-[15px]",
-        sinLugar,
-      )}
-    >
-      {posicion}
-    </span>
-  );
   return (
     <>
       {/* el velo: con cada frase el cielo se aclara y la cabecera se leería
@@ -98,61 +92,78 @@ export function Cabecera() {
       <div
         id="hd"
         ref={caja}
-        className="pointer-events-none relative z-30 in flex justify-between gap-4 pt-3.5 max-[620px]:flex-col max-[620px]:gap-1 max-[620px]:pt-2.5"
+        className={cn(
+          "pointer-events-none relative z-30 in flex justify-between gap-4 pt-3.5",
+          // celular parado: canción y acorde | modo; abajo, compases y leyenda
+          "max-[620px]:grid max-[620px]:grid-cols-[minmax(0,1fr)_auto] max-[620px]:gap-x-3 max-[620px]:gap-y-1 max-[620px]:pt-2",
+          // acostado: canción y acorde | compases | modo; abajo, la leyenda
+          "apaisada:grid apaisada:grid-cols-[auto_minmax(0,1fr)_auto] apaisada:items-center apaisada:gap-x-4 apaisada:gap-y-1 apaisada:pt-2",
+        )}
       >
-        <div
-          id="hl"
-          className={cn(
-            "max-[620px]:flex max-[620px]:flex-wrap max-[620px]:items-baseline",
-            sinLugar && !leyenda && "max-[620px]:hidden",
-          )}
-        >
-          <h1
-            className={cn(
-              "font-sans leading-none max-[620px]:basis-full",
-              sinLugar,
-            )}
-          >
+        <div id="hl" className="max-[620px]:contents apaisada:contents">
+          <h1 className="col-start-1 row-start-1 self-end font-sans leading-none">
             <button
               type="button"
               id="sn"
               title="Cambiar de canción"
-              className="pointer-events-auto inline-flex min-h-8 items-center gap-1 rounded-md bg-transparent p-0 text-left text-[15px] leading-tight font-semibold text-ink/85 hover:text-ink max-[620px]:min-h-7 max-[620px]:text-sm"
+              className="pointer-events-auto inline-flex min-h-8 max-w-full items-center gap-1 rounded-md bg-transparent p-0 text-left text-[15px] leading-tight font-semibold text-ink/85 hover:text-ink max-[620px]:min-h-6 max-[620px]:text-sm apaisada:min-h-6 apaisada:text-sm"
               onClick={() => acciones.cambiarCancion()}
             >
-              {cancion}
-              <ChevronDown aria-hidden="true" className="size-4 text-soft" />
+              <span className="truncate">{cancion}</span>
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 flex-none text-soft"
+              />
             </button>
           </h1>
           <span
-            id="cn"
-            className={cn(
-              "mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:text-[32px]",
-              sinLugar,
-            )}
+            id="ac"
+            className="col-start-1 row-start-2 min-w-0 truncate max-[620px]:leading-none apaisada:leading-none"
           >
-            {acorde}
+            <span
+              id="cn"
+              className="mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:mr-2 max-[620px]:text-[30px] apaisada:mr-2 apaisada:text-[30px]"
+            >
+              {acorde}
+            </span>
+            <span
+              id="cx"
+              className="whitespace-nowrap text-ink/85 max-[620px]:text-sm apaisada:text-sm"
+            >
+              {despues && "después, " + despues}
+            </span>
           </span>
-          <span
-            id="cx"
-            className={cn("whitespace-nowrap text-ink/85", sinLugar)}
-          >
-            {despues && "después, " + despues}
-          </span>
-          {conPosicion && laPosicion}
+          {conPosicion && (
+            <span
+              id="pos"
+              className={cn(
+                "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:order-2 max-[620px]:col-span-2 max-[620px]:ml-0 max-[620px]:text-[15px] apaisada:hidden",
+                // con la tablatura abajo no hay lugar: ya la muestra la tablatura
+                flotante && "max-[620px]:hidden",
+              )}
+            >
+              {posicion}
+            </span>
+          )}
           {leyenda && (
-            <div className={cn(hayConsigna && "max-[620px]:hidden")}>
+            <div
+              className={cn(
+                "max-[620px]:order-3 max-[620px]:col-span-2 apaisada:col-span-3",
+                hayConsigna && "max-[620px]:hidden apaisada:hidden",
+              )}
+            >
               <Leyenda />
             </div>
           )}
         </div>
         <div
           id="hr"
-          className="flex flex-col items-end gap-2 max-[620px]:order-[-1] max-[620px]:items-stretch"
+          className="flex flex-col items-end gap-2 max-[620px]:contents apaisada:contents"
         >
           <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
+          <ModoCompacto valor={modo} onCambio={(mode) => cambiar({ mode })} />
           <Compases />
-          <Consigna />
+          <Consigna className="max-[620px]:order-3 max-[620px]:col-span-2 max-[620px]:w-full apaisada:col-span-3 apaisada:justify-self-end" />
         </div>
       </div>
     </>
@@ -166,20 +177,48 @@ function Modos(p: { valor: Modo; onCambio(m: Modo): void }) {
       id="mode"
       role="group"
       aria-label="Modo"
-      className="pointer-events-auto flex gap-0.5 rounded-full bg-deep/80 p-1"
+      className="pointer-events-auto flex gap-0.5 rounded-full bg-deep/80 p-1 max-[620px]:hidden apaisada:hidden"
     >
       {MODOS.map(([v, n]) => (
         <button
           key={v}
           type="button"
           aria-pressed={p.valor == v}
-          className="min-h-10 rounded-full bg-transparent px-4 py-0 text-[15px] text-ink/85 transition-colors hover:bg-field/70 hover:text-ink aria-pressed:bg-moon aria-pressed:text-[#132628] max-[620px]:min-h-9 max-[620px]:flex-1 max-[620px]:px-1 max-[620px]:text-sm"
+          className="min-h-10 rounded-full bg-transparent px-4 py-0 text-[15px] text-ink/85 transition-colors hover:bg-field/70 hover:text-ink aria-pressed:bg-moon aria-pressed:text-[#132628] pointer-coarse:min-h-11"
           onClick={() => p.onCambio(v)}
         >
           {n}
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * En una pantalla compacta: el modo en un selector (el del sistema, que en el
+ * celular abre su propia lista), en lugar de los cinco botones.
+ */
+function ModoCompacto(p: { valor: Modo; onCambio(m: Modo): void }) {
+  return (
+    <label className="pointer-events-auto relative col-start-2 row-span-2 row-start-1 hidden self-center max-[620px]:block apaisada:col-start-3 apaisada:block">
+      <span className="sr-only">Modo</span>
+      <select
+        id="modo"
+        value={p.valor}
+        className="min-h-11 cursor-pointer appearance-none rounded-full bg-moon py-0 pr-9 pl-4 text-[15px] font-semibold text-[#132628] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white"
+        onChange={(e) => p.onCambio(e.target.value as Modo)}
+      >
+        {MODOS.map(([v, n]) => (
+          <option key={v} value={v}>
+            {n}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-[#132628]"
+      />
+    </label>
   );
 }
 
@@ -194,14 +233,15 @@ function Compases() {
       id="bars"
       role="group"
       aria-label="Compases: tocá un acorde para escucharlo"
-      className="pointer-events-auto flex w-[min(330px,100%)] gap-1.5"
+      className="pointer-events-auto flex w-[min(330px,100%)] gap-1.5 max-[620px]:order-1 max-[620px]:col-span-2 max-[620px]:w-full apaisada:col-start-2 apaisada:row-span-2 apaisada:row-start-1 apaisada:justify-self-end"
     >
       {compases.map((n, b) => (
         <button
           key={b}
           type="button"
           className={cn(
-            "min-h-[30px] flex-1 rounded bg-transparent px-0 pt-[5px] pb-0.5 text-left text-sm leading-tight whitespace-nowrap",
+            // en el celular, 44 px de alto para acertarle con el dedo
+            "min-h-[30px] flex-1 rounded bg-transparent px-0 pt-[5px] pb-0.5 text-left text-sm leading-tight whitespace-nowrap max-[620px]:min-h-11 pointer-coarse:min-h-11 apaisada:min-h-11",
             b == actual && "text-moon",
           )}
           onClick={() => acciones.tocarCompas(b)}
@@ -219,7 +259,7 @@ function Compases() {
         <button
           type="button"
           aria-label={siguientes}
-          className="flex-[0_0_34px] rounded bg-transparent p-0 text-center text-[22px]"
+          className="flex-[0_0_34px] rounded bg-transparent p-0 text-center text-[22px] max-[620px]:min-h-11 apaisada:min-h-11"
           onClick={() => acciones.verSiguientes()}
         >
           ›

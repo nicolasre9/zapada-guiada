@@ -94,6 +94,57 @@ export function proyectar(u: number, z: number, v: Vista): Punto {
 export const posicionDeNota = (n: { s: number; f: number }, v: Vista) =>
   proyectar(uDeTraste(n.f, v), zDeCuerda(n.s), v);
 
+/** El ancho mínimo del mástil: si la pantalla es más angosta, se desliza. */
+export const anchoMinimo = (nf: number) => nf * (nf > 10 ? 63 : 70);
+
+/**
+ * Ancho de la columna propia de los nombres de las cuerdas, cuando no entran
+ * al costado de las notas.
+ */
+export const CANAL = 52;
+
+/** Hasta dónde llegan los nombres de las cuerdas sin columna propia. */
+const NOMBRES = 64;
+
+/**
+ * Si los nombres de las cuerdas necesitan columna propia (la vista con todo
+ * el ancho): cuando el mástil se desliza, porque las notas pasarían por
+ * debajo, o cuando la nota más a la izquierda (en la 6ª, la más ancha) los
+ * tocaría.
+ */
+export function necesitaCanal(v: Vista): boolean {
+  const nf = v.ultimoTraste - v.primerTraste + 1;
+  if (anchoMinimo(nf) > v.ancho) return true;
+  const x = Math.min(
+    posicionDeNota({ s: 6, f: v.primerTraste }, v).x,
+    posicionDeNota({ s: 6, f: v.ultimoTraste }, v).x,
+  );
+  // 22: medio botón de una nota (44 px para el dedo)
+  return x - 22 < NOMBRES;
+}
+
+/**
+ * La nota más cercana a un punto (por ejemplo, donde apoyó el dedo), entre
+ * sus centros. Las zonas táctiles se pisan: así gana la del disco más cerca,
+ * y no la que quedó arriba.
+ */
+export function masCercana(
+  centros: Iterable<{ i: number; x: number; y: number }>,
+  x: number,
+  y: number,
+): number | null {
+  let mejor: number | null = null;
+  let d = Infinity;
+  for (const c of centros) {
+    const e = (c.x - x) ** 2 + (c.y - y) ** 2;
+    if (e < d) {
+      d = e;
+      mejor = c.i;
+    }
+  }
+  return mejor;
+}
+
 /**
  * Punto de control de un arco entre dos notas: sube más cuanto más lejos
  * están, como un salto.

@@ -54,7 +54,7 @@ export function Leyenda() {
       id="ley"
       role="group"
       aria-label="Qué te dice cada nota: tocá uno para escucharlo"
-      className="pointer-events-auto mt-2 flex flex-wrap items-center gap-1.5 max-[620px]:mt-1"
+      className="pointer-events-auto mt-2 flex flex-wrap items-center gap-1.5 max-[620px]:mt-0.5 apaisada:mt-0"
     >
       {TIPOS_DE_NOTA.map((t) => (
         <button

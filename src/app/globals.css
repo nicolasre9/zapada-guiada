@@ -12,6 +12,8 @@
 
 /* Pantallas muy bajas: un teléfono acostado. */
 @custom-variant baja (@media (max-height: 560px));
+/* Teléfono acostado: ancho pero bajo (la cabecera va en una sola franja). */
+@custom-variant apaisada (@media (min-width: 621px) and (max-height: 560px));
 
 /* un golpe suave al aparecer (la cuenta, el cambio de turno) */
 @keyframes latido {
