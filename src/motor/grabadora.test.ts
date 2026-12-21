@@ -8,7 +8,13 @@ import {
   type NotaDeLaApp,
 } from "@/core";
 
-import { Grabadora, TOPE_DE_NOTA, sumarSuelta } from "./grabadora";
+import {
+  Grabadora,
+  TOPE_DE_NOTA,
+  doblarSuelta,
+  llegadaDe,
+  sumarSuelta,
+} from "./grabadora";
 
 /** Una nota del mástil en la cuerda s, traste f (afinación estándar). */
 const nota = (s: number, f: number) => ({
@@ -238,17 +244,17 @@ describe("mirar lo que se va tocando", () => {
   });
 });
 
-describe("tocar con la banda parada", () => {
-  const vacia = () =>
-    tomaVacia({
-      id: "r",
-      n: "x",
-      creada: 0,
-      bpm: 90,
-      acomp: "clic",
-      cancion: tema(0),
-    });
+const vacia = () =>
+  tomaVacia({
+    id: "r",
+    n: "x",
+    creada: 0,
+    bpm: 90,
+    acomp: "clic",
+    cancion: tema(0),
+  });
 
+describe("tocar con la banda parada", () => {
   it("cada nota cae según cuánto tardó y corta a la anterior", () => {
     let t = sumarSuelta(vacia(), nota(3, 5), null)!;
     t = sumarSuelta(t, nota(3, 7), 3.8)!;
@@ -299,5 +305,52 @@ describe("tocar con la banda parada", () => {
       compases: MAX_COMPASES,
     };
     expect(sumarSuelta(t, nota(1, 5), null)).toBeNull();
+  });
+});
+
+describe("lo que tocás en tu guitarra", () => {
+  it("un ligado en la misma cuerda es hammer-on, pull-off o slide; en otra, púa", () => {
+    expect(llegadaDe(nota(3, 5), nota(3, 7), true)).toBe("h");
+    expect(llegadaDe(nota(3, 7), nota(3, 5), true)).toBe("p");
+    expect(llegadaDe(nota(3, 5), nota(3, 10), true)).toBe("s");
+    expect(llegadaDe(nota(3, 5), nota(2, 7), true)).toBe("");
+    expect(llegadaDe(nota(3, 5), nota(3, 7), false)).toBe("");
+    expect(llegadaDe(undefined, nota(3, 7), true)).toBe("");
+  });
+
+  it("se graba con sus ligados y sus bends", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    g.tuya(0, nota(3, 5));
+    g.tuya(2, nota(3, 7), true);
+    g.tuya(4, nota(2, 8));
+    g.bend(nota(2, 8).m + 2);
+    g.tuya(8, nota(2, 5));
+    g.bend(nota(2, 5).m + 1);
+    const r = g.terminar(16)!;
+    expect(r.notas.map((n) => [n.b, n.s, n.f, n.t, n.x, n.sube])).toEqual([
+      [0, 3, 5, "", "", undefined],
+      [2, 3, 7, "h", "", undefined],
+      [4, 2, 8, "", "b", undefined],
+      [8, 2, 5, "", "b", 1],
+    ]);
+  });
+
+  it("un bend que no se puede escribir no cambia nada", () => {
+    const g = new Grabadora();
+    g.empezar(0);
+    g.tuya(0, nota(1, 5));
+    g.bend(nota(1, 5).m + 5);
+    expect(g.terminar(16)!.notas[0].x).toBe("");
+  });
+
+  it("con la banda parada, también", () => {
+    let t = sumarSuelta(vacia(), nota(3, 5), null)!;
+    t = sumarSuelta(t, nota(3, 7), 2, true)!;
+    expect(t.notas.map((n) => n.t)).toEqual(["", "h"]);
+    t = doblarSuelta(t, nota(3, 7).m + 2)!;
+    expect(t.notas[1].x).toBe("b");
+    expect(leerToma(t)).toEqual(t);
+    expect(doblarSuelta(t, nota(3, 7).m - 1)).toBeNull();
   });
 });

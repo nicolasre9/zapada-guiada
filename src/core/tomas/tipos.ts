@@ -1,6 +1,6 @@
 /*
- * Una toma: lo que se grabó tocando en Libre (en el mástil de la pantalla o
- * lo que improvisó la página), para verlo como tablatura, volver a
+ * Una toma: lo que se grabó tocando en Libre (en el mástil de la pantalla,
+ * en tu guitarra o lo que improvisó la página), para verlo como tablatura, volver a
  * escucharlo y editarlo nota por nota.
  */
 import type { Tema } from "../datos/temas";

@@ -14,6 +14,8 @@ import {
   type OpcionesEntrada,
 } from "@/audio";
 
+import type { FaseMicrofono } from "@/estado/microfono";
+
 import { vePregunta, type EstadoTocada, type Marca } from "./tocada";
 
 /** Lo que el oído lee del estado de la app. */
@@ -73,8 +75,16 @@ export interface DependenciasOido {
   alNota: (e: Extract<EventoDeNota, { k: "nota" }>) => void;
   alBend: (e: Extract<EventoDeNota, { k: "bend" }>) => void;
   alVibrato: () => void;
-  /** Lo que muestra el panel de la guitarra. */
-  mostrar: (x: { escuchando?: boolean; mensaje: string }) => void;
+  /** Se oyó una nota tuya (aunque el mapa esté apagado): para la barra y Probar. */
+  oyo: (m: number) => void;
+  /** Si hace rato que no llega nada más fuerte que el umbral. */
+  senalBaja: (baja: boolean) => void;
+  /** Lo que muestran la barra y el panel de la guitarra. */
+  mostrar: (x: {
+    escuchando?: boolean;
+    fase: FaseMicrofono;
+    mensaje: string;
+  }) => void;
   nivel: (db: number) => void;
   dispositivos: (
     lista: { id: string; nombre: string }[],
@@ -106,6 +116,9 @@ const MENSAJE_QUIETO =
   "El audio se analiza en tu computadora y no se guarda ni se envía.";
 const MENSAJE_ESCUCHANDO = "Escuchando. Tocá una nota por vez.";
 
+/** Cuántos segundos sin nada más fuerte que el umbral es "señal muy baja". */
+export const ESPERA_SIN_SENAL = 4;
+
 export class OidoDeLaApp {
   /** Si se está escuchando la guitarra para mostrar lo que tocás. */
   escuchando = false;
@@ -120,6 +133,9 @@ export class OidoDeLaApp {
   /** Cuándo se oyó tu última nota (para el vibrato). */
   private ultimaOida = 0;
   private abriendo: Promise<string> | null = null;
+  /** Cuándo llegó algo más fuerte que el umbral por última vez. */
+  private conSenal = 0;
+  private baja = false;
 
   constructor(private d: DependenciasOido) {
     this.seguidor = new SeguidorDeNotas((e) => this.alEvento(e));
@@ -139,13 +155,29 @@ export class OidoDeLaApp {
     return this.entrada.abierta;
   }
 
-  /** Lo que muestra el panel de la guitarra (con un mensaje, o el de siempre). */
-  mostrar(mensaje?: string) {
+  /**
+   * Lo que muestra el panel de la guitarra: el mensaje de siempre o, si no
+   * está escuchando, el de un error (permiso, desconexión).
+   */
+  mostrar(error?: string) {
+    const fase: FaseMicrofono = this.escuchando
+      ? "escuchando"
+      : error
+        ? "error"
+        : "apagado";
     this.d.mostrar({
       escuchando: this.escuchando,
-      mensaje:
-        mensaje || (this.escuchando ? MENSAJE_ESCUCHANDO : MENSAJE_QUIETO),
+      fase,
+      mensaje: error || (this.escuchando ? MENSAJE_ESCUCHANDO : MENSAJE_QUIETO),
     });
+    if (fase != "escuchando") this.marcarBaja(false);
+    else this.conSenal = this.d.reloj();
+  }
+
+  private marcarBaja(baja: boolean) {
+    if (baja == this.baja) return;
+    this.baja = baja;
+    this.d.senalBaja(baja);
   }
 
   /** Mientras la guitarra de la página suena (y un poco después), no escucha la tuya. */
@@ -160,7 +192,9 @@ export class OidoDeLaApp {
     if (!this.escuchando || this.afinando) return;
     const d = this.d;
     if (e.k == "nota") {
-      if (this.sordo() || d.mudo()) return;
+      if (this.sordo()) return;
+      d.oyo(e.m);
+      if (d.mudo()) return;
       this.ultimaOida = d.reloj();
       d.alNota(e);
     } else if (e.k == "bend") {
@@ -180,6 +214,11 @@ export class OidoDeLaApp {
     const thr = this.umbral();
     this.bajo = suavizarNivel(this.bajo, z.rms);
     if (this.d.panelDeGuitarra()) this.d.nivel(this.bajo);
+    if (this.escuchando && !this.afinando) {
+      const ahora = this.d.reloj();
+      if (this.bajo > this.d.estado().gate) this.conSenal = ahora;
+      this.marcarBaja(ahora - this.conSenal > ESPERA_SIN_SENAL);
+    }
     this.entrada.configurar(thr, this.afinando);
     if (this.afinando) {
       this.d.afinador.oir({ f: z.f, c: z.c }, this.d.reloj());
@@ -231,7 +270,7 @@ export class OidoDeLaApp {
       this.mostrar();
       return;
     }
-    this.d.mostrar({ mensaje: "Pidiendo permiso…" });
+    this.d.mostrar({ fase: "pidiendo", mensaje: "Pidiendo permiso…" });
     const e = await this.activar();
     this.escuchando = !e;
     this.mostrar(e);

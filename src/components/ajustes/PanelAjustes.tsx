@@ -5,12 +5,18 @@
  * Guitarra. Lee y cambia el estado de la app (src/estado); lo que hace la
  * sesión (cambiar de canción, el micrófono) lo pide por el puente.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { VARIANTES } from "@/components/mastil/geometria";
 import { Button } from "@/components/ui/button";
 import { PARAMETROS_DIFICULTAD, textoDeZonas, zonasElegidas } from "@/core";
-import { enMedidor, useMicrofono } from "@/estado/microfono";
+import {
+  SENSIBILIDADES,
+  enMedidor,
+  sensibilidadDe,
+  tiendaMicrofono,
+  useMicrofono,
+} from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
 import { cerrarPanel } from "@/estado/pantalla";
 import { TEMPO_MAX, TEMPO_MIN } from "@/components/app/AMano";
@@ -455,16 +461,20 @@ function Guitarra({ s }: Props) {
           {m.escuchando ? "Dejar de escuchar" : "Escuchar mi guitarra"}
         </Button>
         <Nota aria-live="polite">{m.mensaje}</Nota>
+        <Probar />
         <Medidor umbral={s.gate} />
-        <Deslizador
-          id="gate"
-          nombre="Ignorar sonidos más bajos que"
-          texto={`${s.gate} dB`}
-          valor={s.gate}
-          min={-66}
-          max={-24}
-          onCambio={(gate) => cambiar({ gate })}
-        />
+        <Campo
+          titulo="Sensibilidad"
+          ayuda="Si anota ruidos que no tocaste, bajala; si se pierde notas suaves, subila. La marca coral del medidor es el límite."
+        >
+          <Segmentado
+            id="gate"
+            etiqueta="Sensibilidad"
+            valor={sensibilidadDe(s.gate)}
+            opciones={SENSIBILIDADES}
+            onCambio={(gate) => cambiar({ gate })}
+          />
+        </Campo>
       </Seccion>
       <Seccion>
         <label className="block" htmlFor="dev">
@@ -474,13 +484,20 @@ function Guitarra({ s }: Props) {
           <Desplegable
             id="dev"
             value={m.actual}
+            disabled={!m.dispositivos.length}
             onChange={(e) => cambiar({ dev: e.target.value })}
           >
-            {m.dispositivos.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.nombre}
+            {m.dispositivos.length ? (
+              m.dispositivos.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nombre}
+                </option>
+              ))
+            ) : (
+              <option value="">
+                Activá el micrófono para elegir la entrada
               </option>
-            ))}
+            )}
           </Desplegable>
         </label>
         <Casilla marcada={s.parl} onCambio={(parl) => cambiar({ parl })}>
@@ -492,6 +509,40 @@ function Guitarra({ s }: Props) {
         </Nota>
       </Seccion>
     </>
+  );
+}
+
+/**
+ * Probar la entrada: pide una cuerda al aire y dice qué nota oyó. Si no
+ * estaba escuchando, empieza; la prueba termina con la primera nota.
+ */
+function Probar() {
+  const escuchando = useMicrofono((x) => x.escuchando);
+  const oidas = useMicrofono((x) => x.oidas);
+  const ultima = useMicrofono((x) => x.ultima);
+  // desde cuántas notas oídas se espera (null: no se está probando)
+  const [desde, setDesde] = useState<number | null>(null);
+  const oyo = desde != null && oidas > desde;
+  const probando = desde != null && escuchando;
+  return (
+    <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+      <Button
+        type="button"
+        variant="campo"
+        size="pildora"
+        onClick={() => {
+          setDesde(tiendaMicrofono.getState().oidas);
+          if (!tiendaMicrofono.getState().escuchando)
+            acciones.alternarMicrofono();
+        }}
+      >
+        Probar
+      </Button>
+      <span role="status" className="font-semibold text-moon">
+        {probando &&
+          (oyo ? `Te escucho: ${ultima}` : "Tocá una cuerda al aire")}
+      </span>
+    </div>
   );
 }
 

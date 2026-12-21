@@ -78,9 +78,9 @@ export function ListaTomas() {
         </ul>
       ) : (
         <Nota className="mt-1">
-          Todavía no guardaste ninguna. Todo lo que tocás en el mástil, y lo que
-          improvisa la página, se va anotando solo: si te gusta, apretá Guardar
-          toma.
+          Todavía no guardaste ninguna. Todo lo que tocás en el mástil o en tu
+          guitarra (con el micrófono), y lo que improvisa la página, se va
+          anotando solo: si te gusta, apretá Guardar toma.
         </Nota>
       )}
     </div>

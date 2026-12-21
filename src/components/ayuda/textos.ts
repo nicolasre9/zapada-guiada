@@ -20,7 +20,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
     pasos: [
       "Dale a <b>Empezar</b> y mirá qué cuerdas bajan: ahí podés descansar.",
       "Tocá pocas notas y dejá silencios. Una <b>frase</b> es una idea corta que empieza, dice algo y para, como una oración.",
-      "Todo lo que tocás en la pantalla, y lo que improvisa la página, se va anotando solo en la tablatura de abajo. Si te gusta, <b>Guardar toma</b>; si no, seguí tocando. El botón <b>Tablatura</b> la muestra o la esconde.",
+      "Todo lo que tocás en la pantalla o, con el micrófono, en tu guitarra, y lo que improvisa la página, se va anotando solo en la tablatura de abajo. Si te gusta, <b>Guardar toma</b>; si no, seguí tocando. El botón <b>Tablatura</b> la muestra o la esconde.",
       "Cada ocho compases aparece una <b>consigna</b>. Es opcional: cambiala con Otra consigna.",
       "<b>Que improvise</b> hace que la página toque sola por todo el mástil. Apenas tocás un punto, seguís vos.",
       "Con la banda parada, tocá un acorde de arriba para ver su mapa.",
