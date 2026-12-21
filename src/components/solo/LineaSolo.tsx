@@ -6,7 +6,7 @@
  * una parte. Tocando una parte con la banda parada, se elige; el mapa grande,
  * con la curva de energía, queda más abajo como detalle (MapaSolo.tsx).
  */
-import { Repeat } from "lucide-react";
+import { Play, Repeat } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SECCIONES_SOLO, VUELTAS_POR_SECCION } from "@/core";
@@ -145,14 +145,21 @@ export function LineaSolo() {
         aria-pressed={solo.practicando}
         title={
           solo.practicando
-            ? "Volver al solo entero"
-            : `Repetir ${nombre.toLowerCase()} hasta que pares`
+            ? "Salir del bucle: vuelve al solo entero (Parar es otra cosa)"
+            : `Hace sonar ${nombre.toLowerCase()} en bucle, hasta que salgas o pares`
         }
         onClick={() => acciones.practicarSeccion()}
       >
-        <Repeat aria-hidden />
+        {/* el ▶ avisa que suena; en el bucle, el botón es para salir */}
+        {solo.practicando ? (
+          <Repeat aria-hidden />
+        ) : (
+          <Play aria-hidden className="fill-current" />
+        )}
         <span className="max-[620px]:sr-only">
-          {solo.practicando ? `Repitiendo ${nombre.toLowerCase()}` : "Repetir"}
+          {solo.practicando
+            ? "Salir del bucle"
+            : `Practicar ${nombre.toLowerCase()} en bucle`}
         </span>
       </Button>
     </div>

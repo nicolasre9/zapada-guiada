@@ -54,7 +54,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "<b>Nos turnamos:</b> dos compases ella, dos vos.",
       "<b>Toco yo:</b> solo la banda y el mapa.",
       "La zona clara muestra las notas de ese momento. Las demás las podés usar igual.",
-      "Con la banda parada, tocá un momento de la curva y después <b>Practicar solo esta parte</b> para repetirlo.",
+      "Con la banda parada, tocá un momento de la curva y después <b>Practicar esta parte en bucle</b>: suena esa parte una y otra vez. Con <b>Salir del bucle</b> vuelve el solo entero.",
     ],
   },
   riff: {
@@ -92,7 +92,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
 export const ATAJOS: [string, string][] = [
   [
     "Barra espaciadora",
-    "empieza y para la banda, también después de tocar el mástil con el mouse.",
+    "empieza y para la banda, también después de tocar el mástil o un botón con el mouse. Si llegaste a un botón con Tab, lo aprieta.",
   ],
   ["N", "otra consigna, frase, riff o solo."],
   ["R", "repite la frase o la parte del solo."],

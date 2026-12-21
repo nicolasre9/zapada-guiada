@@ -12,6 +12,7 @@ import {
   conSwing,
   puedeUsarMicrofono,
 } from "@/audio";
+import { espacioDeLaBanda, marcarConPuntero } from "@/components/app/teclas";
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";
 import {
   CIFRADO_SOSTENIDOS,
@@ -1039,7 +1040,9 @@ export function iniciarZapada() {
       mostrarTablatura();
       dibujarMastil();
       mapaDelSolo();
-      empezar();
+      // entrar al bucle lo hace sonar (el botón lo anuncia con ▶); salir
+      // vuelve al solo entero y sigue sonando solo si ya sonaba
+      if (RO.practicando || corria) empezar();
     },
   });
 
@@ -1551,21 +1554,27 @@ export function iniciarZapada() {
       cambiarRiff((f) => Object.assign(f, nuevoRiff(G)), false);
       return;
     }
+    // en Libre, parada, no suena nada: se elige la consigna con la que va a
+    // arrancar y se muestra, para leerla antes de darle a Empezar
+    if (S.mode == "libre" && !TOC.corriendo) {
+      const [titulo, texto] = RO.pedirConsigna();
+      decir(titulo, `${texto} Arranca cuando le des a Empezar.`);
+      return;
+    }
     RO.forzar = true;
     RO.repetir = false;
     barra();
     if (!TOC.corriendo) {
+      // en Frases, parada: otra frase, y se escucha sola (sin la banda)
       RO.forzar = false;
       callar();
-      if (S.mode == "preg") {
-        RO.base = G.nuevaBase();
-        quieta();
-        compasesArriba();
-        mostrarTablatura();
-        dibujarMastil();
-        audio();
-        tocarSola(TL, 15 / S.bpm);
-      } else empezar();
+      RO.base = G.nuevaBase();
+      quieta();
+      compasesArriba();
+      mostrarTablatura();
+      dibujarMastil();
+      audio();
+      tocarSola(TL, 15 / S.bpm);
     } else textoDe("texto").textContent = "Cambia en la próxima vuelta.";
   };
   /* ---------- lo que se va tocando: se anota siempre y se guarda después ---------- */
@@ -1794,19 +1803,17 @@ export function iniciarZapada() {
     },
     zapar: alZapar,
   });
+  marcarConPuntero(document);
   addEventListener("keydown", (e) => {
-    const en = e.target as Element;
-    // una nota del mástil enfocada con el mouse o el dedo no se queda con la
-    // barra espaciadora (ver Mastil.tsx); a la que se llegó con Tab, sí
-    // (una nota del riff o una parte del solo con el foco la usan para
-    // elegirse: ya la tomaron)
+    // un botón enfocado con el mouse o el dedo no se queda con la barra
+    // espaciadora; al que se llegó con Tab, sí (ver espacioDeLaBanda). Una
+    // nota del riff o una parte del solo con el foco la usan para elegirse:
+    // ya la tomaron (defaultPrevented)
     if (
       e.key == " " &&
       !e.defaultPrevented &&
-      (en.matches("[data-con-puntero]") ||
-        !en.matches(
-          "input,button,textarea,select,summary,[role=button],[contenteditable]",
-        ))
+      e.target instanceof Element &&
+      espacioDeLaBanda(e.target)
     ) {
       e.preventDefault();
       if (e.repeat) return;

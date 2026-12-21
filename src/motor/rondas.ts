@@ -115,6 +115,8 @@ export class Rondas {
   forzar = false;
   /** Repetir la misma frase en vez de pasar a otra. */
   repetir = false;
+  /** En Libre: la consigna que se pidió con la banda parada, para arrancar. */
+  pedida: Consigna | null = null;
   /** El solo compuesto, vuelta por vuelta. */
   solo: VueltaSolo[] | null = null;
   /** La sección elegida del solo y si se practica sola. */
@@ -159,6 +161,23 @@ export class Rondas {
     }));
   }
 
+  /** Las consignas de Libre para el nivel de ahora. */
+  private consignas() {
+    const S = this.estado();
+    return CONSIGNAS.filter((c) => c[2] <= S.lvl);
+  }
+
+  /**
+   * En Libre, con la banda parada: elige la consigna con la que va a
+   * arrancar (otra que la pedida antes), sin que suene nada.
+   */
+  pedirConsigna(): Consigna {
+    const l = this.consignas();
+    const otras = l.filter((c) => c !== this.pedida);
+    this.pedida = this.azar.elegir(otras.length ? otras : l);
+    return this.pedida;
+  }
+
   /** Prepara la vuelta R. */
   preparar(R: number) {
     const S = this.estado();
@@ -177,16 +196,19 @@ export class Rondas {
       return;
     }
     if (S.mode == "libre") {
-      const l = CONSIGNAS.filter((c) => c[2] <= S.lvl);
+      const l = this.consignas();
       const o = this.vueltas[R - 1];
-      // cada consigna dura dos vueltas desde que aparece (también la pedida)
+      // cada consigna dura dos vueltas desde que aparece (también la pedida);
+      // la que se pidió con la banda parada es la primera
       this.vueltas[R] = {
         bo,
         con:
-          o && !this.forzar && !this.duroDos(R - 1)
+          this.pedida ??
+          (o && !this.forzar && !this.duroDos(R - 1)
             ? o.con
-            : this.azar.elegir(l.filter((c) => !o || c !== o.con)),
+            : this.azar.elegir(l.filter((c) => !o || c !== o.con))),
       };
+      this.pedida = null;
       this.forzar = false;
       return;
     }

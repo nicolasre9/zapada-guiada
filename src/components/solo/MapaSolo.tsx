@@ -4,6 +4,7 @@
  * El mapa del modo Solo: quién toca, cuánto dura y la curva de energía con
  * sus cinco partes. Tocás una parte para elegirla y la podés practicar sola.
  */
+import { Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Segmentado } from "@/components/ajustes/controles";
@@ -165,13 +166,18 @@ export function MapaSolo() {
           aria-pressed={s.practicando}
           onClick={() => acciones.practicarSeccion()}
         >
-          {s.practicando
-            ? "Volver al solo entero"
-            : "Practicar solo esta parte"}
+          {s.practicando ? (
+            "Salir del bucle"
+          ) : (
+            <>
+              <Play aria-hidden className="fill-current" />
+              Practicar esta parte en bucle
+            </>
+          )}
         </Button>
         <p id="lpt" className="flex-[1_1_240px] text-[15px] text-soft">
           {s.practicando
-            ? `Se repite ${SECCIONES_SOLO[s.elegida].n.toLowerCase()} hasta que pares.`
+            ? `Se repite ${SECCIONES_SOLO[s.elegida].n.toLowerCase()} hasta que salgas del bucle o pares. Al salir, vuelve el solo entero.`
             : ""}
         </p>
       </div>
