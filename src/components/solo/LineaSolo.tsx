@@ -5,6 +5,9 @@
  * línea de tiempo (la que suena, con su avance), en qué compás va y repetir
  * una parte. Tocando una parte con la banda parada, se elige; el mapa grande,
  * con la curva de energía, queda más abajo como detalle (MapaSolo.tsx).
+ *
+ * En una pantalla grande va en la franja del modo, en la barra (así el mástil
+ * mide lo mismo que en los otros modos); en una compacta, en su propia fila.
  */
 import { Play, Repeat } from "lucide-react";
 
@@ -14,6 +17,7 @@ import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { useSolo, type EstadoSolo } from "@/estado/solo";
 import { useZapada } from "@/estado/zapada";
+import { useMedia } from "@/lib/pantalla";
 import { cn } from "@/lib/utils";
 
 /** Compases por vuelta (una vuelta son cuatro compases). */
@@ -67,7 +71,11 @@ export function avanceDelSolo(
   };
 }
 
-export function LineaSolo() {
+export function LineaSolo({ enLaBarra }: { enLaBarra?: boolean }) {
+  // sin lugar para los nombres de las partes: solo el de la que suena
+  const angosta = useMedia(
+    enLaBarra ? "(max-width: 1179px)" : "(max-width: 620px)",
+  );
   const len = useZapada((s) => s.len);
   const solo = useSolo((s) => s);
   const corriendo = usePantalla((s) => s.tocar != "Empezar");
@@ -76,8 +84,18 @@ export function LineaSolo() {
   // con la banda tocando el solo entero no se salta de parte (ver sesión)
   const puedeElegir = !corriendo || solo.practicando;
   const nombre = SECCIONES_SOLO[a.parte].n;
+  const practicar = solo.practicando
+    ? "Salir del bucle"
+    : `Practicar ${nombre.toLowerCase()} en bucle`;
   return (
-    <div id="lsolo" className="flex items-center gap-3 pt-2 max-[620px]:gap-2">
+    <div
+      id="lsolo"
+      className={cn(
+        "flex items-center",
+        angosta ? "gap-2" : "gap-3",
+        enLaBarra ? "flex-1" : "pt-2",
+      )}
+    >
       <div
         role="group"
         aria-label="Partes del solo"
@@ -98,7 +116,8 @@ export function LineaSolo() {
               }
               style={{ flexGrow: v }}
               className={cn(
-                "relative h-9 min-w-0 basis-0 overflow-hidden rounded-md px-1.5 text-sm font-semibold transition-colors max-[620px]:h-7",
+                "relative min-h-0 min-w-0 basis-0 overflow-hidden rounded-md px-1 text-sm font-semibold transition-colors",
+                angosta && !enLaBarra ? "h-7" : "h-9",
                 esta
                   ? "bg-moon/25 text-moon"
                   : "bg-field/60 text-soft hover:text-ink",
@@ -113,7 +132,7 @@ export function LineaSolo() {
                   style={{ width: `${a.enLaParte * 100}%` }}
                 />
               )}
-              <span className="relative block truncate max-[620px]:sr-only">
+              <span className={angosta ? "sr-only" : "relative block truncate"}>
                 {SECCIONES_SOLO[i].n}
               </span>
             </button>
@@ -122,9 +141,12 @@ export function LineaSolo() {
       </div>
       <span
         aria-live="off"
-        className="flex-none text-[15px] whitespace-nowrap text-ink/90 tabular-nums max-[620px]:text-sm"
+        className={cn(
+          "flex-none whitespace-nowrap text-ink/90 tabular-nums",
+          angosta ? "text-sm" : "text-[15px]",
+        )}
       >
-        <b className="font-semibold text-moon min-[621px]:hidden">{nombre} </b>
+        {angosta && <b className="font-semibold text-moon">{nombre} </b>}
         {a.compas ? (
           <>
             compás {a.compas.n}{" "}
@@ -141,7 +163,11 @@ export function LineaSolo() {
         id="rep"
         variant="borde"
         size="pildora"
-        className="h-9 flex-none px-3 text-[15px] max-[620px]:size-9 max-[620px]:px-0"
+        className={cn(
+          "h-9 flex-none text-[15px]",
+          angosta ? "w-9 px-0" : "px-3",
+        )}
+        aria-label={practicar}
         aria-pressed={solo.practicando}
         title={
           solo.practicando
@@ -156,11 +182,7 @@ export function LineaSolo() {
         ) : (
           <Play aria-hidden className="fill-current" />
         )}
-        <span className="max-[620px]:sr-only">
-          {solo.practicando
-            ? "Salir del bucle"
-            : `Practicar ${nombre.toLowerCase()} en bucle`}
-        </span>
+        {!angosta && (enLaBarra && !solo.practicando ? "En bucle" : practicar)}
       </Button>
     </div>
   );

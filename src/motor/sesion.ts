@@ -12,6 +12,7 @@ import {
   conSwing,
   puedeUsarMicrofono,
 } from "@/audio";
+import { faseDe } from "@/components/app/fase";
 import { espacioDeLaBanda, marcarConPuntero } from "@/components/app/teclas";
 import { sugeridas as sugerir } from "@/components/mastil/enlaces";
 import {
@@ -81,6 +82,7 @@ import {
   publicar,
   tiendaZapada,
   type EstadoZapada,
+  yaVisto,
 } from "@/estado/zapada";
 
 import { Banda, type SonidoGuitarra } from "./banda";
@@ -117,7 +119,7 @@ import { HistorialDeCanciones } from "./historial";
 import { Improvisador } from "./improvisacion";
 import { OidoDeLaApp, tapaLaGuitarra } from "./oido";
 import { Reproductor } from "./reproductor";
-import { Rondas } from "./rondas";
+import { MISION, Rondas } from "./rondas";
 import { SonidoDeLaApp, type NotaQueSuena } from "./sonido";
 import { resumenDelSolo, textoDeTipo, textoEnReposo } from "./textos";
 import {
@@ -445,6 +447,9 @@ export function iniciarZapada() {
   function empezar() {
     pararToma();
     audio();
+    // la primera vez en Libre, la misión de la tarjeta sigue como consigna
+    if (S.mode == "libre" && !yaVisto(S.vis, "libre") && !S.pis.includes("m"))
+      RO.pedida ??= MISION;
     delSolo = [];
     quieta();
     M.precargar(
@@ -579,7 +584,11 @@ export function iniciarZapada() {
     } as Parameters<typeof avisosDelPaso>[0]))
       // la consigna va arriba del mástil; abajo quedan los comentarios
       tiendaPantalla.setState({
-        consigna: { titulo: x.titulo, texto: x.texto },
+        consigna: {
+          titulo: x.titulo,
+          texto: x.texto,
+          tuya: faseDe(S.mode, S.who, o)?.tuya,
+        },
         titulo: "",
         texto: "",
       });

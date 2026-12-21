@@ -377,8 +377,8 @@ export function avisosDelPaso(d: DatosDelPaso): Aviso[] {
     const z = d.secciones[p.sec!];
     const T = z.t[p.j! % z.t.length].replace("{T}", d.tonica);
     const nx = d.siguiente;
-    if (nr) decir(S.who == "turno" ? z.n + ": escuchá una idea" : z.n, T);
-    if (S.who == "turno" && o == 32) decir(z.n + ": te toca", T);
+    // por turnos, la etiqueta de la fase dice si escuchás o te toca
+    if (nr || (S.who == "turno" && o == 32)) decir(z.n, T);
     if (o == 48 && !d.practicando && nx && nx.sec != p.sec)
       decir("En un compás: " + d.secciones[nx.sec!].n, d.secciones[nx.sec!].pr);
     if (o == 48 && !d.practicando && !nx)
@@ -388,11 +388,7 @@ export function avisosDelPaso(d: DatosDelPaso): Aviso[] {
       );
   }
   if (S.mode == "preg" && p.call) {
-    if (nr)
-      decir(
-        "Escuchá la pregunta",
-        fb || "Fijate en el ritmo y en qué nota termina.",
-      );
+    if (nr) decir("Fijate en la nota final", fb);
     if (o == 32 || (nr && o > 32)) {
       const z = p.ans![p.ans!.length - 1];
       const c = d.acorde(2 + (z.b >> 4));

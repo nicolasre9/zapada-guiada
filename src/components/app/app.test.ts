@@ -5,7 +5,8 @@ import { textoDe, tiendaPantalla } from "@/estado/pantalla";
 import { tarjetaDe } from "./Bienvenida";
 import { partesDelAcorde } from "./Acorde";
 import { avance, tramoDe } from "./Cabecera";
-import { cuentaDeConsigna, faseDe } from "./SobreElMastil";
+import { faseDe } from "./fase";
+import { cuentaDeConsigna } from "./SobreElMastil";
 
 describe("cabecera y barra", () => {
   it("la barrita de cada compás avanza con la vuelta", () => {

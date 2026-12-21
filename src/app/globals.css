@@ -99,7 +99,8 @@
 @layer base {
   /* lo que se enfoca o se trae a la vista no queda atrás del bloque de abajo */
   html {
-    scroll-padding-bottom: var(--muelle, 0px);
+    /* (y un poco más, por el borde desvanecido: ver HayMas en Muelle.tsx) */
+    scroll-padding-bottom: calc(var(--muelle, 0px) + 56px);
   }
   * {
     @apply border-border outline-ring/50;

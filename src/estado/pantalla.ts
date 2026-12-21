@@ -55,7 +55,12 @@ export interface Pantalla {
    * La consigna mientras suena la banda, arriba del mástil. Los comentarios
    * de cada nota van aparte, en el renglón de abajo (titulo y texto).
    */
-  consigna: { titulo: string; texto: string } | null;
+  consigna: {
+    titulo: string;
+    texto: string;
+    /** Si hay turnos: si te toca a vos. */
+    tuya?: boolean;
+  } | null;
   /** En Libre: en cuántas vueltas, contando la que suena, cambia la consigna. */
   vueltasConsigna: number;
   demo: Boton;

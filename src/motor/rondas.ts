@@ -19,6 +19,13 @@ import {
 /** Una consigna del modo Libre: título, texto y desde qué nivel aparece. */
 export type Consigna = readonly [titulo: string, texto: string, nivel: number];
 
+/** La primera misión, en Libre: la tarjeta de la primera visita y, al empezar, la consigna. */
+export const MISION: Consigna = [
+  "Tu primera misión",
+  "Hacé una frase de tres notas y terminá en reposo.",
+  0,
+];
+
 export const CONSIGNAS: readonly Consigna[] = [
   [
     "Una nota por compás",

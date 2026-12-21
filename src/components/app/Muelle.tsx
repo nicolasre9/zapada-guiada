@@ -9,6 +9,7 @@
  * desplaza entera con el dedo o la rueda.
  */
 import {
+  ChevronDown,
   ListMusic,
   Maximize2,
   PanelBottom,
@@ -52,9 +53,10 @@ import { useTablatura } from "@/estado/tablatura";
 import { useToma } from "@/estado/toma";
 import { useTomas } from "@/estado/tomas";
 import { cambiar, useZapada, type Modo } from "@/estado/zapada";
+import { useMedia } from "@/lib/pantalla";
 import { cn } from "@/lib/utils";
 
-import { Barra } from "./Barra";
+import { Barra, COMPACTA } from "./Barra";
 
 /**
  * El alto de la fila: siempre el mismo, con barra para desplazarla o sin ella,
@@ -72,6 +74,7 @@ export function Muelle() {
   const flo = useZapada((s) => s.flo);
   const frase = useTablatura((s) => s.visible);
   const foco = usePantalla((s) => s.foco);
+  const compacta = useMedia(COMPACTA);
   const conFrase = modo != "libre" && frase;
   const caja = useRef<HTMLElement>(null);
   const barra = useRef<HTMLDivElement>(null);
@@ -107,9 +110,10 @@ export function Muelle() {
       aria-label="Tablatura y botones"
       className="fixed inset-x-0 bottom-0 z-4 border-t border-line bg-deep shadow-[0_-8px_24px_#0006] baja:static"
     >
+      {!foco && !conFila(modo) && <HayMas />}
       <div className="in">
         {/* en concentración, de este bloque quedan la tablatura y Empezar */}
-        {modo == "solo" && !foco && <LineaSolo />}
+        {modo == "solo" && !foco && compacta && <LineaSolo />}
         {/* si al lado de los botones el mensaje queda angosto (el celular,
             una tableta), va en su propio renglón y los botones debajo */}
         <div
@@ -140,6 +144,43 @@ export function Muelle() {
         <Barra />
       </div>
     </section>
+  );
+}
+
+/**
+ * En Riffs y en el editor la página sigue debajo del bloque: el borde se
+ * desvanece y una flecha lleva a lo que sigue, hasta llegar al final.
+ */
+function HayMas() {
+  const [mas, setMas] = useState(false);
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const medir = () => setMas(raiz.scrollHeight - innerHeight - scrollY > 24);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(document.body);
+    addEventListener("scroll", medir, { passive: true });
+    addEventListener("resize", medir);
+    return () => {
+      ro.disconnect();
+      removeEventListener("scroll", medir);
+      removeEventListener("resize", medir);
+    };
+  }, []);
+  if (!mas) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-full flex h-14 items-end justify-center bg-linear-to-t from-deep to-transparent pb-1.5 baja:hidden">
+      <button
+        type="button"
+        id="haymas"
+        aria-label="Ver lo que sigue"
+        title="Ver lo que sigue"
+        className="pointer-events-auto relative inline-flex size-8 min-h-0 items-center justify-center rounded-full bg-field p-0 text-ink ring-1 ring-line after:absolute after:-inset-1.5"
+        onClick={() => scrollBy({ top: innerHeight / 2, behavior: "smooth" })}
+      >
+        <ChevronDown aria-hidden className="size-5" />
+      </button>
+    </div>
   );
 }
 

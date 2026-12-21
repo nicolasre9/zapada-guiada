@@ -54,7 +54,7 @@ export function Leyenda() {
       id="ley"
       role="group"
       aria-label="Qué te dice cada nota: tocá uno para escucharlo"
-      className="pointer-events-auto mt-2 flex flex-wrap items-center gap-1.5 max-[620px]:mt-0.5 apaisada:mt-0"
+      className="pointer-events-auto flex flex-wrap items-center gap-1.5"
     >
       {TIPOS_DE_NOTA.map((t) => (
         <button
@@ -75,8 +75,13 @@ export function Leyenda() {
             className="size-3.5 flex-none rounded-full"
             style={t.punto}
           />
-          <b className="font-semibold">{t.nombre}</b>
-          <span className="text-ink/75 max-[620px]:hidden">{PARA[t.k]}</span>
+          {/* apilados, así al lado entra una tarjeta (ver tarjeta.ts) */}
+          <span className="flex flex-col items-start leading-[1.15] whitespace-nowrap apaisada:flex-row apaisada:gap-2">
+            <b className="font-semibold">{t.nombre}</b>
+            <span className="text-sm text-ink/75 max-[900px]:hidden">
+              {PARA[t.k]}
+            </span>
+          </span>
         </button>
       ))}
       <button
