@@ -5,6 +5,7 @@ import { NOTAS_SOSTENIDOS, TODAS_LAS_NOTAS, acorde, kind } from "@/core";
 import {
   claveDeTecnica,
   escenaDelMastil,
+  escenaDelRiff,
   notasDeTablatura,
   tecnicaDe,
   tituloDeTablatura,
@@ -166,5 +167,79 @@ describe("tablatura", () => {
     expect(
       t({ modo: "riff", segunda: true, acordesDelRiff: ["Em", "D"] }),
     ).toBe("Compases 3 y 4, sobre Em y D");
+  });
+});
+
+describe("el mástil de Riffs", () => {
+  const nota = (b: number, s: number, f: number, id: number) => ({
+    b,
+    d: 2,
+    n: TODAS_LAS_NOTAS[(s - 1) * 18 + f],
+    id,
+  });
+  // La, Do, Mi sobre Am y, en el segundo compás, un Sol sobre G
+  const RIFF = [
+    nota(0, 6, 5, 0),
+    nota(4, 5, 3, 1),
+    nota(8, 5, 7, 2),
+    nota(16, 6, 3, 3),
+    nota(20, 6, 5, 4),
+  ];
+  const G = acorde("7:M");
+  const riff = (o = {}) =>
+    escenaDelRiff({
+      notas: RIFF,
+      acordeDe: (e) => (e.b >= 16 ? G : AM),
+      sonando: null,
+      elegida: null,
+      etiqueta: "nota",
+      nombres: NOTAS_SOSTENIDOS,
+      ...o,
+    });
+
+  it("muestra solo las notas del riff, una vez cada posición", () => {
+    const { notas } = riff();
+    expect(notas.map((n) => [n.s, n.f])).toEqual([
+      [6, 5],
+      [5, 3],
+      [5, 7],
+      [6, 3],
+    ]);
+  });
+
+  it("cada nota con su función sobre el acorde de su compás", () => {
+    const { notas } = riff();
+    const de = (s: number, f: number) =>
+      notas.find((n) => n.s == s && n.f == f)!;
+    expect(de(6, 5).tipo).toBe(kind(45, AM)); // La sobre Am: reposo
+    expect(de(6, 3).tipo).toBe(kind(43, G)); // Sol sobre G: reposo
+    expect(de(6, 5).descripcion).toBe("La, cuerda 6, traste 5, reposo");
+  });
+
+  it("los trastes justos, con uno de aire a cada lado y al menos cinco", () => {
+    expect(riff()).toMatchObject({ primerTraste: 2, ultimoTraste: 8 });
+    const corto = escenaDelRiff({
+      notas: [nota(0, 1, 0, 0)],
+      acordeDe: () => AM,
+      sonando: null,
+      elegida: null,
+      etiqueta: "traste",
+      nombres: NOTAS_SOSTENIDOS,
+    });
+    expect(corto).toMatchObject({ primerTraste: 0, ultimoTraste: 4 });
+    expect(corto.notas[0].etiqueta).toBe("0");
+  });
+
+  it("resalta la que suena y la elegida en la tablatura", () => {
+    expect(
+      riff({ sonando: RIFF[2] }).notas.filter((n) => n.activa),
+    ).toHaveLength(1);
+    const { notas } = riff({ elegida: 4 });
+    expect(notas.find((n) => n.activa)).toMatchObject({ s: 6, f: 5 });
+  });
+
+  it("las silenciadas no van", () => {
+    const { notas } = riff({ notas: [{ ...RIFF[0], mu: 1 }, RIFF[1]] });
+    expect(notas.map((n) => n.f)).toEqual([3]);
   });
 });

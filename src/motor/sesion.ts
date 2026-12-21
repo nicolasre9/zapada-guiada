@@ -103,6 +103,7 @@ import {
 import {
   claveDeTecnica,
   escenaDelMastil,
+  escenaDelRiff,
   tecnicaDe,
   zonaDelSolo,
   type NotaDeFrase,
@@ -674,6 +675,8 @@ export function iniciarZapada() {
     });
     if (x.lista) TL = x.lista;
     tiendaTablatura.setState(x.estado);
+    // el mástil de Riffs muestra lo mismo que la tablatura
+    if (S.mode == "riff") dibujarMastil();
   }
   function marcarNota() {
     tiendaTablatura.setState({
@@ -743,7 +746,43 @@ export function iniciarZapada() {
         ? zona
         : moverMano(mano, n.f, trastes);
   }
+  /**
+   * En Riffs, el mástil compacto: las notas del riff, cada una con su función
+   * sobre el acorde de su compás (si el riff sigue los acordes).
+   */
+  function dibujarElRiff() {
+    const oculta = S.ear && TOC.corriendo;
+    const segunda = !!TOC.corriendo && !!TOC.marca && (TOC.marca.s & 63) >= 32;
+    const sonando = TL.includes(TOC.sonando as unknown as NotaDeFrase)
+      ? (TOC.sonando as unknown as NotaDeFrase)
+      : null;
+    const E = escenaDelRiff({
+      notas: TL,
+      acordeDe: (e) =>
+        S.riff?.sg
+          ? ch((segunda ? 2 : 0) + (e.b >= 16 ? 1 : 0))
+          : ch(TOC.actual.b),
+      sonando: oculta ? null : sonando,
+      // con la banda tocando, manda la que suena (como en la tablatura)
+      elegida: TOC.corriendo ? null : ER.elegida,
+      etiqueta: S.lab == "dedo" ? "traste" : S.lab,
+      nombres: NOM,
+    });
+    tiendaMastil.setState({
+      notas: E.notas,
+      primerTraste: E.primerTraste,
+      ultimoTraste: E.ultimoTraste,
+      sugeridas: [],
+      zona: E.notas.length ? zonaDelSolo(E.notas) : null,
+      soloAgua: false,
+    });
+    tiendaTablatura.setState({
+      tecnica: oculta ? "" : tecnicaDe(TOC.sonando as never, NOM),
+      tecnicaClave: oculta ? "" : claveDeTecnica(TOC.sonando as never),
+    });
+  }
   function dibujarMastil() {
+    if (S.mode == "riff") return dibujarElRiff();
     const c = ch(TOC.actual.b);
     const oculta = S.ear && TOC.corriendo;
     const sonando = TOC.sonando as { n: NotaMastil } | null;
@@ -779,7 +818,7 @@ export function iniciarZapada() {
       ultimoTraste: ultimoTraste(),
       sugeridas,
       zona: S.mode == "solo" ? zonaDelSolo(zonaClara()) : null,
-      soloAgua: muda(),
+      soloAgua: S.mode == "base",
     });
     tiendaTablatura.setState({
       tecnica: oculta ? "" : tecnicaDe(TOC.sonando as never, NOM),
