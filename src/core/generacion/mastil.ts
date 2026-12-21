@@ -25,8 +25,17 @@ export const ZONAS: readonly (readonly [number, number])[] = [
   [14, 17],
 ];
 
-/** Cuánto mástil se ve: [primer traste, último traste]. */
-export const RANGOS = { todo: [0, 17], medio: [3, 12] } as const;
+/**
+ * Cuánto mástil se ve: [primer traste, último traste]. Cada rango entra al
+ * menos tres zonas enteras, para que las frases y el solo puedan moverse.
+ */
+export const RANGOS = {
+  todo: [0, 17],
+  abajo: [0, 8],
+  medio: [3, 12],
+  arriba: [7, 17],
+} as const;
+export type Rango = keyof typeof RANGOS;
 
 /** Nota más grave que se usa en una zona (evita las cuerdas graves al aire). */
 export const piso = (ultimoTraste: number) => (ultimoTraste < 5 ? 47 : 54);

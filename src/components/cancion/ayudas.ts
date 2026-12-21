@@ -53,7 +53,7 @@ export const AYUDAS = {
     que: "La velocidad, en golpes por minuto. A 60 hay un golpe por segundo; a 120, dos.",
     probar: [
       "Para aprender, entre 60 y 80. Subilo de a 5 cuando te salga cómodo.",
-      "Si no llegás a una frase, bajá el tempo antes que la dificultad.",
+      "Si no llegás a una frase, bajá el tempo antes que el nivel.",
     ],
   },
   transponer: {

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { CANCIONES, dificultad, tema } from "@/core";
+import { CANCIONES, dificultad, nivelDelMapa, tema } from "@/core";
+import { porDefecto } from "@/estado/zapada";
 import { enMedidor } from "@/estado/microfono";
 
 import {
   buscarTemas,
   enLista,
+  enNivel,
   esNivel,
   gruposDeTemas,
   nombreDelTono,
@@ -72,11 +74,25 @@ describe("textos del panel de Ajustes", () => {
 
   it("la dificultad se nombra por nivel, o queda a medida", () => {
     expect(esNivel(4, dificultad(4))).toBe(true);
-    expect(textoDificultad({ dif: 4, df: dificultad(4) })).toBe(
+    expect(textoDificultad({ dif: 4, df: dificultad(4), lvl: 1 })).toBe(
       "4 de 10, fácil",
     );
     const df = { ...dificultad(4), n: 5 };
-    expect(textoDificultad({ dif: 4, df })).toBe("A medida");
+    expect(textoDificultad({ dif: 4, df, lvl: 1 })).toBe("A medida");
+    // las notas del mapa también son parte del nivel
+    expect(textoDificultad({ dif: 4, df: dificultad(4), lvl: 3 })).toBe(
+      "A medida",
+    );
+  });
+
+  it("el nivel mueve las notas del mapa, de tres a la escala completa", () => {
+    const mapa = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(nivelDelMapa);
+    expect(mapa).toEqual([0, 0, 1, 1, 1, 2, 2, 3, 3, 3]);
+    // los valores iniciales (nivel 4, cinco notas) ya están en nivel
+    const d = porDefecto();
+    expect(enNivel(d)).toBe(true);
+    expect(nivelDelMapa(0)).toBe(0);
+    expect(nivelDelMapa(99)).toBe(3);
   });
 
   it("el medidor del micrófono va de -72 a -6 dB", () => {

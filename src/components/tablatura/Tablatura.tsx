@@ -1,20 +1,18 @@
 "use client";
 
 /*
- * La tablatura de la frase y, debajo, la dificultad. En Riffs, en su lugar,
- * escuchar, deshacer y guardar el riff.
+ * La tablatura de la frase y, debajo, cuántas notas tiene y escucharla. En
+ * Riffs, en su lugar, escuchar, deshacer y guardar el riff. El nivel se
+ * cambia en la barra de abajo (AMano.tsx).
  */
-import { Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { esNivel } from "@/components/ajustes/textos";
 import { esTecnica, verTecnica } from "@/components/ayuda/abrir";
 import { AccionesRiff } from "@/components/riff/EditorRiff";
 import { Button } from "@/components/ui/button";
-import { dificultad } from "@/core";
 import { acciones } from "@/estado/puente";
 import { ESCUCHAR_LENTA, useTablatura } from "@/estado/tablatura";
-import { cambiar, useZapada } from "@/estado/zapada";
+import { useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import { ALTO, anchoDe, dibujar } from "./dibujo";
@@ -72,12 +70,9 @@ export function Tablatura() {
           className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2"
         >
           {!riff && (
-            <>
-              <Dificultad />
-              <span id="dd" className="flex-[1_1_150px] text-[15px] text-soft">
-                {t.cantidad}
-              </span>
-            </>
+            <span id="dd" className="flex-[1_1_150px] text-[15px] text-soft">
+              {t.cantidad}
+            </span>
           )}
           {riff ? (
             <AccionesRiff
@@ -256,47 +251,5 @@ export function Pentagrama({ fondo = "var(--sea)" }: { fondo?: string }) {
         ))}
       </svg>
     </div>
-  );
-}
-
-/** Más fácil / más difícil, de a un nivel. */
-function Dificultad() {
-  const dif = useZapada((s) => s.dif);
-  const df = useZapada((s) => s.df);
-  const nivel = esNivel(dif, df);
-  const ir = (d: number) => {
-    const v = Math.min(10, Math.max(1, d));
-    cambiar({ dif: v, df: dificultad(v) });
-  };
-  return (
-    <>
-      <Button
-        type="button"
-        id="dm"
-        variant="campo"
-        size="pildora-icon"
-        className="size-11"
-        aria-label="Más fácil"
-        disabled={nivel && dif < 2}
-        onClick={() => ir(dif - 1)}
-      >
-        <Minus aria-hidden />
-      </Button>
-      <b id="dl" aria-live="polite" className="min-w-44 text-center">
-        {nivel ? `Dificultad: ${dif} de 10` : "Dificultad: a medida"}
-      </b>
-      <Button
-        type="button"
-        id="dp"
-        variant="campo"
-        size="pildora-icon"
-        className="size-11"
-        aria-label="Más difícil"
-        disabled={nivel && dif > 9}
-        onClick={() => ir(dif + 1)}
-      >
-        <Plus aria-hidden />
-      </Button>
-    </>
   );
 }

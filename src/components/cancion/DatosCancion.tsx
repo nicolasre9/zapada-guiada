@@ -191,7 +191,7 @@ export function DatosCancion() {
             </Desplegable>
           )}
         </CampoConAyuda>
-        <CampoConAyuda titulo={`Tempo: ${bpm}`} de="tempo">
+        <CampoConAyuda titulo={`Tempo: ${bpm} BPM`} de="tempo">
           {(id) => (
             <input
               id={id}

@@ -24,6 +24,8 @@ import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
+import { AMano } from "./AMano";
+
 /** Los interruptores llevan un punto: hueco apagado, lleno prendido. Así no
  * se confunden con las acciones, que hacen algo una vez. */
 const INTERRUPTOR =
@@ -64,6 +66,9 @@ export function Barra() {
   const escuchando = useMicrofono((s) => s.escuchando);
   const modo = useZapada((s) => s.mode);
   const clic = useZapada((s) => s.clic);
+  // lo que cambia el ancho de los controles a mano (ver AMano.tsx)
+  const dif = useZapada((s) => s.dif + ":" + s.lvl + ":" + s.df.n);
+  const ancho = useZapada((s) => String(s.bpm).length);
 
   // las herramientas llevan su nombre si entra en la fila, en cualquier modo;
   // si no, solo el ícono, y el nombre aparece al pasar el mouse o al enfocarlas
@@ -73,7 +78,8 @@ export function Barra() {
     medio,
     medida,
     cabe: conTexto,
-  } = useConTexto([modo, demo, otra, repetir]);
+    apretada,
+  } = useConTexto([modo, demo, otra, repetir, dif, ancho]);
 
   return (
     <div
@@ -81,7 +87,12 @@ export function Barra() {
       ref={raiz}
       role="group"
       aria-label="Botones"
-      className="relative in flex items-center gap-2.5 py-2.5 max-[940px]:flex-wrap max-[620px]:gap-y-2 max-[620px]:py-2 baja:flex-nowrap"
+      className={cn(
+        "relative in flex items-center gap-2.5 py-2.5 max-[940px]:flex-wrap max-[620px]:gap-y-2 max-[620px]:py-2 baja:flex-nowrap",
+        // no entra en una fila (aunque la pantalla sea ancha): dos filas,
+        // como en una pantalla angosta
+        apretada && "flex-wrap gap-y-2",
+      )}
     >
       <Button
         ref={play}
@@ -89,7 +100,10 @@ export function Barra() {
         id="play"
         variant="coral"
         size="pildora-lg"
-        className="max-[940px]:order-[-2] max-[620px]:min-w-0 max-[620px]:px-4"
+        className={cn(
+          "max-[940px]:order-[-2] max-[620px]:min-w-0 max-[620px]:px-4",
+          apretada && "order-[-2]",
+        )}
         onClick={() => acciones.tocar()}
       >
         {tocar == "Empezar" && <Play className="fill-current" />}
@@ -100,8 +114,15 @@ export function Barra() {
             fila y estos en la segunda, que se desplaza si no entran */}
       <div
         ref={medio}
-        className="flex items-center gap-2.5 max-[940px]:-m-1 max-[940px]:basis-[calc(100%+8px)] max-[940px]:[scrollbar-width:none] max-[940px]:overflow-x-auto max-[940px]:p-1 baja:order-none baja:flex-1 baja:basis-0"
+        className={cn(
+          "flex items-center gap-2.5 max-[940px]:-m-1 max-[940px]:basis-[calc(100%+8px)] max-[940px]:[scrollbar-width:none] max-[940px]:overflow-x-auto max-[940px]:p-1 baja:order-none baja:flex-1 baja:basis-0",
+          apretada &&
+            "-m-1 basis-[calc(100%+8px)] [scrollbar-width:none] overflow-x-auto p-1",
+        )}
       >
+        {/* tempo, nivel y mástil: primero, así en el celular se ven sin
+            desplazar la fila */}
+        <AMano />
         {demo.visible && (
           <Button
             type="button"
@@ -166,7 +187,10 @@ export function Barra() {
       </div>
       <div
         id="tools"
-        className="ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5 baja:order-1"
+        className={cn(
+          "ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5 baja:order-1",
+          apretada && "order-[-1]",
+        )}
       >
         {HERRAMIENTAS.map(({ id, nombre, corto, icono }) => {
           const p = PANELES[id];
@@ -230,10 +254,12 @@ export function Barra() {
 }
 
 /**
- * ¿Entran las herramientas con su nombre? Se suma lo que ocupan Empezar, los
- * botones del modo (si van en la misma fila) y las herramientas con nombre, y
- * se compara con el ancho de la barra. Se vuelve a medir al cambiar el ancho
- * o los botones (`cambios`).
+ * ¿Entra todo en una fila y, si entra, las herramientas con su nombre? Se suma
+ * lo que ocupan Empezar, los controles a mano y los botones del modo, y las
+ * herramientas (solo íconos, o con nombre), y se compara con el ancho de la
+ * barra. Si no entra en una fila (`apretada`), los del medio van abajo, como
+ * en una pantalla angosta. Se vuelve a medir al cambiar el ancho o los
+ * botones (`cambios`).
  */
 function useConTexto(cambios: unknown[]) {
   const raiz = useRef<HTMLDivElement>(null);
@@ -241,6 +267,7 @@ function useConTexto(cambios: unknown[]) {
   const medio = useRef<HTMLDivElement>(null);
   const medida = useRef<HTMLDivElement>(null);
   const [cabe, setCabe] = useState(false);
+  const [apretada, setApretada] = useState(false);
   const medir = useRef(() => {});
   useLayoutEffect(() => {
     medir.current = () => {
@@ -252,14 +279,23 @@ function useConTexto(cambios: unknown[]) {
         parseFloat(css.paddingLeft) -
         parseFloat(css.paddingRight);
       const hueco = parseFloat(css.columnGap) || 0;
-      // en pantallas angostas los botones del modo van en otra fila
-      let delModo = 0;
-      if (css.flexWrap != "wrap") {
-        const g = parseFloat(getComputedStyle(medio.current).columnGap) || 0;
-        for (const h of medio.current.children)
-          delModo += (h as HTMLElement).offsetWidth + g;
-      }
-      const usado = play.current.offsetWidth + hueco + delModo + hueco;
+      // lo que ocupan los del medio, aunque estén en otra fila
+      const g = parseFloat(getComputedStyle(medio.current).columnGap) || 0;
+      let delMedio = 0;
+      for (const h of medio.current.children)
+        delMedio += (h as HTMLElement).offsetWidth + g;
+      const herramientas = medida.current.children.length;
+      const soloIconos = herramientas * 48 + (herramientas - 1) * 8;
+      const juntos = play.current.offsetWidth + hueco + delMedio + hueco;
+      const ap = juntos + soloIconos > ancho;
+      setApretada(ap);
+      // en dos filas (por ser angosta o por no entrar), los del medio van
+      // abajo y las herramientas comparten la fila con Empezar; en una
+      // pantalla baja siempre van en una fila, con los del medio desplazables
+      const enDos =
+        (ap || matchMedia("(max-width: 940px)").matches) &&
+        !matchMedia("(max-height: 560px)").matches;
+      const usado = enDos ? play.current.offsetWidth + hueco : juntos;
       setCabe(usado + medida.current.offsetWidth <= ancho);
     };
     const ro = new ResizeObserver(() => medir.current());
@@ -268,7 +304,7 @@ function useConTexto(cambios: unknown[]) {
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => medir.current(), cambios);
-  return { raiz, play, medio, medida, cabe };
+  return { raiz, play, medio, medida, cabe, apretada };
 }
 
 /** El diapasón del afinador (lucide no tiene uno). */

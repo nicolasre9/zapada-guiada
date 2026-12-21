@@ -11,6 +11,7 @@ import {
   PARAMETROS_DIFICULTAD,
   acorde,
   md,
+  nivelDelMapa,
   notacionDe,
   tema,
   zonasElegidas,
@@ -184,11 +185,26 @@ export const esNivel = (dif: number, df: Dificultad) =>
   NIVELES_DIFICULTAD[dif - 1].join() ==
   PARAMETROS_DIFICULTAD.map(([k]) => df[k]).join();
 
+/**
+ * ¿Las frases y el mapa están en el nivel `dif`? Si se tocó algún ajuste
+ * fino (de las frases o las notas del mapa), el nivel queda "a medida".
+ */
+export const enNivel = (s: Pick<EstadoZapada, "dif" | "df" | "lvl">) =>
+  esNivel(s.dif, s.df) && s.lvl == nivelDelMapa(s.dif);
+
 /** "4 de 10, fácil" o "A medida". */
-export function textoDificultad(s: Pick<EstadoZapada, "dif" | "df">) {
-  if (!esNivel(s.dif, s.df)) return "A medida";
+export function textoDificultad(s: Pick<EstadoZapada, "dif" | "df" | "lvl">) {
+  if (!enNivel(s)) return "A medida";
   return `${s.dif} de 10, ${NOMBRES_DIFICULTAD[s.dif].toLowerCase()}`;
 }
+
+/** Cuánto mástil se ve: las opciones, de la más amplia a las parciales. */
+export const RANGOS_TEXTO = [
+  ["todo", "Entero"],
+  ["abajo", "0 a 8"],
+  ["medio", "3 a 12"],
+  ["arriba", "7 a 17"],
+] as const;
 
 export const TECNICAS = [
   ["h", "Hammer-on"],

@@ -38,7 +38,7 @@ export const NOMBRES_DIFICULTAD = [
 export const PARAMETROS_DIFICULTAD = [
   [
     "n",
-    "Cantidad de notas",
+    "Notas por frase",
     1,
     5,
     ["", "Muy pocas", "Pocas", "Algunas", "Muchas", "Muchísimas"],
@@ -64,6 +64,15 @@ export const PARAMETROS_DIFICULTAD = [
   ],
   ["t", "Técnicas", 0, 3, ["Ninguna", "Pocas", "Varias", "Todas las posibles"]],
 ] as const;
+
+/**
+ * Cuántas notas hay en el mapa para cada nivel (1 a 10): 0 tres, 1 cinco,
+ * 2 pentatónica, 3 escala completa. El nivel 4, el inicial, va con cinco.
+ */
+export function nivelDelMapa(nivel: number): number {
+  const n = Math.max(1, Math.min(10, nivel));
+  return n <= 2 ? 0 : n <= 5 ? 1 : n <= 7 ? 2 : 3;
+}
 
 /** Ajustes finos para un nivel de dificultad (se acota a 1..10). */
 export function dificultad(nivel: number): Dificultad {
