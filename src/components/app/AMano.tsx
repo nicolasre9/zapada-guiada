@@ -35,7 +35,7 @@ export function AMano() {
       id="amano"
       role="group"
       aria-label="Tempo, nivel y mástil"
-      className="flex flex-none items-center gap-2.5"
+      className="flex max-w-full flex-none flex-wrap items-center gap-2.5"
     >
       <Tempo />
       {conNivel && <Nivel />}

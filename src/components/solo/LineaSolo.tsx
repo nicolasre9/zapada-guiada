@@ -1,0 +1,160 @@
+"use client";
+
+/*
+ * En Solo, siempre a la vista en el bloque de abajo: las cinco partes en una
+ * línea de tiempo (la que suena, con su avance), en qué compás va y repetir
+ * una parte. Tocando una parte con la banda parada, se elige; el mapa grande,
+ * con la curva de energía, queda más abajo como detalle (MapaSolo.tsx).
+ */
+import { Repeat } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { SECCIONES_SOLO, VUELTAS_POR_SECCION } from "@/core";
+import { usePantalla } from "@/estado/pantalla";
+import { acciones } from "@/estado/puente";
+import { useSolo, type EstadoSolo } from "@/estado/solo";
+import { useZapada } from "@/estado/zapada";
+import { cn } from "@/lib/utils";
+
+/** Compases por vuelta (una vuelta son cuatro compases). */
+const POR_VUELTA = 4;
+
+export interface Avance {
+  /** La parte que suena o la elegida. */
+  parte: number;
+  /** Cuánto de esa parte ya sonó (0 a 1). */
+  enLaParte: number;
+  /** "compás 3 de 20", o null con la banda parada. */
+  compas: { n: number; de: number } | null;
+}
+
+/**
+ * Por dónde va el solo: la parte, cuánto de ella sonó y en qué compás va. Si
+ * se practica una parte sola, el compás se cuenta dentro de esa parte.
+ */
+export function avanceDelSolo(
+  s: Pick<EstadoSolo, "seccion" | "elegida" | "practicando" | "progreso">,
+  len: number,
+): Avance {
+  const L = VUELTAS_POR_SECCION[len ? 1 : 0];
+  const total = L.reduce((a, b) => a + b, 0);
+  // al terminar el solo, la sesión publica un progreso enorme (1000)
+  const parada =
+    s.progreso < 0 ||
+    s.progreso >= 1e3 ||
+    (!s.practicando && s.progreso >= total);
+  if (parada) return { parte: s.seccion, enLaParte: 0, compas: null };
+  if (s.practicando) {
+    const largo = L[s.elegida];
+    const x = s.progreso % largo;
+    return {
+      parte: s.elegida,
+      enLaParte: x / largo,
+      compas: { n: Math.floor(x * POR_VUELTA) + 1, de: largo * POR_VUELTA },
+    };
+  }
+  let desde = 0;
+  let parte = 0;
+  while (parte < L.length - 1 && s.progreso >= desde + L[parte])
+    desde += L[parte++];
+  return {
+    parte,
+    enLaParte: Math.min(1, (s.progreso - desde) / L[parte]),
+    compas: {
+      n: Math.floor(s.progreso * POR_VUELTA) + 1,
+      de: total * POR_VUELTA,
+    },
+  };
+}
+
+export function LineaSolo() {
+  const len = useZapada((s) => s.len);
+  const solo = useSolo((s) => s);
+  const corriendo = usePantalla((s) => s.tocar != "Empezar");
+  const L = VUELTAS_POR_SECCION[len ? 1 : 0];
+  const a = avanceDelSolo(solo, len);
+  // con la banda tocando el solo entero no se salta de parte (ver sesión)
+  const puedeElegir = !corriendo || solo.practicando;
+  const nombre = SECCIONES_SOLO[a.parte].n;
+  return (
+    <div id="lsolo" className="flex items-center gap-3 pt-2 max-[620px]:gap-2">
+      <div
+        role="group"
+        aria-label="Partes del solo"
+        className="flex min-w-0 flex-1 gap-1"
+      >
+        {L.map((v, i) => {
+          const esta = i == a.parte;
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={esta}
+              aria-disabled={!puedeElegir || undefined}
+              title={
+                puedeElegir
+                  ? `Elegir ${SECCIONES_SOLO[i].n.toLowerCase()}`
+                  : "Para elegir una parte, pará la banda o repetí esta"
+              }
+              style={{ flexGrow: v }}
+              className={cn(
+                "relative h-9 min-w-0 basis-0 overflow-hidden rounded-md px-1.5 text-sm font-semibold transition-colors max-[620px]:h-7",
+                esta
+                  ? "bg-moon/25 text-moon"
+                  : "bg-field/60 text-soft hover:text-ink",
+                !puedeElegir && "cursor-default",
+              )}
+              onClick={() => puedeElegir && acciones.elegirSeccion(i)}
+            >
+              {esta && (
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 left-0 bg-moon/35"
+                  style={{ width: `${a.enLaParte * 100}%` }}
+                />
+              )}
+              <span className="relative block truncate max-[620px]:sr-only">
+                {SECCIONES_SOLO[i].n}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <span
+        aria-live="off"
+        className="flex-none text-[15px] whitespace-nowrap text-ink/90 tabular-nums max-[620px]:text-sm"
+      >
+        <b className="font-semibold text-moon min-[621px]:hidden">{nombre} </b>
+        {a.compas ? (
+          <>
+            compás {a.compas.n}{" "}
+            <span className="text-soft">de {a.compas.de}</span>
+          </>
+        ) : (
+          <span className="text-soft">
+            {L.reduce((x, y) => x + y, 0) * POR_VUELTA} compases
+          </span>
+        )}
+      </span>
+      <Button
+        type="button"
+        id="rep"
+        variant="borde"
+        size="pildora"
+        className="h-9 flex-none px-3 text-[15px] max-[620px]:size-9 max-[620px]:px-0"
+        aria-pressed={solo.practicando}
+        title={
+          solo.practicando
+            ? "Volver al solo entero"
+            : `Repetir ${nombre.toLowerCase()} hasta que pares`
+        }
+        onClick={() => acciones.practicarSeccion()}
+      >
+        <Repeat aria-hidden />
+        <span className="max-[620px]:sr-only">
+          {solo.practicando ? `Repitiendo ${nombre.toLowerCase()}` : "Repetir"}
+        </span>
+      </Button>
+    </div>
+  );
+}
