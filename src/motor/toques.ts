@@ -178,12 +178,12 @@ export class LoQueTocas {
     );
   }
 
-  /** Una nota oída por el micrófono. */
-  oir(m: number) {
+  /** Una nota oída por el micrófono. Devuelve dónde cayó en el mástil, o null. */
+  oir(m: number): NotaMastil | null {
     const n = this.dondeCae(m);
     if (n) {
       this.tocar(n, true);
-      return;
+      return n;
     }
     const d = this.d;
     const x = textoFueraDeLaVista(
@@ -195,6 +195,7 @@ export class LoQueTocas {
     );
     d.posicion(x.posicion);
     d.texto(x.texto);
+    return null;
   }
 
   /** La última nota se estiró con un bend hasta m. */

@@ -27,7 +27,7 @@ import {
 
 import { alternarAyuda } from "@/components/ayuda/abrir";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { useMicrofono } from "@/estado/microfono";
+import { textoDeLaEntrada, useMicrofono } from "@/estado/microfono";
 import {
   alternarPanel,
   tiendaPantalla,
@@ -78,6 +78,11 @@ export function Barra() {
   const repetir = usePantalla((s) => s.repetir);
   const panel = usePantalla((s) => s.panel);
   const escuchando = useMicrofono((s) => s.escuchando);
+  // en qué anda la entrada, sin abrir Ajustes: un punto y, al lado, la nota oída
+  const fase = useMicrofono((s) => s.fase);
+  const baja = useMicrofono((s) => s.baja);
+  const ultima = useMicrofono((s) => s.ultima);
+  const entrada = textoDeLaEntrada({ fase, baja, ultima });
   const modo = useZapada((s) => s.mode);
   const clic = useZapada((s) => s.clic);
   // lo que cambia el ancho de los controles a mano (ver AMano.tsx)
@@ -240,12 +245,14 @@ export function Barra() {
       >
         {HERRAMIENTAS.map(({ id, nombre, corto, icono }) => {
           const p = PANELES[id];
+          // la entrada de la guitarra dice en qué anda (y lo lee el lector)
+          const etiqueta = !p && entrada ? `${nombre}. ${entrada}` : nombre;
           return (
             <Button
               key={id}
               type="button"
               id={id}
-              aria-label={nombre}
+              aria-label={etiqueta}
               variant="borde"
               size="pildora"
               className={cn(
@@ -266,12 +273,15 @@ export function Barra() {
             >
               {icono}
               {conTexto && <span>{corto}</span>}
-              {!conTexto && (
+              {!p && (
+                <EstadoDeLaEntrada fase={fase} baja={baja} ultima={ultima} />
+              )}
+              {(!conTexto || (!p && entrada)) && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute right-0 bottom-full z-10 mb-2 rounded-md bg-deep px-2.5 py-1 text-sm font-medium text-ink opacity-0 shadow-lg ring-1 ring-line transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  className="pointer-events-none absolute right-0 bottom-full z-10 mb-2 rounded-md bg-deep px-2.5 py-1 text-sm font-medium whitespace-nowrap text-ink opacity-0 shadow-lg ring-1 ring-line transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                 >
-                  {nombre}
+                  {!p && entrada ? (conTexto ? entrada : etiqueta) : nombre}
                 </span>
               )}
             </Button>
@@ -296,6 +306,39 @@ export function Barra() {
         ))}
       </div>
     </div>
+  );
+}
+
+/**
+ * El estado de la entrada sobre el botón de la guitarra, sin cambiar su
+ * ancho: un punto (titila pidiendo permiso, ámbar con la señal muy baja,
+ * coral con error) o, escuchando, la última nota que se oyó.
+ */
+function EstadoDeLaEntrada({
+  fase,
+  baja,
+  ultima,
+}: {
+  fase: string;
+  baja: boolean;
+  ultima: string;
+}) {
+  if (fase == "apagado") return null;
+  const nota = fase == "escuchando" && !baja && ultima;
+  return (
+    <span
+      aria-hidden
+      data-fase={baja ? "baja" : fase}
+      className={cn(
+        "pointer-events-none absolute -top-1.5 -right-1.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[11px] leading-none font-bold ring-2 ring-deep",
+        fase == "pidiendo" && "animate-pulse bg-moon text-deep",
+        fase == "error" && "bg-coral text-deep",
+        fase == "escuchando" &&
+          (baja ? "bg-moon text-deep" : "bg-aqua text-deep"),
+      )}
+    >
+      {fase == "error" ? "!" : nota || ""}
+    </span>
   );
 }
 

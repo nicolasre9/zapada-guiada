@@ -108,7 +108,7 @@ import {
   type NotaDeFrase,
 } from "./escena";
 import { EditorDeRiff } from "./fabrica";
-import { Grabadora, sumarSuelta } from "./grabadora";
+import { Grabadora, doblarSuelta, sumarSuelta } from "./grabadora";
 import { HistorialDeCanciones } from "./historial";
 import { Improvisador } from "./improvisacion";
 import { OidoDeLaApp, tapaLaGuitarra } from "./oido";
@@ -797,22 +797,36 @@ export function iniciarZapada() {
       SO.notaDelMastil(n.m);
     }
     LT.tocar(n, mic);
-    // en esta versión se anota lo que tocás en la pantalla, no el micrófono
-    if (!mic && GR.grabando) {
-      const st = TOC.semicorcheaDe(
-        C.currentTime - (C.outputLatency || 0),
-        false,
-      );
+    anotarTuya(n, mic);
+  }
+  /**
+   * Anota una nota tuya, de la pantalla o de tu guitarra (`mic`, con la
+   * demora del micrófono descontada; `ligada`: se oyó sin púa).
+   */
+  function anotarTuya(n: NotaMastil, mic: boolean, ligada = false) {
+    if (GR.grabando) {
+      const st = TOC.semicorcheaDe(C.currentTime - (C.outputLatency || 0), mic);
       if (st != null) {
-        GR.tuya(st, n);
+        GR.tuya(st, n, ligada);
         publicarRegistro();
       }
     }
     // con la banda parada: si hay una toma abierta con el cursor puesto, la
     // nota se agrega ahí; si no, se anota como el resto
-    if (!mic && !TOC.corriendo && S.mode == "libre") {
+    if (!TOC.corriendo && S.mode == "libre") {
       if (tiendaToma.getState().cursor) agregarEnElCursor(n.s, n.f);
-      else anotarSuelta(n);
+      else anotarSuelta(n, ligada);
+    }
+  }
+  /** Tu guitarra estiró la última nota con un bend hasta m: también en la toma. */
+  function anotarBend(m: number) {
+    if (GR.grabando) {
+      GR.bend(m);
+      publicarRegistro();
+    } else if (!TOC.corriendo && S.mode == "libre" && suelta) {
+      const t = tiendaRegistro.getState().toma;
+      const b = t?.id == suelta.id && doblarSuelta(t, m);
+      if (b) tiendaRegistro.setState({ toma: b });
     }
   }
   tiendaMastil.setState({
@@ -854,8 +868,20 @@ export function iniciarZapada() {
     paginaSuena: () => !!TOC.sonando,
     mudo: () => muda(),
     hayNotaAnterior: () => !!LT.ultima,
-    alNota: (e) => LT.oir(e.m),
-    alBend: (e) => LT.oirBend(e.m),
+    alNota: (e) => {
+      const n = LT.oir(e.m);
+      if (n) anotarTuya(n, true, e.leg);
+    },
+    alBend: (e) => {
+      LT.oirBend(e.m);
+      anotarBend(e.m);
+    },
+    oyo: (m) =>
+      tiendaMicrofono.setState((x) => ({
+        ultima: nombre(m),
+        oidas: x.oidas + 1,
+      })),
+    senalBaja: (baja) => tiendaMicrofono.setState({ baja }),
     alVibrato: () => {
       if (!String(textoDe("posicion").textContent).includes("vibrato"))
         textoDe("posicion").textContent += ", vibrato";
@@ -1465,7 +1491,7 @@ export function iniciarZapada() {
    * Una nota tocada con la banda parada. Se suma a lo último que se tocó, con
    * el tiempo que pasó desde la anterior; si la canción cambió, empieza otra.
    */
-  function anotarSuelta(n: NotaMastil) {
+  function anotarSuelta(n: NotaMastil, ligada = false) {
     const t = ahora();
     const ultima = tiendaRegistro.getState().toma;
     const misma =
@@ -1477,7 +1503,7 @@ export function iniciarZapada() {
       misma && suelta?.id == ultima.id
         ? (t - suelta.t) / (15 / ultima.bpm)
         : null;
-    let nueva = misma ? sumarSuelta(ultima, n, hueco) : null;
+    let nueva = misma ? sumarSuelta(ultima, n, hueco, ligada) : null;
     if (nueva) tiendaRegistro.setState({ toma: nueva });
     else {
       nueva = sumarSuelta(

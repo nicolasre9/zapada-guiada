@@ -11,6 +11,7 @@ import {
 
 const crear = (o: Partial<DependenciasOido> & { error?: string } = {}) => {
   const log: string[] = [];
+  const fases: string[] = [];
   let t = 0;
   const panel = { v: null as string | null };
   const S = { dev: "placa", parl: 0, gate: -50 };
@@ -31,8 +32,12 @@ const crear = (o: Partial<DependenciasOido> & { error?: string } = {}) => {
     alNota: (e) => log.push("nota " + e.m),
     alBend: (e) => log.push("bend " + e.m),
     alVibrato: () => log.push("vibrato"),
-    mostrar: (x) =>
-      log.push("mostrar " + (x.escuchando ?? "-") + " " + x.mensaje),
+    oyo: (m) => log.push("oyo " + m),
+    senalBaja: (b) => log.push("baja " + b),
+    mostrar: (x) => {
+      fases.push(x.fase);
+      log.push("mostrar " + (x.escuchando ?? "-") + " " + x.mensaje);
+    },
     nivel: () => {},
     dispositivos: (l, a) => log.push("dispositivos " + l.length + " " + a),
     olvidarDispositivo: () => (S.dev = ""),
@@ -95,7 +100,16 @@ const crear = (o: Partial<DependenciasOido> & { error?: string } = {}) => {
       } as Medida);
     }
   };
-  return { oido, log, S, panel, tocar, silencio, entrada: () => entrada };
+  return {
+    oido,
+    log,
+    fases,
+    S,
+    panel,
+    tocar,
+    silencio,
+    entrada: () => entrada,
+  };
 };
 
 describe("el oído", () => {
@@ -161,6 +175,42 @@ describe("el oído", () => {
     entrada().desconectar();
     expect(oido.escuchando).toBe(false);
     expect(log.at(-1)).toBe("mostrar false La entrada se desconectó.");
+  });
+
+  it("dice en qué anda: pidiendo permiso, escuchando, apagado o con error", async () => {
+    const { oido, fases, entrada } = crear();
+    await oido.alternar();
+    expect(fases).toEqual(["pidiendo", "escuchando"]);
+    await oido.alternar();
+    expect(fases.at(-1)).toBe("apagado");
+    await oido.alternar();
+    entrada().desconectar();
+    expect(fases.at(-1)).toBe("error");
+    const sinPermiso = crear({ error: "No hay permiso" });
+    await sinPermiso.oido.alternar();
+    expect(sinPermiso.fases).toEqual(["pidiendo", "error"]);
+  });
+
+  it("avisa cuando hace rato que no llega nada, y cuando vuelve", async () => {
+    const { oido, log, tocar, silencio } = crear();
+    await oido.alternar();
+    silencio(100); // 1,5 s: todavía no
+    expect(log).not.toContain("baja true");
+    silencio(250);
+    expect(log.filter((l) => l.startsWith("baja"))).toEqual(["baja true"]);
+    tocar(64);
+    expect(log.filter((l) => l.startsWith("baja"))).toEqual([
+      "baja true",
+      "baja false",
+    ]);
+  });
+
+  it("con el mapa apagado igual avisa que te oyó, pero no muestra la nota", async () => {
+    const { oido, log, tocar } = crear({ mudo: () => true });
+    await oido.alternar();
+    tocar(64);
+    expect(log).toContain("oyo 64");
+    expect(log.filter((l) => l.startsWith("nota"))).toEqual([]);
   });
 
   it("reabrir conserva lo que estaba escuchando", async () => {

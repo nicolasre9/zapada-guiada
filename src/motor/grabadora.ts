@@ -1,15 +1,19 @@
 /*
  * La grabadora de tomas: mientras suena la banda en Libre, junta lo que tocás en el mástil de
  * la pantalla y lo que improvisa la página, y al terminar lo deja como notas
- * de una toma (src/core/tomas). Las posiciones llegan en semicorcheas desde
+ * de una toma (src/core/tomas). Lo que tocás en tu guitarra (el micrófono)
+ * entra igual, con los ligados y los bends que se oyeron. Las posiciones llegan en semicorcheas desde
  * que arrancó la banda (las de la tocada) y se guardan desde el compás en
  * que empezó la grabación. Lo que tocás en la cuenta de entrada (semicorcheas
  * negativas) queda en un compás de más al principio, como una anacrusa.
  */
 import {
+  BEND_COMUN,
   MAX_COMPASES,
   SEMICORCHEAS_POR_COMPAS,
+  alturaDe,
   notaDeLaApp,
+  type Llegada,
   ordenarNotas,
   type NotaDeLaApp,
   type NotaToma,
@@ -34,6 +38,45 @@ interface Anotada {
 }
 
 const LARGO_MAXIMO = MAX_COMPASES * SEMICORCHEAS_POR_COMPAS;
+
+/** Hasta cuántos trastes un ligado se toma como hammer-on o pull-off; más, slide. */
+const LIGADO_CORTO = 3;
+
+/**
+ * Cómo se llega a la nota n desde la anterior, si el micrófono la oyó ligada
+ * (sin púa): en la misma cuerda, hammer-on, pull-off o slide. En otra cuerda
+ * no hay ligado posible: va con púa.
+ */
+export function llegadaDe(
+  antes: { s: number; f: number } | undefined,
+  n: { s: number; f: number },
+  ligada: boolean,
+): Llegada {
+  if (!ligada || !antes || antes.s != n.s || antes.f == n.f) return "";
+  const salto = n.f - antes.f;
+  if (Math.abs(salto) > LIGADO_CORTO) return "s";
+  return salto > 0 ? "h" : "p";
+}
+
+/**
+ * La nota con un bend que llega a la altura m (lo que oyó el micrófono), o
+ * null si no se puede escribir (más de tres semitonos, o no sube).
+ */
+export function conBend(n: NotaToma, m: number): NotaToma | null {
+  const sube = Math.round(m - alturaDe(n.s, n.f));
+  if (sube < 1 || sube > 3) return null;
+  const c: NotaToma = { ...n, x: "b" };
+  delete c.sube;
+  if (sube != BEND_COMUN) c.sube = sube;
+  return c;
+}
+
+/** La última nota tuya de la lista (la de comienzo más tardío). */
+const ultimaTuya = (l: readonly NotaToma[]) =>
+  l.reduce<NotaToma | undefined>(
+    (x, y) => (y.de == "yo" && (!x || y.b >= x.b) ? y : x),
+    undefined,
+  );
 
 /**
  * Las notas como quedan en la toma, si se corta en la semicorchea `largo`:
@@ -83,6 +126,7 @@ export function sumarSuelta(
   t: Toma,
   n: { s: number; f: number; m: number },
   hueco: number | null,
+  ligada = false,
 ): Toma | null {
   let b = 0;
   if (t.notas.length && hueco == null) b = t.compases * SEMICORCHEAS_POR_COMPAS;
@@ -94,8 +138,9 @@ export function sumarSuelta(
     b = ultima.b + (juntas ? 1 : h);
   }
   if (b >= LARGO_MAXIMO) return null;
+  const llegada = b ? llegadaDe(ultimaTuya(t.notas), n, ligada) : "";
   const nueva: NotaToma = {
-    ...notaDeLaApp({ d: 1, n, m: n.m, t: "", x: "" }, b, "yo"),
+    ...notaDeLaApp({ d: 1, n, m: n.m, t: llegada, x: "" }, b, "yo"),
     d: Math.min(TOPE_DE_NOTA, LARGO_MAXIMO - b),
   };
   // como en la guitarra: la nueva corta las tuyas que sonaban y la de su cuerda
@@ -112,6 +157,14 @@ export function sumarSuelta(
     ),
     notas: ordenarNotas([...notas, nueva]),
   };
+}
+
+/** La toma con un bend hasta m en tu última nota, o null si no se puede. */
+export function doblarSuelta(t: Toma, m: number): Toma | null {
+  const u = ultimaTuya(t.notas);
+  const b = u && conBend(u, m);
+  if (!b) return null;
+  return { ...t, notas: t.notas.map((o) => (o == u ? b : o)) };
 }
 
 export class Grabadora {
@@ -176,11 +229,12 @@ export class Grabadora {
   }
 
   /**
-   * Una nota que tocaste en la pantalla, en la semicorchea st (con fracción;
-   * negativa en la cuenta de entrada). Dos tuyas seguidas en la misma cuerda
-   * no pueden caer juntas: la segunda va a la semicorchea siguiente.
+   * Una nota que tocaste (en la pantalla o en tu guitarra), en la semicorchea
+   * st (con fracción; negativa en la cuenta de entrada). Dos tuyas seguidas
+   * en la misma cuerda no pueden caer juntas: la segunda va a la semicorchea
+   * siguiente. `ligada`: el micrófono la oyó sin púa.
    */
-  tuya(st: number, n: { s: number; f: number; m: number }) {
+  tuya(st: number, n: { s: number; f: number; m: number }, ligada = false) {
     if (this.desde == 0 && Math.round(st) < 0) this.sumarEntrada();
     let b = this.dondeCae(st);
     if (b == null) return;
@@ -188,10 +242,20 @@ export class Grabadora {
       this.anotadas.some((a) => a.abierta && a.n.s == n.s && a.n.b == b);
     while (ocupada(b)) b++;
     if (b >= LARGO_MAXIMO) return;
+    const antes = ultimaTuya(this.anotadas.map((a) => a.n));
+    const t = llegadaDe(antes, n, ligada);
     this.anotadas.push({
-      n: notaDeLaApp({ d: 1, n, m: n.m, t: "", x: "" }, b, "yo"),
+      n: notaDeLaApp({ d: 1, n, m: n.m, t, x: "" }, b, "yo"),
       abierta: true,
     });
+  }
+
+  /** Tu última nota se estiró con un bend hasta m (lo oyó el micrófono). */
+  bend(m: number) {
+    const u = ultimaTuya(this.anotadas.map((a) => a.n));
+    const a = u && this.anotadas.find((a) => a.n == u);
+    const b = a && conBend(a.n, m);
+    if (a && b) a.n = b;
   }
 
   /** Una nota de la página, que empieza en la semicorchea st. */
