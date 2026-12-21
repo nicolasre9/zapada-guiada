@@ -67,6 +67,21 @@ describe("las rondas", () => {
     expect(RO.vueltas[1].call).not.toEqual(RO.vueltas[0].call);
   });
 
+  it("en Libre, la consigna pedida con la banda parada es con la que arranca", () => {
+    const { RO } = crear("libre", { lvl: 0 });
+    const a = RO.pedirConsigna();
+    const b = RO.pedirConsigna();
+    // pedir otra da otra distinta
+    expect(b).not.toBe(a);
+    RO.quieta();
+    RO.preparar(0);
+    expect(RO.vueltas[0].con).toBe(b);
+    expect(RO.pedida).toBeNull();
+    // y dura sus dos vueltas, como cualquier otra
+    RO.preparar(1);
+    expect(RO.vueltas[1].con).toBe(b);
+  });
+
   it("en Libre, una consigna cada dos vueltas, sin repetir la anterior", () => {
     const { RO } = crear("libre", { lvl: 0 });
     for (let R = 0; R < 10; R++) RO.preparar(R);

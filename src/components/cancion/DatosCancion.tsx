@@ -62,7 +62,26 @@ export const infoDe = (s: Tema, sistema: Sistema) =>
     s.a ? "Por los acordes, parece estar en" : "Está en"
   } ${nombreDelTono(s, sistema)}.`;
 
-/** Lo que se avisa al leer lo escrito: un error, o lo que no se entendió. */
+/**
+ * En qué compás iría cada palabra que no se entendió: uno más que los acordes
+ * leídos antes de ella.
+ */
+export function dondeVan(texto: string, mal: string[]) {
+  let desde = 0;
+  return mal.map((palabra) => {
+    // (lee limpia algunos paréntesis: si no aparece tal cual, va al final)
+    const j = texto.indexOf(palabra, desde);
+    const i = j < 0 ? texto.length : j;
+    desde = i + palabra.length;
+    return { palabra, compas: lee(texto.slice(0, i)).c.length + 1 };
+  });
+}
+
+/**
+ * Lo que se avisa al leer lo escrito. Con algo que no se entendió es un error:
+ * no se aplica (quedaría un compás menos y se perdería dónde corregir) y
+ * sigue sonando la versión anterior.
+ */
 export function avisoDeLectura(texto: string): {
   acordes: AcordeId[];
   error?: string;
@@ -77,11 +96,21 @@ export function avisoDeLectura(texto: string): {
         : "Escribí al menos un acorde.",
       nota: "",
     };
+  if (mal.length) {
+    const d = dondeVan(texto, mal);
+    const lista = d
+      .slice(0, 3)
+      .map((x, i) => `“${x.palabra}” en ${i ? "el" : "el compás"} ${x.compas}`)
+      .join(", ");
+    return {
+      acordes: [],
+      error: `No reconocí ${lista}${d.length > 3 ? " y otros" : ""}. Corregilo para aplicar los cambios; mientras tanto suena la versión anterior.`,
+      nota: "",
+    };
+  }
   return {
     acordes: c,
-    nota:
-      (mas ? "Entran 32 compases: tomé los primeros. " : "") +
-      (mal.length ? `No entendí: ${mal.slice(0, 4).join(", ")}. ` : ""),
+    nota: mas ? "Entran 32 compases: tomé los primeros. " : "",
   };
 }
 
@@ -283,23 +312,45 @@ function Tonos({ s }: { s: Tema }) {
   );
 }
 
-/** Los acordes escritos: se leen un rato después de dejar de escribir. */
+/**
+ * Los acordes escritos: se leen un rato después de dejar de escribir. Lo
+ * escrito (el borrador) se guarda aparte de la progresión: si algo no se
+ * entiende, no se aplica y el borrador queda tal cual, también al salir del
+ * campo, para corregirlo. Si la canción cambia por otro lado (Deshacer, otra
+ * canción), el borrador y su aviso se descartan.
+ */
 function Acordes({ s }: { s: Tema }) {
   const nn = useZapada((x) => x.nn);
   const [texto, setTexto] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ error?: string; nota: string }>({
     nota: "",
   });
+  // la progresión que se ve y la última que aplicó este campo: si cambia a
+  // otra que no es esa, la cambiaron por otro lado
+  const actual = s.c.join();
+  const [vista, setVista] = useState(actual);
+  const [aplicada, setAplicada] = useState("");
+  if (actual != vista) {
+    setVista(actual);
+    if (actual != aplicada) {
+      setTexto(null);
+      setAviso({ nota: "" });
+    }
+  }
   const id = useId();
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(espera.current), []);
 
+  /** Lee lo escrito y, si se entendió todo, lo aplica. ¿Se entendió? */
   const leer = (t: string) => {
     clearTimeout(espera.current);
     const r = avisoDeLectura(t);
     setAviso({ error: r.error, nota: r.nota });
-    if (r.acordes.length && r.acordes.join() != s.c.join())
+    if (r.acordes.length && r.acordes.join() != actual) {
+      setAplicada(r.acordes.join());
       acciones.cambiarAcordes(r.acordes);
+    }
+    return !r.error;
   };
 
   return (
@@ -320,8 +371,10 @@ function Acordes({ s }: { s: Tema }) {
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
+          aria-invalid={!!aviso.error}
+          aria-describedby={`${id}-aviso`}
           value={texto ?? escrito(s, nn)}
-          onFocus={() => setTexto(escrito(s, nn))}
+          onFocus={() => setTexto((t) => t ?? escrito(s, nn))}
           onChange={(e) => {
             const t = e.target.value;
             setTexto(t);
@@ -329,8 +382,8 @@ function Acordes({ s }: { s: Tema }) {
             espera.current = setTimeout(() => leer(t), 700);
           }}
           onBlur={(e) => {
-            leer(e.target.value);
-            setTexto(null);
+            // con un error, lo escrito se queda para corregirlo
+            if (leer(e.target.value)) setTexto(null);
           }}
           onKeyDown={(e) => {
             if (e.key == "Enter") {
@@ -340,7 +393,11 @@ function Acordes({ s }: { s: Tema }) {
           }}
         />
       </div>
-      <Nota className="mt-2.5" aria-live="polite">
+      <Nota
+        id={`${id}-aviso`}
+        className={cn("mt-2.5", aviso.error && "text-coral")}
+        aria-live="polite"
+      >
         {aviso.error ?? aviso.nota + infoDe(s, nn)}
       </Nota>
     </>

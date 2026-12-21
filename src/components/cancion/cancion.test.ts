@@ -11,7 +11,7 @@ import {
   textoDelAcorde,
   textoDelCambio,
 } from "./compases";
-import { avisoDeLectura, escrito, infoDe } from "./DatosCancion";
+import { avisoDeLectura, dondeVan, escrito, infoDe } from "./DatosCancion";
 
 describe("datos de la canción", () => {
   it("escribe los acordes con x2 para los compases repetidos", () => {
@@ -47,12 +47,28 @@ describe("datos de la canción", () => {
   it("avisa lo que no entiende al leer", () => {
     expect(avisoDeLectura("").error).toBe("Escribí al menos un acorde.");
     expect(avisoDeLectura("hola").error).toMatch(/No encontré acordes/);
-    const r = avisoDeLectura("Am F zz C");
-    expect(r.acordes).toHaveLength(3);
-    expect(r.nota).toBe("No entendí: zz. ");
     expect(avisoDeLectura(Array(40).fill("Am").join(" ")).nota).toMatch(
       /Entran 32 compases/,
     );
+  });
+
+  it("con algo que no entiende, no aplica nada y dice en qué compás", () => {
+    const r = avisoDeLectura("La7 Re7 XYZ Mi7");
+    expect(r.acordes).toEqual([]);
+    expect(r.error).toMatch(/^No reconocí “XYZ” en el compás 3\. /);
+    expect(r.error).toMatch(/suena la versión anterior/);
+    // con repeticiones, el compás cuenta lo que repiten
+    expect(avisoDeLectura("Am x4 zz | F ww").error).toMatch(
+      /“zz” en el compás 5, “ww” en el 6/,
+    );
+    expect(avisoDeLectura("La7 Re7 La7 Mi7").error).toBeUndefined();
+  });
+
+  it("ubica cada palabra rara aunque se repita", () => {
+    expect(dondeVan("zz Am zz F", ["zz", "zz"])).toEqual([
+      { palabra: "zz", compas: 1 },
+      { palabra: "zz", compas: 2 },
+    ]);
   });
 });
 
