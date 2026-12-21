@@ -44,6 +44,8 @@ export interface NotaDibujada {
   x: number;
   clase: string;
   id?: number;
+  /** Cómo se nombra para lectores de pantalla (riffs, que se editan). */
+  nombre?: string;
   /** Zona para elegirla (riffs). */
   zona: { x: number; w: number } | null;
   cajas: Caja[];
@@ -116,6 +118,9 @@ export function dibujar(
         k,
         x,
         id: e.id,
+        nombre: e.mu
+          ? `Nota ${k + 1}, apagada`
+          : `Nota ${k + 1}: ${e.pc ? "quinta desde la " : ""}${e.s}ª cuerda, traste ${e.f}`,
         clase: [e.mu && "mu", e.id == o.seleccionada && "se"]
           .filter(Boolean)
           .join(" "),

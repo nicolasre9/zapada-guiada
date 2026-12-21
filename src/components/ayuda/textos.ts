@@ -85,13 +85,31 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
   },
 };
 
-/** Los atajos de teclado, iguales en todos los modos. */
+/**
+ * Los atajos de teclado (src/components/app/teclas.ts). Una letra hace lo
+ * mismo que su botón, cuando ese botón está en el modo actual.
+ */
 export const ATAJOS: [string, string][] = [
   [
     "Barra espaciadora",
     "empieza y para la banda, también después de tocar el mástil con el mouse.",
   ],
-  ["Enter", "toca la nota del mástil que está enfocada."],
+  ["N", "otra consigna, frase, riff o solo."],
+  ["R", "repite la frase o la parte del solo."],
+  ["E", "que improvise la página, o el ejemplo, según el modo."],
+  ["− y +", "más lento y más rápido (dejándolas apretadas, sigue)."],
+  ["M", "prende y apaga el metrónomo, en Libre."],
+  ["G", "guarda la toma, en Libre."],
+  ["T", "muestra u oculta la tablatura."],
+  [
+    "C",
+    "modo concentración: solo el mástil, los acordes, la consigna, la tablatura y Empezar. Se sale con C, con Esc o con su botón.",
+  ],
+  ["?", "abre esta ayuda."],
+  [
+    "Tab y flechas",
+    "el mástil es una sola parada: las flechas van de nota en nota (arriba y abajo cambian de cuerda) y Enter la toca. Lo mismo con las partes del solo y las notas del riff; una nota del riff elegida se mueve con arriba y abajo.",
+  ],
 ];
 
 export type Tecnica = "h" | "p" | "s" | "b" | "v";

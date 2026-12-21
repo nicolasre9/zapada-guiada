@@ -57,6 +57,8 @@ export function VistaToma({ toma }: { toma: Toma }) {
       ref={seccion}
       tabIndex={-1}
       aria-labelledby="tm-titulo"
+      // el editor tiene su propio teclado (teclado.ts): sin atajos de la app
+      data-sin-atajos
       className="mt-3 scroll-mt-4 rounded-2xl bg-deep px-4 pt-3 pb-4 outline-none"
       onKeyDown={(e) => {
         const en = e.target as HTMLElement;

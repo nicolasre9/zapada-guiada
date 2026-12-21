@@ -137,6 +137,9 @@ export function Pentagrama({ fondo = "var(--sea)" }: { fondo?: string }) {
     [t.notas, contenedor, t.oido, t.riff, t.parado, t.seleccionada],
   );
 
+  // la nota del riff que recibe el Tab
+  const conTab = d.notas.find((n) => n.clase.includes("se"))?.k ?? 0;
+
   // Si la tablatura es más ancha que la pantalla, sigue a la nota que suena.
   const activa = d.notas[t.activa];
   useEffect(() => {
@@ -152,7 +155,15 @@ export function Pentagrama({ fondo = "var(--sea)" }: { fondo?: string }) {
         className={cn("block h-[142px] w-full", t.atenuada && "opacity-50")}
         viewBox={`0 0 ${d.ancho} ${ALTO}`}
         style={{ width: d.ancho || undefined }}
-        aria-hidden="true"
+        // en Riffs las notas se eligen (también con el teclado); si no, la
+        // tablatura es un dibujo y lo que dice ya lo dice el mensaje
+        aria-hidden={t.riff ? undefined : true}
+        role={t.riff ? "group" : undefined}
+        aria-label={
+          t.riff
+            ? "Notas del riff. Con las flechas se pasa de una a otra; Enter la elige y, elegida, arriba y abajo la hacen más aguda o más grave."
+            : undefined
+        }
         textAnchor="middle"
         fontSize={16}
         fontWeight={700}
@@ -186,19 +197,54 @@ export function Pentagrama({ fondo = "var(--sea)" }: { fondo?: string }) {
         {d.notas.map((n) => {
           const on = n.k == t.activa;
           const elegida = n.clase.includes("se");
+          const editable = n.id != null;
           return (
             <g
               key={n.k}
               className={cn(
-                n.id != null && "cursor-pointer",
+                editable &&
+                  "cursor-pointer outline-none [&:focus-visible>rect:first-child]:stroke-moon [&:focus-visible>rect:first-child]:stroke-2",
                 n.clase.includes("mu") && "opacity-45",
               )}
               onClick={
-                n.id != null
+                editable
                   ? () => acciones.elegirNotaRiff(n.id as number)
                   : undefined
               }
               data-e={n.id}
+              role={editable ? "button" : undefined}
+              aria-label={n.nombre}
+              aria-pressed={editable ? elegida : undefined}
+              // una parada de Tab: la elegida o la primera
+              tabIndex={editable ? (n.k == conTab ? 0 : -1) : undefined}
+              onKeyDown={
+                editable
+                  ? (e) => {
+                      const ir = (k: number) => {
+                        e.preventDefault();
+                        caja.current
+                          ?.querySelector<SVGGElement>(
+                            `[data-e="${d.notas[k]?.id}"]`,
+                          )
+                          ?.focus();
+                      };
+                      if (e.key == "ArrowRight") ir(n.k + 1);
+                      else if (e.key == "ArrowLeft") ir(n.k - 1);
+                      else if (e.key == "Home") ir(0);
+                      else if (e.key == "End") ir(d.notas.length - 1);
+                      else if (e.key == "Enter" || e.key == " ") {
+                        e.preventDefault();
+                        acciones.elegirNotaRiff(n.id as number);
+                      } else if (
+                        elegida &&
+                        (e.key == "ArrowUp" || e.key == "ArrowDown")
+                      ) {
+                        e.preventDefault();
+                        acciones.moverNotaRiff(e.key == "ArrowUp" ? 1 : -1);
+                      }
+                    }
+                  : undefined
+              }
             >
               {n.zona && (
                 <rect

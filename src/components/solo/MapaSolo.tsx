@@ -78,8 +78,8 @@ export function MapaSolo() {
         id="arc"
         ref={lienzo}
         viewBox={`0 0 ${ancho} ${ALTO}`}
-        role="img"
-        aria-label="Mapa del solo: la energía sube hasta el clímax y baja en el cierre"
+        role="group"
+        aria-label="Mapa del solo: la energía sube hasta el clímax y baja en el cierre. Con las flechas se elige la parte."
         className="mt-3 block h-[158px] w-full"
         textAnchor="middle"
         fontSize={13}
@@ -91,8 +91,32 @@ export function MapaSolo() {
               return (
                 <g
                   key={i}
-                  className="cursor-pointer"
+                  data-parte={i}
+                  role="button"
+                  // una parada de Tab: la parte elegida; las flechas van a
+                  // las otras
+                  tabIndex={elegida ? 0 : -1}
+                  aria-pressed={elegida}
+                  aria-label={`${z.nombre}, parte ${i + 1} de ${c.zonas.length}`}
+                  className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-moon [&:focus-visible>rect]:stroke-2"
                   onClick={() => acciones.elegirSeccion(i)}
+                  onKeyDown={(e) => {
+                    const ir = (j: number) => {
+                      e.preventDefault();
+                      if (j < 0 || j >= c.zonas.length) return;
+                      acciones.elegirSeccion(j);
+                      lienzo.current
+                        ?.querySelector<SVGGElement>(`[data-parte="${j}"]`)
+                        ?.focus();
+                    };
+                    if (e.key == "ArrowRight" || e.key == "ArrowDown")
+                      ir(i + 1);
+                    else if (e.key == "ArrowLeft" || e.key == "ArrowUp")
+                      ir(i - 1);
+                    else if (e.key == "Home") ir(0);
+                    else if (e.key == "End") ir(c.zonas.length - 1);
+                    else if (e.key == "Enter" || e.key == " ") ir(i);
+                  }}
                 >
                   <rect
                     fill={elegida ? "#ffffff14" : "transparent"}

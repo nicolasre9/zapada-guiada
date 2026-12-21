@@ -54,6 +54,8 @@ export function Cabecera() {
   // en una pantalla compacta, con la banda sonando, la consigna ocupa ese lugar
   const hayConsigna = usePantalla((s) => !!s.consigna);
   const conSelector = usePantalla((s) => s.panel == "pc1");
+  // en concentración quedan los acordes y la consigna
+  const foco = usePantalla((s) => s.foco);
   // el velo va aparte, debajo de las notas del mástil, y la cabecera encima
   // de ellas; cubre la franja del texto, sin la consigna
   const caja = useRef<HTMLDivElement>(null);
@@ -110,7 +112,12 @@ export function Cabecera() {
         )}
       >
         <div id="hl" className="max-[620px]:contents apaisada:contents">
-          <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 self-end">
+          <div
+            className={cn(
+              "col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 self-end",
+              foco && "hidden",
+            )}
+          >
             <h1 className="min-w-0 font-sans leading-none">
               <button
                 type="button"
@@ -148,7 +155,7 @@ export function Cabecera() {
               {despues && "después, " + despues}
             </span>
           </span>
-          {conPosicion && (
+          {conPosicion && !foco && (
             <span
               id="pos"
               className={cn(
@@ -160,7 +167,7 @@ export function Cabecera() {
               {posicion}
             </span>
           )}
-          {leyenda && (
+          {leyenda && !foco && (
             <div
               className={cn(
                 "max-[620px]:col-[1/-1] max-[620px]:row-start-4 apaisada:col-[1/-1] apaisada:row-start-3",
@@ -175,8 +182,15 @@ export function Cabecera() {
           id="hr"
           className="flex flex-col items-end gap-2 max-[620px]:contents apaisada:contents"
         >
-          <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
-          <ModoCompacto valor={modo} onCambio={(mode) => cambiar({ mode })} />
+          {!foco && (
+            <>
+              <Modos valor={modo} onCambio={(mode) => cambiar({ mode })} />
+              <ModoCompacto
+                valor={modo}
+                onCambio={(mode) => cambiar({ mode })}
+              />
+            </>
+          )}
           <Compases />
           <Consigna className="max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:w-full apaisada:col-[1/-1] apaisada:row-start-3 apaisada:justify-self-end" />
         </div>
