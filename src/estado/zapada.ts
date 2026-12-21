@@ -9,9 +9,6 @@ import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 
 import {
-  CALIDADES,
-  GENEROS,
-  MODOS,
   RANGOS,
   dificultad,
   lee,
@@ -29,6 +26,15 @@ import {
 } from "@/core";
 import { VARIANTES, type VarianteId } from "@/components/mastil/geometria";
 import type { Efectos, EstiloEnlaces } from "@/components/mastil/tipos";
+
+import {
+  leerCanciones,
+  leerFrases,
+  leerRiffs,
+  temaValido,
+  type FraseGuardada,
+  type RiffGuardado,
+} from "./frases";
 
 export type { Efectos, EstiloEnlaces };
 
@@ -78,7 +84,9 @@ export interface EstadoZapada {
   mis: Tema[];
   riff: Riff | null;
   /** Riffs guardados. */
-  rfs: { n: string; r: Riff }[];
+  rfs: RiffGuardado[];
+  /** Frases favoritas (de Frases), la más nueva primero. */
+  frs: FraseGuardada[];
   bpm: number;
   vol: Volumenes;
   /** Sonido de la guitarra de la banda. */
@@ -154,6 +162,7 @@ export function porDefecto(): EstadoZapada {
     mis: [],
     riff: null,
     rfs: [],
+    frs: [],
     bpm: song.bpm,
     vol: { l: 75, c: 68, a: 60, b: 65, d: 60 },
     snd: "auto",
@@ -198,20 +207,6 @@ type Guardado = Partial<EstadoZapada> & {
   mia?: { c: string[]; v: number[]; p: string | null };
 };
 
-const temaValido = (s: Tema | null | undefined) => {
-  try {
-    return (
-      !!s &&
-      s.c.length > 0 &&
-      !!GENEROS[s.g] &&
-      !!MODOS[s.k.mo] &&
-      s.c.every((c) => !!CALIDADES[c.split(":")[1] as keyof typeof CALIDADES])
-    );
-  } catch {
-    return false;
-  }
-};
-
 /**
  * Lee lo guardado (de cualquier versión anterior) y lo completa con los
  * valores por defecto. Nunca falla: si algo no se entiende, se descarta.
@@ -234,6 +229,9 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
     tec: { ...D.tec, ...resto.tec },
     fx: { ...D.fx, ...resto.fx },
   };
+  S.mis = leerCanciones(S.mis);
+  S.rfs = leerRiffs(S.rfs);
+  S.frs = leerFrases(S.frs);
   if (!(S.mv in VARIANTES)) S.mv = "acostada";
   if (S.enl != "renovados" && S.enl != "clasicos") S.enl = "renovados";
   if (S.tv != "corrida") S.tv = "compases";

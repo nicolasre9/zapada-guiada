@@ -17,6 +17,8 @@ export function Pestanas<const T extends string>(p: {
   valor: T;
   opciones: readonly (readonly [T, string])[];
   onCambio(v: T): void;
+  /** Con muchas opciones: en una pantalla angosta, letra más chica. */
+  compactas?: boolean;
 }) {
   return (
     <div className="border-b border-line px-5 pb-3">
@@ -31,7 +33,10 @@ export function Pestanas<const T extends string>(p: {
             type="button"
             aria-pressed={p.valor == v}
             onClick={() => p.onCambio(v)}
-            className="min-h-10 flex-1 rounded-full bg-transparent px-2 py-0 text-[15px] text-ink/85 transition-colors hover:bg-field/70 hover:text-ink aria-pressed:bg-moon aria-pressed:text-[#132628]"
+            className={cn(
+              "min-h-10 flex-1 rounded-full bg-transparent px-2 py-0 text-[15px] text-ink/85 transition-colors hover:bg-field/70 hover:text-ink aria-pressed:bg-moon aria-pressed:text-[#132628]",
+              p.compactas && "max-[480px]:px-1 max-[480px]:text-[13px]",
+            )}
           >
             {n}
           </button>

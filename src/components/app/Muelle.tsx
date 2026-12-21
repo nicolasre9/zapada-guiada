@@ -15,6 +15,7 @@ import {
   Play,
   Save,
   Square,
+  Star,
   Undo2,
 } from "lucide-react";
 import {
@@ -119,6 +120,7 @@ export function Muelle() {
           <Mensaje />
           <Deshacer />
           {modo == "libre" && <BotonesDelRegistro />}
+          {modo == "preg" && <BotonGuardarFrase />}
           {conFila(modo) && <BotonTablatura />}
           {conFila(modo) && <BotonConcentracion />}
         </div>
@@ -285,6 +287,24 @@ function BotonesDelRegistro() {
       </Button>
       <BotonTomas />
     </>
+  );
+}
+
+/** En Frases: la frase que se ve, a Mis creaciones. */
+function BotonGuardarFrase() {
+  return (
+    <Button
+      type="button"
+      id="gfr"
+      variant="campo"
+      size="pildora"
+      className="max-[620px]:w-11 max-[620px]:px-0"
+      title="Guardar esta frase en Mis creaciones"
+      onClick={() => acciones.guardarFrase()}
+    >
+      <Star aria-hidden />
+      <span className="max-[620px]:sr-only">Guardar frase</span>
+    </Button>
   );
 }
 

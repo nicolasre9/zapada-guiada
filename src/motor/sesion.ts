@@ -119,6 +119,13 @@ import { Rondas } from "./rondas";
 import { SonidoDeLaApp, type NotaQueSuena } from "./sonido";
 import { resumenDelSolo, textoDeTipo, textoEnReposo } from "./textos";
 import {
+  eventosDeFrase,
+  MAX_FRASES,
+  mismaFrase,
+  nombreDeFrase,
+  notasDeFrase,
+} from "@/estado/frases";
+import {
   Tocada,
   avisosDelPaso,
   vePregunta,
@@ -1336,7 +1343,7 @@ export function iniciarZapada() {
       }
     },
     guardarRiff: (nombre) => {
-      const n = ER.guardar(nombre);
+      const n = ER.guardar(nombre, S.song.n);
       guardar();
       publicarRiff();
       textoDe("texto").textContent = `Guardado en este navegador como ${n}.`;
@@ -1361,6 +1368,80 @@ export function iniciarZapada() {
       guardar();
       publicarRiff();
       textoDe("texto").textContent = "El riff volvió a los guardados.";
+    },
+  });
+
+  /* ---------- frases favoritas: src/estado/frases ---------- */
+  registrarAcciones({
+    guardarFrase: () => {
+      if (S.mode != "preg") return;
+      RO.base ??= G.nuevaBase();
+      const notas = notasDeFrase(RO.base);
+      const ya = S.frs.find((f) => mismaFrase(f.notas, notas));
+      if (ya) {
+        decir("Ya estaba", `Esta frase ya está guardada como ${ya.n}.`);
+        return;
+      }
+      if (S.frs.length >= MAX_FRASES) {
+        decir(
+          "No hay más lugar",
+          `Entran ${MAX_FRASES} frases. Borrá alguna desde Mis creaciones.`,
+        );
+        return;
+      }
+      const n = nombreDeFrase(S.frs, S.song.n);
+      S.frs = [
+        {
+          id: nuevoId(),
+          n,
+          creada: Date.now(),
+          cancion: copia(),
+          bpm: S.bpm,
+          notas,
+        },
+        ...S.frs,
+      ];
+      guardar();
+      decir("Frase guardada", `${n}. La encontrás en Mis creaciones.`);
+    },
+    abrirFrase: (id) => {
+      const f = S.frs.find((x) => x.id == id);
+      if (!f) return;
+      if (TOC.corriendo) parar();
+      // las notas están en el tono de su canción: si era otra, vuelve esa
+      const otra =
+        S.song.n != f.cancion.n ||
+        S.song.c.join(" ") != f.cancion.c.join(" ") ||
+        S.song.k.r != f.cancion.k.r;
+      if (otra) {
+        recordar();
+        abrir(S, f.cancion);
+        sel = 0;
+        G.bo = 0;
+        ofrecer("cancion");
+      }
+      S.bpm = f.bpm;
+      S.mode = "preg";
+      guardar();
+      sincronizar();
+      rehacer();
+      RO.base = eventosDeFrase(f);
+      RO.fase = 0;
+      RO.repetir = true;
+      barra();
+      callar();
+      quieta();
+      compasesArriba();
+      mostrarTablatura();
+      dibujarMastil();
+      decir(
+        f.n,
+        otra
+          ? "Volvió su canción (con Deshacer, la de antes). Se repite hasta que apagues Repetir esta frase."
+          : "Se repite hasta que apagues Repetir esta frase. Escuchala y dale a Empezar.",
+      );
+      audio();
+      tocarSola(TL, 15 / S.bpm);
     },
   });
 

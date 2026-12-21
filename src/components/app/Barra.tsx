@@ -8,6 +8,7 @@
  */
 import {
   CircleHelp,
+  Library,
   Ellipsis,
   Minimize2,
   Metronome,
@@ -56,6 +57,12 @@ const HERRAMIENTAS = [
     icono: <Mic />,
   },
   { id: "bt", nombre: "Afinador", corto: "Afinador", icono: <Diapason /> },
+  {
+    id: "bl",
+    nombre: "Mis creaciones",
+    corto: "Creaciones",
+    icono: <Library />,
+  },
   { id: "bh", nombre: "Ayuda", corto: "Ayuda", icono: <CircleHelp /> },
   {
     id: "bs",
@@ -67,6 +74,7 @@ const HERRAMIENTAS = [
 
 const PANELES: Partial<Record<string, PanelId>> = {
   bt: "pt1",
+  bl: "pm1",
   bh: "ph1",
   bs: "ps1",
 };
