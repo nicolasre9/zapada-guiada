@@ -25,6 +25,7 @@ import {
   type RefObject,
 } from "react";
 
+import { LineaSolo } from "@/components/solo/LineaSolo";
 import { Pentagrama, TecnicaQueSuena } from "@/components/tablatura/Tablatura";
 import {
   ALTO_RENGLON,
@@ -53,8 +54,12 @@ import { cn } from "@/lib/utils";
 
 import { Barra } from "./Barra";
 
-/** El alto de la fila: siempre el mismo, con barra para desplazarla o sin ella. */
+/**
+ * El alto de la fila: siempre el mismo, con barra para desplazarla o sin ella.
+ * Mientras no hay nada anotado, plegada: el mástil gana ese lugar.
+ */
 const FILA = "h-[160px]";
+const FILA_VACIA = "h-16";
 
 /** ¿Este modo tiene la tablatura en el bloque de abajo? */
 export const conFila = (modo: Modo) =>
@@ -64,6 +69,11 @@ export function Muelle() {
   const modo = useZapada((s) => s.mode);
   const flo = useZapada((s) => s.flo);
   const frase = useTablatura((s) => s.visible);
+  const vivo = useRegistro((s) => !!s.vivo);
+  const ultima = useRegistro((s) => !!s.toma);
+  // lo mismo que decide LoQueSeToca: ¿hay algo para mostrar en la fila?
+  const conFrase = modo != "libre" && frase;
+  const vacia = !conFrase && !vivo && !(modo == "libre" && ultima);
   const caja = useRef<HTMLElement>(null);
   const barra = useRef<HTMLDivElement>(null);
 
@@ -99,6 +109,7 @@ export function Muelle() {
       className="fixed inset-x-0 bottom-0 z-4 border-t border-line bg-deep shadow-[0_-8px_24px_#0006] baja:static"
     >
       <div className="in">
+        {modo == "solo" && <LineaSolo />}
         <div className="flex items-center gap-2 pt-2 pb-1">
           <Mensaje />
           <Deshacer />
@@ -106,12 +117,8 @@ export function Muelle() {
           {conFila(modo) && <BotonTablatura />}
         </div>
         {flo && conFila(modo) && (
-          <div id="tf" className={FILA}>
-            {modo != "libre" && frase ? (
-              <Pentagrama fondo="var(--deep)" />
-            ) : (
-              <LoQueSeToca />
-            )}
+          <div id="tf" className={vacia ? FILA_VACIA : FILA}>
+            {conFrase ? <Pentagrama fondo="var(--deep)" /> : <LoQueSeToca />}
           </div>
         )}
       </div>
@@ -346,17 +353,11 @@ const TEXTO_DEL_SVG = {
   fill: "#fff",
 } as const;
 
+/** La fila plegada: solo el aviso, entre dos rayas de cuerda. */
 function Vacia({ texto }: { texto: string }) {
   return (
-    <div className="relative">
-      <svg
-        aria-hidden="true"
-        className="block w-full opacity-60"
-        height={ALTO_RENGLON}
-      >
-        <Cuerdas ancho="100%" />
-      </svg>
-      <p className="absolute inset-0 m-auto h-fit max-w-[52ch] bg-deep px-4 py-2 text-center text-[15px] text-soft">
+    <div className="flex h-full items-center border-y border-dashed border-[#55797f]/60">
+      <p className="mx-auto max-w-[60ch] px-4 text-center text-[15px] leading-snug text-soft max-[620px]:text-sm">
         {texto}
       </p>
     </div>

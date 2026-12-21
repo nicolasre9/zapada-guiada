@@ -21,6 +21,14 @@ const QUIEN = [
   ["ej", "Ejemplo"],
 ] as const;
 
+/** Qué pasa con cada opción de quién toca, antes de empezar. */
+export const SOBRE_QUIEN: Record<(typeof QUIEN)[number][0], string> = {
+  yo: "Tocás vos todo el solo: la banda acompaña y el mapa te muestra las notas de cada parte.",
+  turno:
+    "Dos compases toca la página y dos vos: escuchás una idea y la contestás.",
+  ej: "La página toca el solo entero, para escucharlo antes de probar.",
+};
+
 const DURACION = [
   [0, "20 compases"],
   [1, "32 compases"],
@@ -65,6 +73,7 @@ export function MapaSolo() {
           onCambio={(v) => cambiar({ len: v })}
         />
       </div>
+      <p className="mt-2 text-[15px] text-soft">{SOBRE_QUIEN[who]}</p>
       <svg
         id="arc"
         ref={lienzo}

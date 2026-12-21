@@ -8,13 +8,21 @@
  */
 import {
   CircleHelp,
+  Ellipsis,
   Metronome,
   Mic,
   Play,
   SlidersHorizontal,
   Square,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Popover } from "radix-ui";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import { alternarAyuda } from "@/components/ayuda/abrir";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -69,6 +77,7 @@ export function Barra() {
   // lo que cambia el ancho de los controles a mano (ver AMano.tsx)
   const dif = useZapada((s) => s.dif + ":" + s.lvl + ":" + s.df.n);
   const ancho = useZapada((s) => String(s.bpm).length);
+  const compacta = useCompacta();
 
   // las herramientas llevan su nombre si entra en la fila, en cualquier modo;
   // si no, solo el ícono, y el nombre aparece al pasar el mouse o al enfocarlas
@@ -79,18 +88,87 @@ export function Barra() {
     medida,
     cabe: conTexto,
     apretada,
-  } = useConTexto([modo, demo, otra, repetir, dif, ancho]);
+  } = useConTexto(compacta, [modo, demo, otra, repetir, dif, ancho]);
+
+  // tempo, nivel y mástil primero; después, los botones del modo
+  const controles = (
+    <>
+      <AMano />
+      {demo.visible && (
+        <Button
+          type="button"
+          id="demo"
+          variant="campo"
+          size="pildora"
+          className={INTERRUPTOR}
+          aria-pressed={!!demo.activo}
+          onClick={() => acciones.demo()}
+        >
+          {demo.texto}
+        </Button>
+      )}
+      {otra.visible && (
+        <Button
+          type="button"
+          id="next"
+          variant="campo"
+          size="pildora"
+          onClick={() => acciones.otra()}
+        >
+          {otra.texto}
+        </Button>
+      )}
+      {repetir.visible && (
+        <Button
+          type="button"
+          id="hold"
+          variant="campo"
+          size="pildora"
+          className={INTERRUPTOR}
+          aria-pressed={!!repetir.activo}
+          onClick={() => acciones.repetir()}
+        >
+          {repetir.texto}
+        </Button>
+      )}
+      {modo == "libre" && (
+        <Button
+          type="button"
+          id="clic"
+          variant="borde"
+          size="pildora"
+          aria-pressed={clic}
+          onClick={() => cambiar({ clic: !clic })}
+        >
+          <Metronome />
+          Metrónomo
+        </Button>
+      )}
+      {(modo == "base" || modo == "riff") && (
+        <Button
+          type="button"
+          id="zap"
+          variant="borde"
+          size="pildora"
+          onClick={() => acciones.zapar()}
+        >
+          Zapar encima
+        </Button>
+      )}
+    </>
+  );
 
   return (
     <div
       id="bar"
       ref={raiz}
+      data-compacta={compacta || undefined}
       role="group"
       aria-label="Botones"
       className={cn(
-        "relative in flex items-center gap-2.5 py-2.5 max-[940px]:flex-wrap max-[620px]:gap-y-2 max-[620px]:py-2 baja:flex-nowrap",
-        // no entra en una fila (aunque la pantalla sea ancha): dos filas,
-        // como en una pantalla angosta
+        // a 360 px tiene que entrar todo: menos aire a los costados y entre grupos
+        "relative in flex items-center gap-2.5 py-2.5 max-[620px]:gap-2 max-[620px]:py-2 max-[400px]:gap-1.5 max-[400px]:px-3",
+        // no entra en una fila: los del medio van en una segunda fila
         apretada && "flex-wrap gap-y-2",
       )}
     >
@@ -101,7 +179,7 @@ export function Barra() {
         variant="coral"
         size="pildora-lg"
         className={cn(
-          "max-[940px]:order-[-2] max-[620px]:min-w-0 max-[620px]:px-4",
+          "max-[620px]:min-w-0 max-[620px]:shrink max-[620px]:px-4 max-[400px]:px-3.5 max-[400px]:text-base max-[400px]:[&>svg]:hidden",
           apretada && "order-[-2]",
         )}
         onClick={() => acciones.tocar()}
@@ -110,85 +188,29 @@ export function Barra() {
         {tocar == "Parar" && <Square className="fill-current" />}
         {tocar}
       </Button>
-      {/* en pantallas angostas, Empezar y las herramientas van en la primera
-            fila y estos en la segunda, que se desplaza si no entran */}
-      <div
-        ref={medio}
-        className={cn(
-          "flex items-center gap-2.5 max-[940px]:-m-1 max-[940px]:basis-[calc(100%+8px)] max-[940px]:[scrollbar-width:none] max-[940px]:overflow-x-auto max-[940px]:p-1 baja:order-none baja:flex-1 baja:basis-0",
-          apretada &&
-            "-m-1 basis-[calc(100%+8px)] [scrollbar-width:none] overflow-x-auto p-1",
-        )}
-      >
-        {/* tempo, nivel y mástil: primero, así en el celular se ven sin
-            desplazar la fila */}
-        <AMano />
-        {demo.visible && (
-          <Button
-            type="button"
-            id="demo"
-            variant="campo"
-            size="pildora"
-            className={INTERRUPTOR}
-            aria-pressed={!!demo.activo}
-            onClick={() => acciones.demo()}
-          >
-            {demo.texto}
-          </Button>
-        )}
-        {otra.visible && (
-          <Button
-            type="button"
-            id="next"
-            variant="campo"
-            size="pildora"
-            onClick={() => acciones.otra()}
-          >
-            {otra.texto}
-          </Button>
-        )}
-        {repetir.visible && (
-          <Button
-            type="button"
-            id="hold"
-            variant="campo"
-            size="pildora"
-            className={INTERRUPTOR}
-            aria-pressed={!!repetir.activo}
-            onClick={() => acciones.repetir()}
-          >
-            {repetir.texto}
-          </Button>
-        )}
-        {modo == "libre" && (
-          <Button
-            type="button"
-            id="clic"
-            variant="borde"
-            size="pildora"
-            aria-pressed={clic}
-            onClick={() => cambiar({ clic: !clic })}
-          >
-            <Metronome />
-            Metrónomo
-          </Button>
-        )}
-        {(modo == "base" || modo == "riff") && (
-          <Button
-            type="button"
-            id="zap"
-            variant="borde"
-            size="pildora"
-            onClick={() => acciones.zapar()}
-          >
-            Zapar encima
-          </Button>
-        )}
-      </div>
+      {compacta ? (
+        // en el celular, la tableta o acostado: todo lo del medio va en Más
+        <div ref={medio} className="flex flex-none">
+          <Mas>{controles}</Mas>
+        </div>
+      ) : (
+        // en la pantalla grande, en la fila; si no entra, en una segunda fila
+        // que se desplaza
+        <div
+          ref={medio}
+          className={cn(
+            "flex items-center gap-2.5",
+            apretada &&
+              "-m-1 basis-[calc(100%+8px)] [scrollbar-width:none] overflow-x-auto p-1",
+          )}
+        >
+          {controles}
+        </div>
+      )}
       <div
         id="tools"
         className={cn(
-          "ml-auto flex gap-2 max-[940px]:order-[-1] max-[620px]:gap-1.5 baja:order-1",
+          "ml-auto flex gap-2 max-[620px]:gap-1.5 max-[400px]:gap-1",
           apretada && "order-[-1]",
         )}
       >
@@ -261,7 +283,7 @@ export function Barra() {
  * en una pantalla angosta. Se vuelve a medir al cambiar el ancho o los
  * botones (`cambios`).
  */
-function useConTexto(cambios: unknown[]) {
+function useConTexto(compacta: boolean, cambios: unknown[]) {
   const raiz = useRef<HTMLDivElement>(null);
   const play = useRef<HTMLButtonElement>(null);
   const medio = useRef<HTMLDivElement>(null);
@@ -287,14 +309,11 @@ function useConTexto(cambios: unknown[]) {
       const herramientas = medida.current.children.length;
       const soloIconos = herramientas * 48 + (herramientas - 1) * 8;
       const juntos = play.current.offsetWidth + hueco + delMedio + hueco;
-      const ap = juntos + soloIconos > ancho;
-      setApretada(ap);
-      // en dos filas (por ser angosta o por no entrar), los del medio van
-      // abajo y las herramientas comparten la fila con Empezar; en una
-      // pantalla baja siempre van en una fila, con los del medio desplazables
-      const enDos =
-        (ap || matchMedia("(max-width: 940px)").matches) &&
-        !matchMedia("(max-height: 560px)").matches;
+      // compacta, lo del medio es solo el botón Más: siempre en una fila
+      const compacta = b.hasAttribute("data-compacta");
+      const enDos = !compacta && juntos + soloIconos > ancho;
+      setApretada(enDos);
+      // en dos filas, las herramientas comparten la fila con Empezar
       const usado = enDos ? play.current.offsetWidth + hueco : juntos;
       setCabe(usado + medida.current.offsetWidth <= ancho);
     };
@@ -303,7 +322,7 @@ function useConTexto(cambios: unknown[]) {
     return () => ro.disconnect();
   }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => medir.current(), cambios);
+  useLayoutEffect(() => medir.current(), [compacta, ...cambios]);
   return { raiz, play, medio, medida, cabe, apretada };
 }
 
@@ -321,5 +340,58 @@ function Diapason(): ReactNode {
     >
       <path d="M8 3v6a4 4 0 0 0 8 0V3M12 13v8" />
     </svg>
+  );
+}
+
+/** Pantalla angosta (hasta 940 px) o baja (teléfono acostado). */
+const COMPACTA = "(max-width: 940px), (max-height: 560px)";
+
+/** ¿La barra va compacta, con lo del medio en Más? Sigue al tamaño. */
+function useCompacta() {
+  return useSyncExternalStore(
+    (f) => {
+      const m = matchMedia(COMPACTA);
+      m.addEventListener("change", f);
+      return () => m.removeEventListener("change", f);
+    },
+    () => matchMedia(COMPACTA).matches,
+    () => false,
+  );
+}
+
+/**
+ * En una pantalla compacta: el botón Más abre, desde abajo, una hoja con el
+ * tempo, el nivel, el mástil y los botones del modo. Queda abierta mientras
+ * se usa (para ver qué se prendió); se cierra tocando afuera, con Escape o
+ * con el mismo botón.
+ */
+function Mas({ children }: { children: ReactNode }) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <Button
+          type="button"
+          id="mas"
+          variant="borde"
+          size="pildora"
+          className="max-[400px]:w-11 max-[400px]:px-0"
+        >
+          <Ellipsis aria-hidden />
+          <span className="max-[400px]:sr-only">Más</span>
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          side="top"
+          align="center"
+          sideOffset={10}
+          collisionPadding={8}
+          aria-label="Más controles"
+          className="z-30 flex w-[min(600px,calc(100vw-16px))] flex-wrap items-center gap-2.5 rounded-2xl bg-deep p-3.5 shadow-[0_-10px_40px_#000a] ring-1 ring-line"
+        >
+          {children}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
