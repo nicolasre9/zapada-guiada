@@ -57,11 +57,11 @@ import { cn } from "@/lib/utils";
 import { Barra } from "./Barra";
 
 /**
- * El alto de la fila: siempre el mismo, con barra para desplazarla o sin ella.
- * Mientras no hay nada anotado, plegada: el mástil gana ese lugar.
+ * El alto de la fila: siempre el mismo, con barra para desplazarla o sin ella,
+ * y también vacía. Si se plegara mientras no hay nada anotado, al empezar a
+ * anotar el bloque crecería y el mástil saltaría justo cuando vas a tocar.
  */
 const FILA = "h-[160px]";
-const FILA_VACIA = "h-16";
 
 /** ¿Este modo tiene la tablatura en el bloque de abajo? */
 export const conFila = (modo: Modo) =>
@@ -71,12 +71,8 @@ export function Muelle() {
   const modo = useZapada((s) => s.mode);
   const flo = useZapada((s) => s.flo);
   const frase = useTablatura((s) => s.visible);
-  const vivo = useRegistro((s) => !!s.vivo);
-  const ultima = useRegistro((s) => !!s.toma);
   const foco = usePantalla((s) => s.foco);
-  // lo mismo que decide LoQueSeToca: ¿hay algo para mostrar en la fila?
   const conFrase = modo != "libre" && frase;
-  const vacia = !conFrase && !vivo && !(modo == "libre" && ultima);
   const caja = useRef<HTMLElement>(null);
   const barra = useRef<HTMLDivElement>(null);
 
@@ -114,18 +110,25 @@ export function Muelle() {
       <div className="in">
         {/* en concentración, de este bloque quedan la tablatura y Empezar */}
         {modo == "solo" && !foco && <LineaSolo />}
+        {/* si al lado de los botones el mensaje queda angosto (el celular,
+            una tableta), va en su propio renglón y los botones debajo */}
         <div
-          className={cn("flex items-center gap-2 pt-2 pb-1", foco && "hidden")}
+          className={cn(
+            "flex flex-wrap items-center gap-x-2 gap-y-1.5 pt-2 pb-1",
+            foco && "hidden",
+          )}
         >
           <Mensaje />
-          <Deshacer />
-          {modo == "libre" && <BotonesDelRegistro />}
-          {modo == "preg" && <BotonGuardarFrase />}
-          {conFila(modo) && <BotonTablatura />}
-          {conFila(modo) && <BotonConcentracion />}
+          <div className="ml-auto flex items-center gap-2 empty:hidden">
+            <Deshacer />
+            {modo == "libre" && <BotonesDelRegistro />}
+            {modo == "preg" && <BotonGuardarFrase />}
+            {conFila(modo) && <BotonTablatura />}
+            {conFila(modo) && <BotonConcentracion />}
+          </div>
         </div>
         {flo && conFila(modo) && (
-          <div id="tf" className={vacia ? FILA_VACIA : FILA}>
+          <div id="tf" className={FILA}>
             {conFrase ? <Pentagrama fondo="var(--deep)" /> : <LoQueSeToca />}
           </div>
         )}
@@ -141,9 +144,10 @@ export function Muelle() {
 }
 
 /**
- * Lo que dice la página, en un renglón arriba de la tablatura. Tiene lugar
- * para dos líneas (tres en el celular), así el mástil no cambia de alto
- * cuando cambia el texto.
+ * Lo que dice la página, en un renglón arriba de la tablatura. Tiene siempre
+ * el alto de dos líneas, así el mástil no cambia de alto cuando cambia el
+ * texto; si no entra, se corta y "más" lo muestra entero encima, sin empujar
+ * nada.
  */
 function Mensaje() {
   const titulo = usePantalla((s) => s.titulo);
@@ -155,19 +159,45 @@ function Mensaje() {
   // consigna, un turno, una toma guardada), no cada comentario de una nota
   const [anuncio, setAnuncio] = useState({ titulo, texto });
   if (anuncio.titulo != titulo) setAnuncio({ titulo, texto });
+  const [cortado, abierto, setAbierto, parrafo] = useCortado(titulo + texto);
+  const todo = (ids: boolean) => (
+    <>
+      <b id={ids ? "s1" : undefined} className="mr-2 font-semibold text-moon">
+        {titulo}
+      </b>
+      <span id={ids ? "s2" : undefined} className="text-ink/90">
+        {texto}
+      </span>
+    </>
+  );
   return (
     <div
       id="say"
-      className="flex min-h-11 flex-1 items-center gap-4 text-[15px] leading-[1.4] max-[620px]:min-h-[60px] max-[620px]:text-sm"
+      className="relative flex h-11 min-w-[min(100%,26rem)] flex-1 items-center gap-4 text-[15px] leading-[1.4] max-[620px]:h-10 max-[620px]:text-sm"
     >
-      <p className="max-w-none flex-1">
-        <b id="s1" className="mr-2 font-semibold text-moon">
-          {titulo}
-        </b>
-        <span id="s2" className="text-ink/90">
-          {texto}
-        </span>
+      <p ref={parrafo} className="line-clamp-2 max-w-none flex-1">
+        {todo(true)}
       </p>
+      {cortado && (
+        <button
+          type="button"
+          aria-expanded={abierto}
+          aria-controls="say-todo"
+          className="shrink-0 self-end rounded-full px-1.5 text-sm font-semibold text-moon underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-white"
+          onClick={() => setAbierto(!abierto)}
+        >
+          {abierto ? "menos" : "más"}
+        </button>
+      )}
+      {cortado && abierto && (
+        // encima del bloque, para no agrandarlo (ni achicar el mástil)
+        <p
+          id="say-todo"
+          className="absolute inset-x-0 bottom-full z-10 mb-2 max-w-none rounded-xl bg-deep px-3.5 py-2.5 shadow-lg ring-1 ring-line"
+        >
+          {todo(false)}
+        </p>
+      )}
       <p aria-live="polite" className="sr-only">
         {anuncio.titulo && `${anuncio.titulo}. ${anuncio.texto}`}
       </p>
@@ -178,6 +208,31 @@ function Mensaje() {
       )}
     </div>
   );
+}
+
+/**
+ * ¿El párrafo no entra en sus dos líneas? Se mide cada vez que cambia el
+ * texto o el ancho. Lo abierto se cierra al cambiar el texto.
+ */
+function useCortado(clave: string) {
+  const parrafo = useRef<HTMLParagraphElement>(null);
+  const [cortado, setCortado] = useState(false);
+  const [abierto, setAbierto] = useState(false);
+  const [antes, setAntes] = useState(clave);
+  if (antes != clave) {
+    setAntes(clave);
+    setAbierto(false);
+  }
+  useLayoutEffect(() => {
+    const p = parrafo.current;
+    if (!p) return;
+    const medir = () => setCortado(p.scrollHeight > p.clientHeight + 1);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(p);
+    return () => ro.disconnect();
+  }, [clave]);
+  return [cortado, abierto, setAbierto, parrafo] as const;
 }
 
 /** Un rato después de perder algo (una canción, un riff guardado): recuperarlo. */
@@ -404,7 +459,7 @@ const TEXTO_DEL_SVG = {
   fill: "#fff",
 } as const;
 
-/** La fila plegada: solo el aviso, entre dos rayas de cuerda. */
+/** La fila sin nada anotado: solo el aviso, entre dos rayas de cuerda. */
 function Vacia({ texto }: { texto: string }) {
   return (
     <div className="flex h-full items-center border-y border-dashed border-[#55797f]/60">

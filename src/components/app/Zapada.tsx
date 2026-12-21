@@ -49,31 +49,23 @@ const useLista = () =>
  * instante los valores por defecto (otro modo, otra canción).
  */
 /**
- * El alto de la escena: donde se toca sobre el mástil, todo lo que deja libre
- * el bloque de abajo (`--muelle` la mide Muelle.tsx), menos una franja para
- * que asome lo que sigue en la página; en el editor de la canción, una
- * franja, y en Riffs, un mástil bajo con las notas del riff (lo justo para que
- * la tablatura y sus controles sigan a mano).
+ * El alto de la escena. En Libre, Frases y Solo (y en concentración), el
+ * mismo: todo lo que deja libre el bloque de abajo (`--muelle` la mide
+ * Muelle.tsx, que tiene siempre el mismo alto), así las cuerdas no cambian de
+ * lugar al empezar ni al pasar de un modo a otro. En el editor de la canción,
+ * una franja, y en Riffs, un mástil bajo con las notas del riff (lo justo para
+ * que la tablatura y sus controles sigan a mano).
  */
 const ALTO_PARA_TOCAR =
-  "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)_-_60px),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
+  "h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,330px)),860px)]";
 const ALTO_FRANJA = "h-[176px] max-[620px]:h-[196px]";
 const ALTO_RIFF =
   "h-[clamp(236px,calc(100svh_-_470px),320px)] max-[620px]:h-[260px]";
-/**
- * En Libre la escena llena todo lo libre: a las tomas se llega con su botón
- * (Muelle.tsx), así que no hace falta que asomen cortadas.
- */
-const ALTO_LIBRE =
-  "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
 
 /** El alto de la escena según el modo (antes de cargar, el de tocar). */
 function altoDeLaEscena(listo: boolean, modo: Modo, foco: boolean) {
-  if (!listo) return ALTO_PARA_TOCAR;
-  // en concentración no hay nada abajo que tenga que asomar
-  if (modo == "libre" || foco) return ALTO_LIBRE;
-  if (modo == "riff") return ALTO_RIFF;
-  return conFila(modo) ? ALTO_PARA_TOCAR : ALTO_FRANJA;
+  if (!listo || foco || conFila(modo)) return ALTO_PARA_TOCAR;
+  return modo == "riff" ? ALTO_RIFF : ALTO_FRANJA;
 }
 
 export function Zapada() {
