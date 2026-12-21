@@ -473,9 +473,10 @@ function FilaEnVivo({ vivo }: { vivo: EnVivo }) {
 /** Con la banda parada: la toma entera, en una fila que se desplaza. */
 function FilaParada({ toma }: { toma: Toma }) {
   const [caja, ancho] = useAncho();
+  const nn = useZapada((s) => s.nn);
   const nombres = useMemo(
-    () => formasDeLaCancion(toma.cancion).map((v) => v[0]),
-    [toma.cancion],
+    () => formasDeLaCancion(toma.cancion, nn).map((v) => v[0]),
+    [toma.cancion, nn],
   );
   const d = useMemo(
     () =>

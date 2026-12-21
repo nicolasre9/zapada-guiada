@@ -14,7 +14,7 @@ describe("digitaciones", () => {
   });
 
   it("ningún acorde rompe versiones() (antes Cmaj7#11 dejaba la app sin cargar)", () => {
-    const { cifrado } = notacionDe({ r: 0, mo: "mayor" });
+    const { cifrado } = notacionDe({ r: 0, mo: "mayor" }, "c");
     const full = [0, 2, 4, 5, 7, 9, 11];
     for (const id of TODOS)
       expect(() => versiones(id, full, cifrado), id).not.toThrow();
@@ -24,7 +24,7 @@ describe("digitaciones", () => {
     const [v] = versiones(
       "0:jl",
       [0, 2, 4, 6, 7, 9, 11],
-      notacionDe({ r: 0, mo: "mayor" }).cifrado,
+      notacionDe({ r: 0, mo: "mayor" }, "c").cifrado,
     );
     expect(v[0]).toBe("Cmaj7#11");
     expect([v[1], v[2]]).toEqual(forma("0:j"));

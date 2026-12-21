@@ -1,6 +1,8 @@
 /*
  * Las ayudas de Canción, para quien no sabe de música: qué es cada cosa y qué
  * conviene probar. Se abren con el signo de pregunta al lado de cada título.
+ * Las notas y los acordes van entre llaves, en Do Re Mi: se muestran en el
+ * sistema elegido (ver conNotas).
  */
 import type { CalidadId, GeneroId, ModoId } from "@/core";
 
@@ -17,7 +19,7 @@ export const AYUDAS = {
     titulo: "Acordes",
     que: "Un acorde son varias notas que suenan juntas. La lista dice cuál toca la banda en cada compás (cuatro tiempos) y, al terminar, vuelve a empezar. La guitarra elige sus notas según el acorde que suena.",
     probar: [
-      "Con cuatro acordes ya hay canción: Am F C G funciona siempre.",
+      "Con cuatro acordes ya hay canción: {Lam} {Fa} {Do} {Sol} funciona siempre.",
       "Una m chica quiere decir menor: más triste. Sin nada, mayor: más alegre.",
       "Si empezás y terminás con el mismo acorde, suena resuelto.",
     ],
@@ -27,7 +29,7 @@ export const AYUDAS = {
     que: "Es la nota que suena a “casa”: donde todo descansa. Al elegir otra, se mudan juntos los acordes y la guitarra. Es la misma canción, más aguda o más grave.",
     probar: [
       "Si no sabés cuál va, dejalo en Detectar: sale de los acordes.",
-      "La, Mi y Re son cómodos en la guitarra.",
+      "{La}, {Mi} y {Re} son cómodos en la guitarra.",
       "Cambialo para cantar más cómodo o para igualar una grabación.",
     ],
   },
@@ -36,7 +38,7 @@ export const AYUDAS = {
     que: "Son las notas que usa la guitarra para improvisar sobre esos acordes. Cambia el ánimo del solo, no los acordes: por eso, si no combinan, suena desafinado.",
     probar: [
       "Menor para algo triste o intenso; mayor para algo luminoso.",
-      "Blues si los acordes son todos de séptima, como A7 D7 E7.",
+      "Blues si los acordes son todos de séptima, como {La7} {Re7} {Mi7}.",
       "Si algo suena raro, poné el tono en Detectar: elige la escala sola.",
     ],
   },
@@ -75,7 +77,7 @@ export const AYUDAS = {
   },
   fundamental: {
     titulo: "Fundamental",
-    que: "La nota que le da el nombre al acorde y la que toca el bajo. En Am es La (A); en C, Do.",
+    que: "La nota que le da el nombre al acorde y la que toca el bajo. En {Lam} es {La}; en {Do}, {Do}.",
     probar: [
       "Los acordes de los botones de arriba ya combinan con tu canción. Usá esto cuando busques uno de afuera.",
       "Un acorde de afuera sorprende: con uno por vuelta alcanza.",

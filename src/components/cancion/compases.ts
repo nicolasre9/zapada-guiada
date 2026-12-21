@@ -12,6 +12,7 @@ import {
   md,
   nombreAcorde,
   notacionDe,
+  type Sistema,
   pega,
   propios,
   siente,
@@ -30,9 +31,12 @@ export const MAX_COMPASES = 32;
 export const escalaDe = (k: Tono) => MODOS[k.mo].f.map((x) => md(x + k.r));
 
 /** Las formas de tocar el acorde de cada compás (la simple y quizás otra). */
-export function formasDe(s: Pick<Tema, "c" | "k">): Version[][] {
+export function formasDe(
+  s: Pick<Tema, "c" | "k">,
+  sistema: Sistema,
+): Version[][] {
   const escala = escalaDe(s.k);
-  const cifrado = notacionDe(s.k).cifrado;
+  const cifrado = notacionDe(s.k, sistema).cifrado;
   const m = new Map<AcordeId, Version[]>();
   return s.c.map((id) => {
     if (!m.has(id)) m.set(id, versiones(id, escala, cifrado));
@@ -90,11 +94,15 @@ const yy = (l: string[]) =>
   l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " y " + l.at(-1);
 
 /** Qué hace sentir el acorde del compás y qué notas comparte con el anterior. */
-export function textoDelAcorde(s: Pick<Tema, "c" | "k">, sel: number) {
+export function textoDelAcorde(
+  s: Pick<Tema, "c" | "k">,
+  sel: number,
+  sistema: Sistema,
+) {
   const N = s.c.length;
   const me = s.c[sel];
   const pv = s.c[(sel + N - 1) % N];
-  const { notas, cifrado } = notacionDe(s.k);
+  const { notas, cifrado } = notacionDe(s.k, sistema);
   const A = acorde(me);
   const B = acorde(pv);
   const com = A.t

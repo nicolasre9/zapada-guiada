@@ -33,6 +33,7 @@ import {
   md,
   moverMano,
   nombreAcorde,
+  conNotas,
   notacionDe,
   nuevoRiff,
   semilla,
@@ -153,7 +154,7 @@ export function iniciarZapada() {
       },
     }))(acordeBase(id)));
   function ponerNombres(k: Tema["k"]) {
-    const n = notacionDe(k);
+    const n = notacionDe(k, S.nn);
     NOM.splice(0, 12, ...n.notas);
     CI.splice(0, 12, ...n.cifrado);
   }
@@ -596,7 +597,7 @@ export function iniciarZapada() {
       modo: S.mode,
       seccion: SEC[RO.seccion],
       tonica: nombre(tonica()),
-      cancion: S.song,
+      cancion: { ...S.song, t: conNotas(S.song.t ?? "", S.nn) },
     });
     decir(x.titulo, x.texto);
   }
@@ -1071,7 +1072,7 @@ export function iniciarZapada() {
     escucharTema: (v) => {
       const s = temaDe(v, S.mis);
       if (!s || TOC.corriendo) return;
-      const trastes = formasDeLaCancion(s)
+      const trastes = formasDeLaCancion(s, S.nn)
         .slice(0, 4)
         .map((f) => f[1]);
       SO.adelanto(
@@ -1613,7 +1614,7 @@ export function iniciarZapada() {
     audio();
     if (TOC.corriendo) parar();
     pararToma();
-    formasDeLaToma = formasDeLaCancion(t.cancion).map((v) => v[1]);
+    formasDeLaToma = formasDeLaCancion(t.cancion, S.nn).map((v) => v[1]);
     RP.empezar(t);
     const bpm = t.bpm * (lenta ? VELOCIDAD_LENTA : 1);
     M.tempo(bpm);
@@ -1766,6 +1767,19 @@ export function iniciarZapada() {
       esperaDificultad = setTimeout(dificultadNueva, 300);
     }
     if (h("parl") || h("dev")) reabrir();
+    // otros nombres de notas: se vuelve a escribir todo lo que los muestra
+    if (h("nn")) {
+      ponerNombres(S.song.k);
+      formas = {};
+      barra();
+      compasesArriba();
+      mostrarTablatura();
+      mapaDelSolo();
+      if (S.mode == "base") editor();
+      if (S.mode == "riff") publicarRiff();
+      if (!TOC.corriendo) enReposo();
+      dibujarMastil();
+    }
     // lo que se va tocando se guarda con el último tempo y acompañamiento
     if (alGrabar && h("bpm")) alGrabar.bpm = S.bpm;
     if (alGrabar && h("clic")) alGrabar.clic = !!S.clic;

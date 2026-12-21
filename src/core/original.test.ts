@@ -34,7 +34,9 @@ import {
   type Tono,
 } from "./index";
 
-const NOTACION_LA_MENOR = notacionDe({ r: 9, mo: "menor" });
+// el original nombraba las notas en Do Re Mi y los acordes en letras: hoy
+// cada cosa sale del sistema que corresponde
+const NOTACION_LA_MENOR = notacionDe({ r: 9, mo: "menor" }, "c");
 
 describe("núcleo vs. código original", () => {
   it("datos: modos, calidades, digitaciones, géneros, patrones y canciones", () => {
@@ -54,8 +56,9 @@ describe("núcleo vs. código original", () => {
 
   it("notación (bemoles o sostenidos) en los 84 tonos", () => {
     for (const { k, NOM, CI } of fx.nombres) {
-      const n = notacionDe(k as Tono);
-      expect([n.notas, n.cifrado], JSON.stringify(k)).toEqual([NOM, CI]);
+      const notas = notacionDe(k as Tono, "do").notas;
+      const cifrado = notacionDe(k as Tono, "c").cifrado;
+      expect([notas, cifrado], JSON.stringify(k)).toEqual([NOM, CI]);
     }
   });
 
@@ -118,7 +121,7 @@ describe("núcleo vs. código original", () => {
   it("versiones de cada acorde en cada tono", () => {
     let corregidos = 0;
     for (const { k, full, v } of fx.versiones) {
-      const { cifrado } = notacionDe(k as Tono);
+      const { cifrado } = notacionDe(k as Tono, "c");
       for (const [id, esperado] of v as [string, unknown][]) {
         const r = versiones(id, full, cifrado);
         if (esperado !== null) {

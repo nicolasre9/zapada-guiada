@@ -158,7 +158,7 @@ export const CANCIONES: CancionBase[] = [
     4,
     "menor",
     "Em C G Dsus4",
-    "Empieza triste y se abre. El último acorde queda colgado: resolvé en Mi cuando vuelve.",
+    "Empieza triste y se abre. El último acorde queda colgado: resolvé en {Mi} cuando vuelve.",
   ],
   [
     "Promesa",
@@ -175,7 +175,7 @@ export const CANCIONES: CancionBase[] = [
     9,
     "menor",
     "Am F C E",
-    "Drama de balada potente: el Mi del final tira fuerte hacia La.",
+    "Drama de balada potente: el {Mi} del final tira fuerte hacia {La}.",
   ],
   [
     "Garaje",
@@ -207,7 +207,7 @@ export const CANCIONES: CancionBase[] = [
     4,
     "frigio",
     "E5 G5 F5 E5",
-    "Oscuro: el Fa contra el Mi raspa. Usalo como tensión y volvé a casa.",
+    "Oscuro: el {Fa} contra el {Mi} raspa. Usalo como tensión y volvé a casa.",
   ],
   [
     "Ventanas empañadas",

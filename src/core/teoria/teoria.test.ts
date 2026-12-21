@@ -8,6 +8,8 @@ import {
   kind,
   lee,
   leeUno,
+  conNotas,
+  nombresSueltos,
   notacionDe,
   otrosTonos,
   propios,
@@ -86,8 +88,25 @@ describe("tono", () => {
   });
 
   it("nombra con bemoles los tonos que los llevan", () => {
-    expect(notacionDe({ r: 5, mo: "mayor" }).notas[10]).toBe("Sib");
-    expect(notacionDe({ r: 9, mo: "menor" }).notas[10]).toBe("La#");
+    expect(notacionDe({ r: 5, mo: "mayor" }, "do").notas[10]).toBe("Sib");
+    expect(notacionDe({ r: 9, mo: "menor" }, "do").notas[10]).toBe("La#");
+    expect(notacionDe({ r: 5, mo: "mayor" }, "c").notas[10]).toBe("Bb");
+  });
+
+  it("notas y acordes van siempre en el mismo sistema", () => {
+    for (const r of [0, 5, 9])
+      for (const sistema of ["do", "c"] as const) {
+        const n = notacionDe({ r, mo: "mayor" }, sistema);
+        expect(n.cifrado).toEqual(n.notas);
+      }
+    expect(nombresSueltos("c")[4]).toBe("E");
+    expect(nombresSueltos("do")[4]).toBe("Mi");
+  });
+
+  it("traduce las notas marcadas de un texto", () => {
+    const t = "el {Mi} del final tira hacia {La}; {Sib} y {Fa#}";
+    expect(conNotas(t, "do")).toBe("el Mi del final tira hacia La; Sib y Fa#");
+    expect(conNotas(t, "c")).toBe("el E del final tira hacia A; Bb y F#");
   });
 
   it("los acordes propios de Do mayor", () => {

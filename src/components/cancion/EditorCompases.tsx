@@ -132,13 +132,14 @@ export function CompasPorCompas() {
   const suena = useCompas((s) => s.suena);
   const sel = useElegido();
   const N = song.c.length;
-  const formas = formasDe(song);
+  const nn = useZapada((s) => s.nn);
+  const formas = formasDe(song, nn);
   const forma = (b: number) => formaDe(formas[b], song.v[b]);
   const big = N < 5;
   const o = forma(sel);
   const V = formas[sel];
   const { grupos } = elegibles(song, sel);
-  const { notas, cifrado } = notacionDe(song.k);
+  const { notas, cifrado } = notacionDe(song.k, nn);
   const A = acorde(song.c[sel]);
   const otro = (r: number, q: string) =>
     acciones.cambiarAcordeCompas(r + ":" + q);
@@ -244,7 +245,7 @@ export function CompasPorCompas() {
         ))}
       </div>
       <Nota id="chd" className="mt-2.5">
-        {textoDelAcorde(song, sel)}
+        {textoDelAcorde(song, sel, nn)}
       </Nota>
       <div className={FILA}>
         <Button
@@ -426,7 +427,8 @@ export function ManoDerecha() {
   const p = patronDe(song);
   // con la banda tocando se ve el compás que suena; si no, el elegido
   const b = suena && suena.b < song.c.length ? suena.b : sel;
-  const forma = formaDe(formasDe(song)[b], song.v[b]);
+  const nn = useZapada((s) => s.nn);
+  const forma = formaDe(formasDe(song, nn)[b], song.v[b]);
   const pintar = (i: number) => {
     const a = [...p];
     a[i] = a[i] == pincel ? "." : pincel;

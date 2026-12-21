@@ -20,6 +20,7 @@ import {
   lee,
   nombreAcorde,
   notacionDe,
+  type Sistema,
   otrosTonos,
   tonoDe,
   type AcordeId,
@@ -42,8 +43,8 @@ import { BotonAyuda, CampoConAyuda, ConAyuda } from "./BotonAyuda";
  * Los acordes como se escriben, con "x2" para los compases repetidos; con
  * sostenidos o bemoles según el tono.
  */
-export function escrito(s: Pick<Tema, "c" | "k">) {
-  const cifrado = notacionDe(s.k).cifrado;
+export function escrito(s: Pick<Tema, "c" | "k">, sistema: Sistema) {
+  const cifrado = notacionDe(s.k, sistema).cifrado;
   const n = s.c.map((x) => nombreAcorde(acorde(x), cifrado));
   const o: string[] = [];
   for (let i = 0; i < n.length;) {
@@ -56,10 +57,10 @@ export function escrito(s: Pick<Tema, "c" | "k">) {
 }
 
 /** Cuántos compases tiene y en qué tono está (o parece estar). */
-export const infoDe = (s: Tema) =>
+export const infoDe = (s: Tema, sistema: Sistema) =>
   `${s.c.length} ${s.c.length > 1 ? "compases" : "compás"}. ${
     s.a ? "Por los acordes, parece estar en" : "Está en"
-  } ${nombreDelTono(s)}.`;
+  } ${nombreDelTono(s, sistema)}.`;
 
 /** Lo que se avisa al leer lo escrito: un error, o lo que no se entendió. */
 export function avisoDeLectura(texto: string): {
@@ -72,7 +73,7 @@ export function avisoDeLectura(texto: string): {
     return {
       acordes: [],
       error: texto.trim()
-        ? "No encontré acordes ahí. Probá con algo como: Am F C G"
+        ? "No encontré acordes ahí. Probá con algo como: Am F C G o Lam Fa Do Sol"
         : "Escribí al menos un acorde.",
       nota: "",
     };
@@ -91,7 +92,8 @@ export function DatosCancion() {
   const s = useZapada((x) => x.song);
   const ant = useZapada((x) => x.ant);
   const bpm = useZapada((x) => x.bpm);
-  const notas = notacionDe(s.k).notas;
+  const nn = useZapada((x) => x.nn);
+  const notas = notacionDe(s.k, nn).notas;
   return (
     <>
       <div className={cn(FILA, "mt-0")}>
@@ -236,6 +238,7 @@ const CHICO = "h-9 min-h-9 px-3 text-[15px]";
  * improvisar sobre los mismos acordes.
  */
 function Tonos({ s }: { s: Tema }) {
+  const nn = useZapada((x) => x.nn);
   if (desencontrados(s.c, s.k)) {
     const k = tonoDe(s.c);
     return (
@@ -245,8 +248,8 @@ function Tonos({ s }: { s: Tema }) {
       >
         <p className="flex-[1_1_300px] text-[15px]">
           <b>La guitarra y los acordes no combinan.</b> La escala elegida es{" "}
-          {nombreDelTono(s)} y los acordes parecen estar en{" "}
-          {nombreDelTono({ ...s, k })}: puede sonar desafinado.
+          {nombreDelTono(s, nn)} y los acordes parecen estar en{" "}
+          {nombreDelTono({ ...s, k }, nn)}: puede sonar desafinado.
         </p>
         <Button
           type="button"
@@ -254,7 +257,7 @@ function Tonos({ s }: { s: Tema }) {
           size="pildora"
           onClick={() => acciones.cambiarTono("a")}
         >
-          Usar {nombreDelTono({ ...s, k })}
+          Usar {nombreDelTono({ ...s, k }, nn)}
         </Button>
       </div>
     );
@@ -273,7 +276,7 @@ function Tonos({ s }: { s: Tema }) {
           className={CHICO}
           onClick={() => acciones.cambiarTono(k)}
         >
-          {nombreDelTono({ ...s, k })}
+          {nombreDelTono({ ...s, k }, nn)}
         </Button>
       ))}
     </div>
@@ -282,6 +285,7 @@ function Tonos({ s }: { s: Tema }) {
 
 /** Los acordes escritos: se leen un rato después de dejar de escribir. */
 function Acordes({ s }: { s: Tema }) {
+  const nn = useZapada((x) => x.nn);
   const [texto, setTexto] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ error?: string; nota: string }>({
     nota: "",
@@ -316,8 +320,8 @@ function Acordes({ s }: { s: Tema }) {
           spellCheck={false}
           autoComplete="off"
           autoCapitalize="off"
-          value={texto ?? escrito(s)}
-          onFocus={() => setTexto(escrito(s))}
+          value={texto ?? escrito(s, nn)}
+          onFocus={() => setTexto(escrito(s, nn))}
           onChange={(e) => {
             const t = e.target.value;
             setTexto(t);
@@ -337,7 +341,7 @@ function Acordes({ s }: { s: Tema }) {
         />
       </div>
       <Nota className="mt-2.5" aria-live="polite">
-        {aviso.error ?? aviso.nota + infoDe(s)}
+        {aviso.error ?? aviso.nota + infoDe(s, nn)}
       </Nota>
     </>
   );

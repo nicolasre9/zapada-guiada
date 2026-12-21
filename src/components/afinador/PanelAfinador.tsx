@@ -13,7 +13,7 @@ import {
   Segmentado,
 } from "@/components/ajustes/controles";
 import { cn } from "@/lib/utils";
-import { NOTAS_SOSTENIDOS } from "@/core";
+import { conNotas, nombresSueltos, type Sistema } from "@/core";
 import {
   AFINACIONES,
   alturas,
@@ -26,7 +26,9 @@ import { useMicrofono } from "@/estado/microfono";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 
-const OPCIONES = Object.entries(AFINACIONES).map(([k, [n]]) => [k, n] as const);
+/** Las afinaciones, con sus notas en el sistema elegido ("Drop Re" o "Drop D"). */
+const opcionesDe = (nn: Sistema) =>
+  Object.entries(AFINACIONES).map(([k, [n]]) => [k, conNotas(n, nn)] as const);
 
 /** Las rayitas del dial, de -50 a +50 cents. */
 const RAYAS = Array.from({ length: 21 }, (_, k) => {
@@ -46,6 +48,7 @@ export function PanelAfinador() {
   const a = useAfinador((s) => s);
   const puede = useMicrofono((s) => s.puede);
   const guardada = useZapada((s) => s.afin);
+  const nn = useZapada((s) => s.nn);
   const afin = esAfinacion(guardada) ? guardada : "est";
   const A = alturas();
   const ayuda = a.sinMicrofono
@@ -123,7 +126,7 @@ export function PanelAfinador() {
       <Seccion>
         <div id="tcs" className="grid grid-cols-6 gap-1.5">
           {[5, 4, 3, 2, 1, 0].map((i) => {
-            const nota = NOTAS_SOSTENIDOS[A[i] % 12];
+            const nota = nombresSueltos(nn)[A[i] % 12];
             const lista = a.listas.includes(i);
             return (
               <button
@@ -159,7 +162,7 @@ export function PanelAfinador() {
             id="afin"
             etiqueta="Afinación"
             valor={afin}
-            opciones={OPCIONES}
+            opciones={opcionesDe(nn)}
             onCambio={(v) => {
               cambiar({ afin: v });
               cambioDeAfinacion(acciones.afinadorOyendo());
