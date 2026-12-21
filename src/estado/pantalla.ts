@@ -24,6 +24,9 @@ export interface Pantalla {
   despues: string;
   /** Los cuatro compases a la vista y cuál suena. */
   compases: string[];
+  /** Qué número de compás de la canción es cada uno, y cuántos tiene. */
+  numeros: number[];
+  total: number;
   actual: number;
   /** Botón para ver los compases que siguen (su descripción), o null. */
   siguientes: string | null;
@@ -74,6 +77,8 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   acorde: "",
   despues: "",
   compases: [],
+  numeros: [],
+  total: 0,
   actual: 0,
   siguientes: null,
   progreso: -1,

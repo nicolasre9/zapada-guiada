@@ -113,6 +113,29 @@ export function proyectar(u: number, z: number, v: Vista): Punto {
 export const posicionDeNota = (n: { s: number; f: number }, v: Vista) =>
   proyectar(uDeTraste(n.f, v), zDeCuerda(n.s), v);
 
+/**
+ * El primer y el último traste que se ven enteros cuando el mástil se
+ * desliza: los que caen entre x = desde y desde + ancho, con un margen por el
+ * borde desvanecido. null si no se ve ninguno.
+ */
+export function trastesALaVista(
+  v: Vista,
+  desde: number,
+  ancho: number,
+  margen = 20,
+): [number, number] | null {
+  let a: number | null = null;
+  let b = 0;
+  for (let f = v.primerTraste; f <= v.ultimoTraste; f++) {
+    // en la 6ª cuerda, donde está la regla con los números
+    const { x } = posicionDeNota({ s: 6, f }, v);
+    if (x < desde + margen || x > desde + ancho - margen) continue;
+    a ??= f;
+    b = f;
+  }
+  return a == null ? null : [a, b];
+}
+
 /** El ancho mínimo del mástil: si la pantalla es más angosta, se desliza. */
 export const anchoMinimo = (nf: number) => nf * (nf > 10 ? 63 : 70);
 

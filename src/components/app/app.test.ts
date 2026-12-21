@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { textoDe, tiendaPantalla } from "@/estado/pantalla";
 
 import { tarjetaDe } from "./Bienvenida";
-import { avance } from "./Cabecera";
+import { partesDelAcorde } from "./Acorde";
+import { avance, tramoDe } from "./Cabecera";
 import { cuentaDeConsigna, faseDe } from "./SobreElMastil";
 
 describe("cabecera y barra", () => {
@@ -23,6 +24,37 @@ describe("cabecera y barra", () => {
     expect(t.textContent).toBe("Hola, ¿todo bien?");
     textoDe("tocar").textContent = 3;
     expect(tiendaPantalla.getState().tocar).toBe("3");
+  });
+});
+
+describe("qué parte de la canción se ve", () => {
+  it("parada, el tramo; sonando, el compás", () => {
+    expect(tramoDe([1, 2, 3, 4], 12, null)).toBe("Compases 1–4 de 12");
+    expect(tramoDe([5, 6, 7, 8], 12, 1)).toBe("Compás 6 de 12");
+  });
+  it("si se ve entera, nada", () => {
+    expect(tramoDe([1, 2, 3, 4], 4, 0)).toBe("");
+    expect(tramoDe([1, 2, 1, 2], 2, null)).toBe("");
+    expect(tramoDe([], 0, null)).toBe("");
+  });
+  it("si da la vuelta, los dos pedazos", () => {
+    expect(tramoDe([5, 6, 1, 2], 6, null)).toBe("Compases 5–6 y 1–2 de 6");
+    expect(tramoDe([5, 1, 2, 3], 5, null)).toBe("Compases 5 y 1–3 de 5");
+  });
+});
+
+describe("el nombre de un acorde, en partes", () => {
+  it.each([
+    ["Mimadd9", "Mim", "add9"],
+    ["Famaj7", "Fa", "maj7"],
+    ["Sol#m7b5", "Sol#m", "7b5"],
+    ["Lam", "Lam", ""],
+    ["Bbmaj7#11", "Bb", "maj7#11"],
+    ["Dodim", "Do", "dim"],
+    ["Dm7", "Dm", "7"],
+    ["", "", ""],
+  ])("%s", (n, raiz, resto) => {
+    expect(partesDelAcorde(n)).toEqual([raiz, resto]);
   });
 });
 

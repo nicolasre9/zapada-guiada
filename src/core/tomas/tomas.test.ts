@@ -30,6 +30,7 @@ import { punteos, punteosPorSemicorchea } from "./reproduccion";
 import {
   describirNota,
   duracionVecina,
+  enNumeros,
   lugarEnLaToma,
   nombreDeDuracion,
 } from "./textos";
@@ -365,6 +366,16 @@ describe("púas de la toma", () => {
 });
 
 describe("textos de la toma", () => {
+  it("cuenta los compases desde la primera nota", () => {
+    const n = (b: number) => ({ b }) as NotaToma;
+    expect(enNumeros({ notas: [n(50), n(54), n(60)] })).toBe(
+      "3 notas en 1 compás",
+    );
+    expect(enNumeros({ notas: [n(50), n(70)] })).toBe("2 notas en 2 compases");
+    expect(enNumeros({ notas: [n(0)] })).toBe("1 nota en 1 compás");
+    expect(enNumeros({ notas: [] })).toBe("0 notas");
+  });
+
   it("dónde cae cada semicorchea", () => {
     expect(lugarEnLaToma(0)).toBe("compás 1, tiempo 1");
     expect(lugarEnLaToma(22)).toBe("compás 2, tiempo 2 y ½");

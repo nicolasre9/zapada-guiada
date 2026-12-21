@@ -9,6 +9,7 @@ import {
   lee,
   leeUno,
   conNotas,
+  nombreDeTonica,
   nombresSueltos,
   notacionDe,
   otrosTonos,
@@ -50,6 +51,14 @@ describe("cifrado", () => {
     expect(r.mal).toEqual(["zz"]);
     expect(r.c).toHaveLength(17);
     expect(lee("Am x16 F x16 C x16").mas).toBe(true);
+  });
+});
+
+describe("nombres de las tónicas", () => {
+  it("las teclas negras, con sus dos nombres", () => {
+    expect(nombreDeTonica(3, "do")).toBe("Re# / Mib");
+    expect(nombreDeTonica(10, "c")).toBe("A# / Bb");
+    expect(nombreDeTonica(4, "do")).toBe("Mi");
   });
 });
 

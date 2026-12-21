@@ -112,6 +112,8 @@ describe("los compases de arriba", () => {
     });
   it("cuatro, o los que haya", () => {
     expect(c(8).compases).toEqual(["C0", "C1", "C2", "C3"]);
+    expect(c(8).numeros).toEqual([5, 6, 7, 8]);
+    expect(c(8).total).toBe(8);
     expect(c(2, "base").compases).toEqual(["C0", "C1"]);
     expect(c(1, "base").compases).toEqual(["C0"]);
     expect(c(2, "base", true).compases).toHaveLength(4);

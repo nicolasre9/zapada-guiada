@@ -24,6 +24,7 @@ import {
   necesitaCanal,
   posicionDeNota,
   proyectar,
+  trastesALaVista,
   zDeCuerda,
   type VarianteId,
   type Vista,
@@ -71,6 +72,8 @@ export interface MastilProps {
 
 const CUERDAS = ["Mi", "Si", "Sol", "Re", "La", "Mi"];
 const CUERDAS_EN_LETRAS = ["E", "B", "G", "D", "A", "E"];
+/** Con menos alto (la franja del editor, Riffs en el celular) el renglón de trastes aplastaría las cuerdas. */
+const ALTO_CON_VENTANA = 280;
 const ahora = () => performance.now() / 1000;
 const DESCRIPCION =
   "El mástil como un mar: las cuerdas suben donde hay tensión y bajan donde hay reposo";
@@ -101,6 +104,9 @@ export function Mastil(p: MastilProps) {
   const [foco, setFoco] = useState<number | null>(null);
   /** El ancho de todo el mástil, con la columna de las cuerdas si la hay. */
   const [anchoTotal, setAnchoTotal] = useState(0);
+  const [altoTotal, setAltoTotal] = useState(0);
+  /** Si se desliza: qué trastes se ven, "4–8". */
+  const [ventana, setVentana] = useState("");
   const props = useRef(p);
   const superficie = useRef(new Superficie());
   // estado de la animación: amanecer, centro de la zona que sigue, reloj
@@ -115,6 +121,11 @@ export function Mastil(p: MastilProps) {
     anchoTotal > 0 &&
     !p.soloAgua &&
     necesitaCanal(vistaDe({ ancho: anchoTotal, alto: tam.alto }, p));
+
+  const seDesliza =
+    canal &&
+    anchoMinimo(nf) > anchoTotal - CANAL &&
+    altoTotal >= ALTO_CON_VENTANA;
 
   useLayoutEffect(() => {
     props.current = p;
@@ -137,14 +148,17 @@ export function Mastil(p: MastilProps) {
   useEffect(() => {
     const e = raiz.current;
     if (!e) return;
-    const ro = new ResizeObserver(([x]) =>
-      setAnchoTotal(Math.round(x.contentRect.width)),
-    );
+    const ro = new ResizeObserver(([x]) => {
+      setAnchoTotal(Math.round(x.contentRect.width));
+      setAltoTotal(Math.round(x.contentRect.height));
+    });
     ro.observe(e);
     return () => ro.disconnect();
   }, []);
 
-  // si se desliza, un borde desvanecido avisa de qué lado hay más trastes
+  // si se desliza, un borde desvanecido avisa de qué lado hay más trastes, y
+  // abajo se lee cuáles se ven
+  const { primerTraste, ultimoTraste, zurdo } = p;
   useEffect(() => {
     const R = desliza.current;
     const e = raiz.current;
@@ -153,11 +167,17 @@ export function Mastil(p: MastilProps) {
       const max = R.scrollWidth - R.clientWidth;
       e.toggleAttribute("data-izq", R.scrollLeft > 2);
       e.toggleAttribute("data-der", R.scrollLeft < max - 2);
+      const v = trastesALaVista(
+        vistaDe(tam, props.current),
+        R.scrollLeft,
+        R.clientWidth,
+      );
+      setVentana(v ? v.join("–") : "");
     };
     bordes();
     R.addEventListener("scroll", bordes, { passive: true });
     return () => R.removeEventListener("scroll", bordes);
-  }, [tam, nf]);
+  }, [tam, primerTraste, ultimoTraste, zurdo]);
 
   // el lienzo y el cuadro de animación
   useEffect(() => {
@@ -339,6 +359,7 @@ export function Mastil(p: MastilProps) {
       className={cn(s.raiz, p.className)}
       data-variante={p.variante}
       data-canal={canal || undefined}
+      data-ventana={seDesliza || undefined}
       style={{ "--canal": `${CANAL}px` } as CSSProperties}
       data-resalta={p.resalta || undefined}
     >
@@ -425,6 +446,13 @@ export function Mastil(p: MastilProps) {
           <span className={s.bordeIzq} aria-hidden />
           <span className={s.bordeDer} aria-hidden />
         </>
+      )}
+      {listo && seDesliza && ventana && (
+        <p className={s.ventana} aria-hidden>
+          <span className={s.masIzq}>‹</span>
+          Trastes {ventana} · deslizá
+          <span className={s.masDer}>›</span>
+        </p>
       )}
       {listo && (
         <div className={s.cuerdas} aria-hidden>

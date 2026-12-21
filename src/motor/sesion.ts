@@ -27,6 +27,7 @@ import {
   armar as armarRiff,
   crearAzar,
   dedoDe,
+  enNumeros,
   formasDeLaCancion,
   kind,
   manoDeZona,
@@ -1580,8 +1581,6 @@ export function iniciarZapada() {
   /* ---------- lo que se va tocando: se anota siempre y se guarda después ---------- */
   /** Cuántos compases de lo último se publican (lo que entra en la pantalla). */
   const COMPASES_A_LA_VISTA = 10;
-  const enNumeros = (t: Pick<Toma, "notas" | "compases">) =>
-    `${t.notas.length} ${t.notas.length == 1 ? "nota" : "notas"} en ${t.compases} ${t.compases == 1 ? "compás" : "compases"}`;
   const copia = () => JSON.parse(JSON.stringify(S.song)) as Tema;
   /** Empieza a anotar, si en este modo tocás vos (o la página improvisa). */
   function abrirRegistro(st: number) {

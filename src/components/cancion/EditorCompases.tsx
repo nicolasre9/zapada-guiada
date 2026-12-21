@@ -16,6 +16,7 @@ import {
   Plegable,
   Segmentado,
 } from "@/components/ajustes/controles";
+import { Acorde } from "@/components/app/Acorde";
 import { Button } from "@/components/ui/button";
 
 import {
@@ -237,7 +238,7 @@ export function CompasPorCompas() {
                   onClick={() => acciones.cambiarAcordeCompas(c)}
                   className="rounded-[14px] bg-field px-1.5 py-2.5 font-display text-[21px] leading-tight font-normal transition-colors hover:bg-field/75 aria-pressed:bg-moon aria-pressed:text-[#132628]"
                 >
-                  {nombreAcorde(acorde(c), cifrado)}
+                  <Acorde nombre={nombreAcorde(acorde(c), cifrado)} />
                 </button>
               ))}
             </div>

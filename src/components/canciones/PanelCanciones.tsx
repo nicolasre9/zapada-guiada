@@ -14,6 +14,7 @@ import { CAJA, Cuerpo, Nota } from "@/components/ajustes/controles";
 import {
   buscarTemas,
   gruposDeTemas,
+  textoDelTempo,
   type TemaDeLaLista,
 } from "@/components/ajustes/textos";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ export function PanelCanciones() {
   const song = useZapada((s) => s.song);
   const mis = useZapada((s) => s.mis);
   const nn = useZapada((s) => s.nn);
+  const bpm = useZapada((s) => s.bpm);
   const [busqueda, setBusqueda] = useState("");
   const caja = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -115,8 +117,8 @@ export function PanelCanciones() {
       <Cuerpo>
         {!song.id && (
           <Nota className="mb-4">
-            Ahora suena <b className="text-ink">{song.n}</b>, sin guardar. Si
-            elegís otra, la recuperás con Deshacer.
+            Ahora suena <b className="text-ink">{song.n}</b> a {bpm} BPM, sin
+            guardar. Si elegís otra, la recuperás con Deshacer.
           </Nota>
         )}
         {grupos.length == 0 && (
@@ -132,7 +134,7 @@ export function PanelCanciones() {
                 <Fila
                   key={t.valor}
                   t={t}
-                  actual={t.valor == song.id}
+                  enUso={t.valor == song.id ? bpm : null}
                   onElegir={() => elegir(t.valor)}
                 />
               ))}
@@ -145,28 +147,33 @@ export function PanelCanciones() {
 }
 
 /** Una canción de la lista: elegirla, o escucharla antes. */
-function Fila(p: { t: TemaDeLaLista; actual: boolean; onElegir(): void }) {
+function Fila(p: {
+  t: TemaDeLaLista;
+  /** Si es la de ahora, a qué tempo está. */
+  enUso: number | null;
+  onElegir(): void;
+}) {
   const corriendo = usePantalla((s) => s.tocar != "Empezar");
   const { t } = p;
+  const actual = p.enUso != null;
   return (
     <li className="flex items-center gap-1">
       <button
         type="button"
-        aria-current={p.actual ? "true" : undefined}
+        aria-current={actual ? "true" : undefined}
         className="flex min-h-12 min-w-0 flex-1 flex-col items-start justify-center rounded-[10px] bg-transparent px-3 py-1.5 text-left transition-colors hover:bg-field/70 aria-[current]:bg-field"
         onClick={p.onElegir}
       >
         <span
           className={cn(
             "max-w-full truncate text-base font-semibold",
-            p.actual && "text-moon",
+            actual && "text-moon",
           )}
         >
           {t.nombre}
         </span>
         <span className="text-sm text-soft">
-          {t.tono} · {t.bpm} BPM
-          {p.actual && " · la de ahora"}
+          {t.tono} · {textoDelTempo(t.bpm, p.enUso)}
         </span>
       </button>
       <Button
