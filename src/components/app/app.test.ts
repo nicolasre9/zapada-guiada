@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { textoDe, tiendaPantalla } from "@/estado/pantalla";
 
+import { tarjetaDe } from "./Bienvenida";
 import { avance } from "./Cabecera";
 import { cuentaDeConsigna, faseDe } from "./SobreElMastil";
 
@@ -48,5 +49,29 @@ describe("cuenta de la consigna en Libre", () => {
     expect(cuentaDeConsigna(1, 32)).toBe("Otra en 2 compases");
     expect(cuentaDeConsigna(1, 50)).toBe("Otra en el próximo compás");
     expect(cuentaDeConsigna(1, 63.9)).toBe("Otra en el próximo compás");
+  });
+});
+
+describe("la tarjeta de la primera visita", () => {
+  const base = {
+    bv: false,
+    vis: "",
+    modo: "libre",
+    corriendo: false,
+    foco: false,
+  };
+  it("primero la bienvenida, después la línea de cada modo nuevo", () => {
+    expect(tarjetaDe(base)).toBe("bienvenida");
+    expect(tarjetaDe({ ...base, bv: true })).toBe("modo");
+    expect(tarjetaDe({ ...base, bv: true, vis: "l" })).toBeNull();
+    expect(tarjetaDe({ ...base, bv: true, vis: "l", modo: "solo" })).toBe(
+      "modo",
+    );
+  });
+
+  it("no aparece con la banda sonando, en concentración ni en el editor", () => {
+    expect(tarjetaDe({ ...base, corriendo: true })).toBeNull();
+    expect(tarjetaDe({ ...base, foco: true })).toBeNull();
+    expect(tarjetaDe({ ...base, bv: true, modo: "base" })).toBeNull();
   });
 });

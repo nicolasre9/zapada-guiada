@@ -14,9 +14,11 @@ import {
 } from "@/core";
 
 import {
+  PISTA_TENSION,
   posicion,
   textoDeBend,
   textoDeFrase,
+  textoDeFraseConPista,
   textoDeNota,
   textoFueraDeLaVista,
 } from "./textos";
@@ -31,6 +33,8 @@ export interface EstadoToques {
   who?: string;
   /** Las luces de la costa: el final de cada frase (r, c o t). */
   luces: string;
+  /** Las pistas de la primera visita que ya salieron (t, l y m). */
+  pis?: string;
 }
 
 export interface DependenciasToques {
@@ -147,7 +151,10 @@ export class LoQueTocas {
     const k = kind(n.m, c);
     this.resaltar(n, 420, true);
     this.frase.push(k);
-    const msg = textoDeNota(n, c, d.cifrado(), d.vale(n.m, c), d.nombres);
+    const enElMapa = d.vale(n.m, c);
+    let msg = textoDeNota(n, c, d.cifrado(), enElMapa, d.nombres);
+    // la primera tensión: qué es la flecha coral que sale de ella
+    if (k == "t" && enElMapa && this.pista("t")) msg += " " + PISTA_TENSION;
     const T = d.tocada;
     if (!(T.corriendo && T.marca)) {
       d.texto(msg);
@@ -218,11 +225,31 @@ export class LoQueTocas {
     if (f.length > 2) {
       const k = f[f.length - 1];
       const S = this.d.estado();
+      const primera = !S.luces;
       S.luces = (S.luces + k).slice(-40);
+      // en Libre, la misión de la primera visita y la primera luz
+      const mision = S.mode == "libre" && k == "r" && this.pista("m");
+      const luz = primera && this.pista("l");
       this.d.guardar();
-      if (S.mode == "libre") this.d.texto(textoDeFrase(f.length, k));
+      if (S.mode == "libre")
+        this.d.texto(
+          mision || luz
+            ? textoDeFraseConPista(f.length, k, { mision, luz })
+            : textoDeFrase(f.length, k),
+        );
     }
     this.frase = [];
+  }
+
+  /**
+   * Si la pista `p` de la primera visita todavía no salió. La da por salida
+   * (se guarda con lo que sigue).
+   */
+  private pista(p: string) {
+    const S = this.d.estado();
+    if (S.pis == null || S.pis.includes(p)) return false;
+    S.pis += p;
+    return true;
   }
 
   /** Al cambiar de canción, modo o zona: no hay última nota. */

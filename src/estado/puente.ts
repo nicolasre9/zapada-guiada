@@ -49,6 +49,8 @@ export interface Acciones {
   cambiarCancion(): void;
   /** Escuchar una nota de reposo, color o tensión sobre el acorde. */
   oirTipo(k: "r" | "c" | "t"): void;
+  /** La misión de la primera visita: una frase de tres notas que cierra en reposo. */
+  oirMision(): void;
   /** Escuchar una técnica: primero sin ella y después con ella. */
   oirTecnica(k: "h" | "p" | "s" | "b" | "v"): void;
   /** Que suene una cuerda al aire (altura MIDI), de referencia. */
@@ -134,6 +136,7 @@ export const acciones: Acciones = {
   verSiguientes: nada,
   cambiarCancion: nada,
   oirTipo: nada,
+  oirMision: nada,
   oirTecnica: nada,
   oirCuerda: nada,
   afinadorOyendo: () => false,

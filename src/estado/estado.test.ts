@@ -4,13 +4,17 @@ import { tema } from "@/core";
 
 import { registrarToque, tiendaMastil } from "./mastil";
 import {
+  cerrarBienvenida,
   cerrarEditor,
   editarCancion,
   iniciarEstado,
+  marcarVisto,
   migrar,
   porDefecto,
   publicar,
   tiendaZapada,
+  verBienvenida,
+  yaVisto,
 } from "./zapada";
 
 /** Un almacén en memoria con la forma de localStorage. */
@@ -32,6 +36,46 @@ function almacen(inicial?: unknown): Storage {
     setItem: (k, v) => void m.set(k, v),
   };
 }
+
+describe("primera visita", () => {
+  it("sin nada guardado, hay bienvenida", () => {
+    const S = migrar(null);
+    expect(S.bv).toBe(false);
+    expect(S.vis).toBe("");
+    expect(S.pis).toBe("");
+  });
+
+  it("quien ya usaba la app no la ve", () => {
+    const S = migrar(JSON.stringify({ v2: 1, mode: "preg" }));
+    expect(S.bv).toBe(true);
+    expect(S.vis).toBe("lpsr");
+    expect(S.pis).toBe("tlm");
+  });
+
+  it("lo que ya se vio se respeta", () => {
+    const S = migrar(JSON.stringify({ v2: 1, bv: false, vis: "l", pis: "t" }));
+    expect(S.bv).toBe(false);
+    expect(S.vis).toBe("l");
+    expect(S.pis).toBe("t");
+  });
+
+  it("cerrar la bienvenida con un modo entra en él; verla de nuevo la reabre", () => {
+    tiendaZapada.setState(porDefecto(), true);
+    cerrarBienvenida("riff");
+    expect(tiendaZapada.getState()).toMatchObject({ bv: true, mode: "riff" });
+    marcarVisto("riff");
+    marcarVisto("riff");
+    expect(tiendaZapada.getState().vis).toBe("r");
+    expect(yaVisto("r", "riff")).toBe(true);
+    expect(yaVisto("r", "libre")).toBe(false);
+    verBienvenida();
+    expect(tiendaZapada.getState()).toMatchObject({
+      bv: false,
+      vis: "",
+      mode: "riff",
+    });
+  });
+});
 
 describe("migrar lo guardado", () => {
   it("sin nada guardado, usa los valores por defecto", () => {

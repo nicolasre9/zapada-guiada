@@ -28,6 +28,7 @@ import {
   type Modo,
 } from "@/estado/zapada";
 
+import { Bienvenida, useTarjeta } from "./Bienvenida";
 import { Leyenda } from "./Leyenda";
 import { Consigna } from "./SobreElMastil";
 
@@ -53,6 +54,8 @@ export function Cabecera() {
   const leyenda = useZapada((s) => s.ley) && conPosicion;
   // en una pantalla compacta, con la banda sonando, la consigna ocupa ese lugar
   const hayConsigna = usePantalla((s) => !!s.consigna);
+  // la bienvenida (o la línea del modo) va en el mismo lugar
+  const hayTarjeta = useTarjeta() != null;
   const conSelector = usePantalla((s) => s.panel == "pc1");
   // en concentración quedan los acordes y la consigna
   const foco = usePantalla((s) => s.foco);
@@ -171,7 +174,8 @@ export function Cabecera() {
             <div
               className={cn(
                 "max-[620px]:col-[1/-1] max-[620px]:row-start-4 apaisada:col-[1/-1] apaisada:row-start-3",
-                hayConsigna && "max-[620px]:invisible apaisada:invisible",
+                (hayConsigna || hayTarjeta) &&
+                  "max-[620px]:invisible apaisada:invisible",
               )}
             >
               <Leyenda />
@@ -193,6 +197,7 @@ export function Cabecera() {
           )}
           <Compases />
           <Consigna className="max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:w-full apaisada:col-[1/-1] apaisada:row-start-3 apaisada:justify-self-end" />
+          <Bienvenida className="max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:w-full apaisada:col-[1/-1] apaisada:row-start-3 apaisada:justify-self-end" />
         </div>
       </div>
     </>

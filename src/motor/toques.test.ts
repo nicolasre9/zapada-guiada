@@ -75,6 +75,31 @@ describe("lo que tocás", () => {
     expect(log.at(-1)).toMatch(/^texto Frase de 3 notas/);
   });
 
+  it("primera visita: la primera tensión explica la flecha coral, una sola vez", () => {
+    const { lt, log, S } = crear();
+    Object.assign(S, { pis: "" });
+    lt.tocar(nota(1, 6), false); // La# sobre Am: tensión
+    expect(log.at(-1)).toMatch(/flecha coral/);
+    lt.tocar(nota(1, 6), false);
+    expect(log.at(-1)).not.toMatch(/flecha coral/);
+    expect((S as { pis?: string }).pis).toBe("t");
+  });
+
+  it("primera visita: la misión de Libre y la primera luz se festejan una vez", () => {
+    const { lt, log, S } = crear();
+    Object.assign(S, { pis: "" });
+    for (const f of [8, 7, 5]) lt.tocar(nota(1, f), false); // termina en La
+    vi.advanceTimersByTime(1900);
+    expect(log.at(-1)).toMatch(/^texto ¡Misión cumplida! Frase de 3 notas/);
+    expect(log.at(-1)).toMatch(/primera luz/);
+    for (const f of [8, 7, 5]) lt.tocar(nota(1, f), false);
+    vi.advanceTimersByTime(1900);
+    expect(log.at(-1)).toMatch(
+      /^texto Frase de 3 notas: cerró en reposo\. Se prendió una luz/,
+    );
+    expect((S as { pis?: string }).pis).toBe("ml");
+  });
+
   it("dos notas no hacen frase", () => {
     const { lt, S } = crear();
     lt.tocar(nota(1, 5), false);

@@ -122,6 +122,14 @@ export interface EstadoZapada {
   fx: Efectos;
   /** Luces de la costa: una letra (r, c o t) por frase terminada. */
   luces: string;
+  /**
+   * La primera visita: si ya se vio la bienvenida, los modos en los que ya
+   * se entró (letras: l libre, p frases, s solo, r riffs) y las pistas que ya
+   * salieron (t la primera tensión, l la primera luz, m la misión de Libre).
+   */
+  bv: boolean;
+  vis: string;
+  pis: string;
   /** Ajustes y Ayuda: pestaña abierta. */
   aj: string;
   ay: string;
@@ -172,6 +180,9 @@ export function porDefecto(): EstadoZapada {
     enl: "renovados",
     fx: { onda: true, salto: true, brillo: true },
     luces: "",
+    bv: false,
+    vis: "",
+    pis: "",
     aj: "banda",
     ay: "modo",
     afin: "est",
@@ -236,6 +247,15 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   if (S.flo !== false) S.flo = true;
   if (S.ley !== false) S.ley = true;
   if (S.cns !== false) S.cns = true;
+  // quien ya venía usando la app no necesita la bienvenida ni las pistas
+  if (o.bv === undefined && (o.v2 || o.song || prog)) {
+    S.bv = true;
+    S.vis = "lpsr";
+    S.pis = "tlm";
+  }
+  S.bv = !!S.bv;
+  if (typeof S.vis != "string") S.vis = "";
+  if (typeof S.pis != "string") S.pis = "";
   // en v3 se sumó la zona "al aire": las demás se corrieron un lugar
   if (!o.v3 && S.zona != "todo") S.zona = String(+S.zona + 1);
   S.v3 = 1;
@@ -344,3 +364,32 @@ export const ponerNivel = (nivel: number) => {
   const dif = Math.max(1, Math.min(10, Math.round(nivel)));
   cambiar({ dif, df: dificultad(dif), lvl: nivelDelMapa(dif) });
 };
+
+/** La letra de cada modo en `vis` (los modos en los que ya se entró). */
+export const LETRA_DEL_MODO: Record<ModoDePractica, string> = {
+  libre: "l",
+  preg: "p",
+  solo: "s",
+  riff: "r",
+};
+
+/** Si ya se entró alguna vez en el modo (y se vio su línea). */
+export const yaVisto = (vis: string, modo: ModoDePractica) =>
+  vis.includes(LETRA_DEL_MODO[modo]);
+
+/** Da por visto un modo: no vuelve a mostrar su línea. */
+export function marcarVisto(modo: ModoDePractica) {
+  const { vis } = tiendaZapada.getState();
+  if (!yaVisto(vis, modo)) cambiar({ vis: vis + LETRA_DEL_MODO[modo] });
+}
+
+/** Cierra la bienvenida; con un modo, entra en él. */
+export function cerrarBienvenida(modo?: ModoDePractica) {
+  cambiar(modo ? { bv: true, mode: modo } : { bv: true });
+}
+
+/** Vuelve a abrir la bienvenida (desde la Ayuda), con las líneas de cada modo. */
+export function verBienvenida() {
+  const { mode } = tiendaZapada.getState();
+  cambiar({ bv: false, vis: "", mode: mode == "base" ? "libre" : mode });
+}

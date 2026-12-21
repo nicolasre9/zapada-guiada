@@ -892,6 +892,42 @@ export function iniciarZapada() {
     if (n) LT.mostrar(n);
   };
   registrarAcciones({ oirTipo });
+  /**
+   * La misión de la primera visita: tres notas del mapa que bajan y terminan
+   * en reposo, sobre el acorde que se ve. Se resaltan mientras suenan.
+   */
+  const oirMision = () => {
+    audio();
+    const c = ch(TOC.actual.b);
+    const notas = mapa(c)
+      .filter(enLaVista)
+      .sort((a, b) => a.m - b.m || a.f - b.f);
+    const alturas = [...new Set(notas.map((n) => n.m))];
+    // el reposo más grave desde el que entren dos notas arriba
+    const i = alturas.findIndex(
+      (m, j) => m >= 52 && kind(m, c) == "r" && j + 2 < alturas.length,
+    );
+    if (i < 0) return;
+    const frase = [alturas[i + 2], alturas[i + 1], alturas[i]];
+    const tiempos = SO.ejemploDeFrase(frase, c);
+    // cada nota en el lugar del mástil más cercano a la anterior
+    let antes: NotaMastil | null = null;
+    frase.forEach((m, j) => {
+      const op = notas.filter((n) => n.m == m);
+      const n: NotaMastil = antes
+        ? op.reduce((a, b) =>
+            Math.abs(b.f - antes!.f) < Math.abs(a.f - antes!.f) ? b : a,
+          )
+        : op[0];
+      antes = n;
+      setTimeout(() => LT.mostrar(n), tiempos[j] * 1000);
+    });
+    decir(
+      "Así suena",
+      `${frase.map((m) => nombre(m)).join(", ")}: tres notas que bajan y terminan en ${nombre(frase[2])}, reposo sobre ${cifrado(TOC.actual.b)}. Ahora probá la tuya.`,
+    );
+  };
+  registrarAcciones({ oirMision });
 
   /* ---------- entrada de la guitarra: src/motor/oido ---------- */
   const PUEDE = puedeUsarMicrofono();
