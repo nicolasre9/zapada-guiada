@@ -14,8 +14,9 @@ import {
   Subtitulo,
 } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
+import { cerrarPanel } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
-import { cambiar, useZapada } from "@/estado/zapada";
+import { cambiar, useZapada, verBienvenida } from "@/estado/zapada";
 
 import { soltarFoco, useTecnicaEnFoco } from "./abrir";
 import {
@@ -121,6 +122,25 @@ function EsteModo() {
             {todo ? "Ver menos" : `Ver todo (${resto} más)`}
           </Button>
         )}
+      </Seccion>
+      <Seccion>
+        <Subtitulo>¿Por dónde empiezo?</Subtitulo>
+        <p>
+          La bienvenida te propone cuatro formas de arrancar y una primera
+          misión.
+        </p>
+        <Button
+          type="button"
+          variant="campo"
+          size="pildora"
+          className="mt-1"
+          onClick={() => {
+            verBienvenida();
+            cerrarPanel();
+          }}
+        >
+          Ver la bienvenida
+        </Button>
       </Seccion>
       <Seccion>
         <Subtitulo>Con el teclado</Subtitulo>

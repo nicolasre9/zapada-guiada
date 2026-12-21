@@ -130,6 +130,29 @@ export function textoDeFrase(notas: number, ultima: TipoDeNota) {
   return `Frase de ${notas} notas: ${como} Se prendió una luz en la costa.`;
 }
 
+/** La primera vez que tocás una tensión: qué es la flecha que sale de ella. */
+export const PISTA_TENSION =
+  "La flecha coral que sale de ella te muestra adónde ir.";
+
+/**
+ * Como textoDeFrase, con las pistas de la primera visita: la misión de Libre
+ * cumplida (tres notas o más que cierran en reposo) y la primera luz.
+ */
+export function textoDeFraseConPista(
+  notas: number,
+  ultima: TipoDeNota,
+  o: { mision: boolean; luz: boolean },
+) {
+  const base = textoDeFrase(notas, ultima).replace(
+    " Se prendió una luz en la costa.",
+    "",
+  );
+  const luz = o.luz
+    ? " Mirá la costa, a la izquierda sobre el horizonte: se prendió tu primera luz. Cada frase que termines prende una, y con muchas, amanece."
+    : " Se prendió una luz en la costa.";
+  return `${o.mision ? "¡Misión cumplida! " : ""}${base}${luz}`;
+}
+
 export type ModoZapada = "libre" | "preg" | "solo" | "riff" | "base";
 
 /** Título y texto de cada modo con la banda parada. */

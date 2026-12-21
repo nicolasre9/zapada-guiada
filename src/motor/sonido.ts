@@ -455,6 +455,22 @@ export class SonidoDeLaApp {
     if (tension) this.solista(m - 1, t + (corriendo ? 1.1 : 1.6), 1.6);
   }
 
+  /**
+   * Una frase corta sobre el acorde (la misión de la primera visita): la
+   * última nota más larga. Devuelve en cuántos segundos empieza cada nota.
+   */
+  ejemploDeFrase(ms: readonly number[], c: Acorde) {
+    const t = this.ahora + 0.02;
+    const corriendo = this.d.corriendo();
+    const desde = corriendo ? 0 : 0.5;
+    if (!corriendo) this.d.motor.colchon(c.p, t, 1 + ms.length * 0.55 + 1.6);
+    return ms.map((m, i) => {
+      const d = desde + i * 0.55;
+      this.solista(m, t + d, i == ms.length - 1 ? 1.8 : 0.6);
+      return d + 0.02;
+    });
+  }
+
   /** Un acorde con sus cuerdas una por una (al tocar un compás de arriba). */
   arpegio(c: Acorde, trastes: readonly number[]) {
     this.iniciar();
