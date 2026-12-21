@@ -72,6 +72,12 @@ const HERRAMIENTAS = [
   },
 ] as const;
 
+/**
+ * Las herramientas que, en un celular de 420 px o menos, pasan de la barra a
+ * la hoja de Más: con las cinco, a 360 px Ajustes quedaba afuera.
+ */
+const EN_MAS = new Set<string>(["bt", "bl"]);
+
 const PANELES: Partial<Record<string, PanelId>> = {
   bt: "pt1",
   bl: "pm1",
@@ -226,7 +232,10 @@ export function Barra() {
       ) : compacta ? (
         // en el celular, la tableta o acostado: todo lo del medio va en Más
         <div ref={medio} className="flex flex-none">
-          <Mas>{controles}</Mas>
+          <Mas>
+            {controles}
+            <EnMas panel={panel} />
+          </Mas>
         </div>
       ) : (
         // en la pantalla grande, en la fila; si no entra, en una segunda fila
@@ -266,6 +275,8 @@ export function Barra() {
               className={cn(
                 "group relative",
                 !conTexto && "size-12 px-0 max-[620px]:size-11",
+                // en un celular angosto no entran: van en Más (ver EnMas)
+                compacta && EN_MAS.has(id) && "max-[420px]:hidden",
               )}
               {...(p
                 ? {
@@ -431,6 +442,37 @@ function useCompacta() {
     },
     () => matchMedia(COMPACTA).matches,
     () => false,
+  );
+}
+
+/**
+ * En la hoja de Más, solo en un celular de 420 px o menos: las herramientas
+ * que no entran en la barra, con su nombre. Abrir una cierra la hoja.
+ */
+function EnMas({ panel }: { panel: PanelId | null }) {
+  return (
+    <div className="hidden w-full gap-2.5 border-t border-line pt-2.5 max-[420px]:flex">
+      {HERRAMIENTAS.filter((h) => EN_MAS.has(h.id)).map(
+        ({ id, nombre, icono }) => {
+          const p = PANELES[id]!;
+          return (
+            <Popover.Close key={id} asChild>
+              <Button
+                type="button"
+                variant="borde"
+                size="pildora"
+                aria-expanded={panel == p}
+                aria-controls={p}
+                onClick={() => alternarPanel(p)}
+              >
+                {icono}
+                {nombre}
+              </Button>
+            </Popover.Close>
+          );
+        },
+      )}
+    </div>
   );
 }
 
