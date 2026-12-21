@@ -84,10 +84,13 @@ export interface Tono {
 /** Qué función cumple una nota sobre un acorde: reposo, color o tensión. */
 export type TipoDeNota = "r" | "c" | "t";
 
+/** Cómo se nombran las notas: Do Re Mi (solfeo) o C D E (cifrado americano). */
+export type Sistema = "do" | "c";
+
 export interface Notacion {
-  /** Nombres en solfeo (Do, Re, ...), con bemoles o sostenidos según el tono. */
+  /** Nombres de las notas, con bemoles o sostenidos según el tono. */
   notas: readonly string[];
-  /** Nombres en cifrado americano (C, D, ...). */
+  /** La raíz de los acordes: en el mismo sistema que las notas. */
   cifrado: readonly string[];
 }
 

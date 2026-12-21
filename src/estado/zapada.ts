@@ -21,6 +21,7 @@ import {
   type Dificultad,
   type Rango,
   type Riff,
+  type Sistema,
   type Tecnicas,
   type Tema,
   textoDeZonas,
@@ -126,6 +127,8 @@ export interface EstadoZapada {
   ay: string;
   /** Afinación del afinador. */
   afin: string;
+  /** Cómo se nombran las notas: Do Re Mi o C D E. */
+  nn: Sistema;
   /** Micrófono: umbral en dB, modo parlante y dispositivo. */
   gate: number;
   parl: boolean;
@@ -172,6 +175,7 @@ export function porDefecto(): EstadoZapada {
     aj: "banda",
     ay: "modo",
     afin: "est",
+    nn: "do",
     gate: -48,
     parl: false,
     dev: "",
@@ -228,6 +232,7 @@ export function migrar(texto: string | null | undefined): EstadoZapada {
   // editor, y al cerrarlo vuelve a Libre
   if (!MODOS_DE_PRACTICA.includes(S.ant)) S.ant = "libre";
   if (!["nota", "traste", "grado", "dedo"].includes(S.lab)) S.lab = "nota";
+  if (S.nn != "c") S.nn = "do";
   if (S.flo !== false) S.flo = true;
   if (S.ley !== false) S.ley = true;
   if (S.cns !== false) S.cns = true;

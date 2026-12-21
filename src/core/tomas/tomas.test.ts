@@ -133,8 +133,8 @@ describe("acordes de la toma", () => {
 describe("formas de los acordes", () => {
   it("cada compás con la forma elegida y su nombre", () => {
     const c = tema(0);
-    const simple = formasDeLaCancion({ ...c, v: c.c.map(() => 0) });
-    const atmosfera = formasDeLaCancion({ ...c, v: c.c.map(() => 1) });
+    const simple = formasDeLaCancion({ ...c, v: c.c.map(() => 0) }, "c");
+    const atmosfera = formasDeLaCancion({ ...c, v: c.c.map(() => 1) }, "c");
     expect(simple).toHaveLength(c.c.length);
     expect(simple[0][1]).toHaveLength(6);
     // con atmósfera cambia al menos un nombre (si el acorde la tiene)
@@ -385,11 +385,11 @@ describe("textos de la toma", () => {
     t = ok(ponerLlegada(t, 1, "h")).toma;
     t = ok(ponerAdorno(t, 1, "b", 3)).toma;
     t = ok(ponerMarca(t, 1, "pm", true)).toma;
-    expect(describirNota(t, t.notas[1])).toBe(
+    expect(describirNota(t, t.notas[1], "do")).toBe(
       "Re, 3ª cuerda, traste 7, negra, con hammer-on, bend de un tono y medio y palm mute. Compás 1, tiempo 2.",
     );
     const m = ok(ponerMarca(t, 0, "mu", true)).toma;
-    expect(describirNota(m, m.notas[0])).toBe(
+    expect(describirNota(m, m.notas[0], "do")).toBe(
       "Muda, 3ª cuerda, negra. Compás 1, tiempo 1.",
     );
   });

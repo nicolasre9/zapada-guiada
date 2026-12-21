@@ -12,7 +12,9 @@ import {
   acorde,
   md,
   nivelDelMapa,
+  conNotas,
   notacionDe,
+  type Sistema,
   tema,
   zonasElegidas,
   type Dificultad,
@@ -32,10 +34,10 @@ export const NIVELES = [
 ] as const;
 
 /** Qué notas trae cada nivel, con los nombres del tono de la canción. */
-export function textoDelNivel(lvl: number, song: Tema) {
+export function textoDelNivel(lvl: number, song: Tema, sistema: Sistema) {
   const { r, mo } = song.k;
   const M = MODOS[mo];
-  const N = notacionDe(song.k).notas;
+  const N = notacionDe(song.k, sistema).notas;
   const nombres = (l: readonly number[]) => enLista(l.map((x) => N[md(x + r)]));
   const mas = nombres(M.p.filter((x) => !M.t.includes(x)));
   const color = nombres(M.f.filter((x) => !M.p.includes(x)));
@@ -59,13 +61,14 @@ export function textoDelNivel(lvl: number, song: Tema) {
   );
 }
 
-/** "La menor". */
-export const nombreDelTono = (song: Tema) =>
-  `${notacionDe(song.k).notas[song.k.r]} ${MODOS[song.k.mo].n}`;
+/** "La menor" (o "A menor"). */
+export const nombreDelTono = (song: Pick<Tema, "k">, sistema: Sistema) =>
+  `${notacionDe(song.k, sistema).notas[song.k.r]} ${MODOS[song.k.mo].n}`;
 
 /** La descripción de la canción, o cuántos compases tiene y en qué tono. */
-export const textoDelTema = (song: Tema) =>
-  song.t || `${song.c.length} compases en ${nombreDelTono(song)}.`;
+export const textoDelTema = (song: Tema, sistema: Sistema) =>
+  conNotas(song.t ?? "", sistema) ||
+  `${song.c.length} compases en ${nombreDelTono(song, sistema)}.`;
 
 export interface TemaDeLaLista {
   /** "t3" (incluida) o "m0" (propia). */
@@ -81,26 +84,33 @@ export interface GrupoDeTemas {
   temas: TemaDeLaLista[];
 }
 
-const deLaLista = (valor: string, t: Tema): TemaDeLaLista => ({
+const deLaLista = (
+  valor: string,
+  t: Tema,
+  sistema: Sistema,
+): TemaDeLaLista => ({
   valor,
   nombre: t.n,
-  tono: nombreDelTono(t),
+  tono: nombreDelTono(t, sistema),
   bpm: t.bpm,
 });
 
 /** Las canciones para elegir: las propias primero y las incluidas, por género. */
-export function gruposDeTemas(mis: readonly Tema[]): GrupoDeTemas[] {
+export function gruposDeTemas(
+  mis: readonly Tema[],
+  sistema: Sistema,
+): GrupoDeTemas[] {
   const g: GrupoDeTemas[] = [];
   if (mis.length)
     g.push({
       nombre: "Mis canciones",
-      temas: mis.map((m, i) => deLaLista("m" + i, m)),
+      temas: mis.map((m, i) => deLaLista("m" + i, m, sistema)),
     });
   for (const [id, gen] of Object.entries(GENEROS))
     g.push({
       nombre: gen.n,
       temas: CANCIONES.flatMap((t, i) =>
-        t[1] == id ? [deLaLista("t" + i, tema(i))] : [],
+        t[1] == id ? [deLaLista("t" + i, tema(i), sistema)] : [],
       ),
     });
   return g;

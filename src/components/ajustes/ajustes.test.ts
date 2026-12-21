@@ -26,23 +26,27 @@ describe("textos del panel de Ajustes", () => {
 
   it("nombra las notas de cada nivel con las del tono", () => {
     const t = tema(0);
-    expect(nombreDelTono(t)).toBe("La menor");
+    expect(nombreDelTono(t, "do")).toBe("La menor");
+    expect(nombreDelTono(t, "c")).toBe("A menor");
     // La menor: las tres de base son La, Do y Re
-    expect(textoDelNivel(0, t)).toMatch(/^La, Do y Re, en todo el mástil/);
-    expect(textoDelNivel(1, t)).toMatch(/^Sumás Mi y Sol\./);
-    for (const i of [0, 1, 2, 3]) expect(textoDelNivel(i, t)).not.toBe("");
+    expect(textoDelNivel(0, t, "do")).toMatch(
+      /^La, Do y Re, en todo el mástil/,
+    );
+    expect(textoDelNivel(1, t, "do")).toMatch(/^Sumás Mi y Sol\./);
+    for (const i of [0, 1, 2, 3])
+      expect(textoDelNivel(i, t, "do")).not.toBe("");
   });
 
   it("describe la canción por su texto, o por compases y tono", () => {
     const t = tema(0);
-    expect(textoDelTema(t)).toBe(t.t);
-    expect(textoDelTema({ ...t, t: "" })).toBe(
+    expect(textoDelTema(t, "do")).toBe(t.t);
+    expect(textoDelTema({ ...t, t: "" }, "do")).toBe(
       `${t.c.length} compases en La menor.`,
     );
   });
 
   it("agrupa las canciones: primero las propias, después por género", () => {
-    const g = gruposDeTemas([{ ...tema(0), n: "La mía" }]);
+    const g = gruposDeTemas([{ ...tema(0), n: "La mía" }], "do");
     expect(g[0]).toEqual({
       nombre: "Mis canciones",
       temas: [{ valor: "m0", nombre: "La mía", tono: "La menor", bpm: 66 }],
@@ -53,11 +57,11 @@ describe("textos del panel de Ajustes", () => {
       expect(t.tono).not.toBe("");
       expect(t.bpm).toBeGreaterThan(0);
     }
-    expect(gruposDeTemas([])[0].nombre).not.toBe("Mis canciones");
+    expect(gruposDeTemas([], "do")[0].nombre).not.toBe("Mis canciones");
   });
 
   it("busca canciones por nombre, tono o género, sin mirar tildes", () => {
-    const g = gruposDeTemas([{ ...tema(0), n: "Canción mía" }]);
+    const g = gruposDeTemas([{ ...tema(0), n: "Canción mía" }], "do");
     expect(buscarTemas(g, "")).toEqual(g);
     const mia = buscarTemas(g, "  CANCION mi");
     expect(mia).toHaveLength(1);

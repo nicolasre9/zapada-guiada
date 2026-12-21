@@ -110,7 +110,7 @@ function Banda({ s }: Props) {
             {!s.song.id && ", sin guardar"}
           </p>
         </Campo>
-        <Nota>{textoDelTema(s.song)}</Nota>
+        <Nota>{textoDelTema(s.song, s.nn)}</Nota>
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -239,7 +239,8 @@ function Notas({ s }: Props) {
             titulo="Notas en el mapa"
             ayuda={
               <>
-                {textoDelNivel(s.lvl, s.song)} Es un ajuste fino del nivel:
+                {textoDelNivel(s.lvl, s.song, s.nn)} Es un ajuste fino del
+                nivel:
                 {enNivel(s)
                   ? " al cambiarlo, el nivel queda a medida."
                   : " ahora el nivel está a medida."}
@@ -267,6 +268,25 @@ function Notas({ s }: Props) {
               ["dedo", "Dedo"],
             ]}
             onCambio={(lab) => cambiar({ lab })}
+          />
+        </Campo>
+        <Campo
+          titulo="Nombres de las notas"
+          ayuda={
+            s.nn == "c"
+              ? "Notas, acordes y tonos en letras: A, Am, A menor."
+              : "Notas, acordes y tonos en Do Re Mi: La, Lam, La menor."
+          }
+        >
+          <Segmentado
+            id="nn"
+            etiqueta="Nombres de las notas"
+            valor={s.nn}
+            opciones={[
+              ["do", "Do Re Mi"],
+              ["c", "C D E"],
+            ]}
+            onCambio={(nn) => cambiar({ nn })}
           />
         </Campo>
         <Casilla marcada={s.ley} onCambio={(ley) => cambiar({ ley })}>

@@ -92,7 +92,7 @@ export function LaboratorioMastil() {
   }, [cancion]);
 
   const song = g.estado.song;
-  const nombres = notacionDe(song.k);
+  const nombres = notacionDe(song.k, "do");
   const c = acorde(song.c[compas % song.c.length]);
   const siguiente = acorde(song.c[(compas + 1) % song.c.length]);
 

@@ -32,6 +32,7 @@ export function PanelCanciones() {
   const abierto = usePantalla((s) => s.panel == "pc1");
   const song = useZapada((s) => s.song);
   const mis = useZapada((s) => s.mis);
+  const nn = useZapada((s) => s.nn);
   const [busqueda, setBusqueda] = useState("");
   const caja = useRef<HTMLInputElement>(null);
   const id = useId();
@@ -47,7 +48,7 @@ export function PanelCanciones() {
     return () => clearTimeout(t);
   }, [abierto]);
 
-  const grupos = buscarTemas(gruposDeTemas(mis), busqueda);
+  const grupos = buscarTemas(gruposDeTemas(mis, nn), busqueda);
   const elegir = (v: string) => {
     if (v != song.id) acciones.elegirTema(v);
     cerrar();

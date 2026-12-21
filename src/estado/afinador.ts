@@ -6,7 +6,7 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 
-import { NOTAS_SOSTENIDOS } from "@/core";
+import { nombresSueltos } from "@/core";
 import { hz, midiDeHz } from "@/audio";
 
 import { tiendaMicrofono } from "./microfono";
@@ -15,7 +15,7 @@ import { tiendaZapada } from "./zapada";
 /** Afinaciones: nombre y alturas MIDI de la 1ª a la 6ª cuerda. */
 export const AFINACIONES = {
   est: ["Estándar", [64, 59, 55, 50, 45, 40]],
-  drop: ["Drop D", [64, 59, 55, 50, 45, 38]],
+  drop: ["Drop {Re}", [64, 59, 55, 50, 45, 38]],
   medio: ["Medio tono abajo", [63, 58, 54, 49, 44, 39]],
 } as const satisfies Record<string, readonly [string, readonly number[]]>;
 
@@ -42,7 +42,8 @@ export interface EstadoAfinador {
   sinMicrofono: string | null;
 }
 
-const NOM = NOTAS_SOSTENIDOS;
+/** Los nombres de las notas, en el sistema elegido (Do Re Mi o C D E). */
+const nom = () => nombresSueltos(tiendaZapada.getState().nn);
 
 export const tiendaAfinador = createStore<EstadoAfinador>()(() => ({
   nota: "–",
@@ -135,7 +136,7 @@ export function elegirCuerda(i: number, t: number): number | null {
   if (puede()) enCero("Sonando la referencia…");
   else
     poner({
-      nota: NOM[m % 12],
+      nota: nom()[m % 12],
       cuerda: i + 1,
       mensaje: "Igualá esta altura",
       detalle: hz(m).toFixed(1) + " Hz",
@@ -173,12 +174,12 @@ export function oir({ f, c }: { f: number; c: number }, t: number) {
   const g = Math.min(52, Math.max(-52, d));
   aguja = Math.abs(g - aguja) > 25 ? g : aguja + (g - aguja) * 0.5;
   poner({
-    nota: NOM[A[i] % 12],
+    nota: nom()[A[i] % 12],
     cuerda: i + 1,
     mensaje: ok
       ? "Afinada"
       : a > 120
-        ? `Suena ${NOM[((Math.round(p) % 12) + 12) % 12]}: está ${d < 0 ? "muy baja" : "muy alta"}`
+        ? `Suena ${nom()[((Math.round(p) % 12) + 12) % 12]}: está ${d < 0 ? "muy baja" : "muy alta"}`
         : d < 0
           ? "Está baja: apretá la clavija"
           : "Está alta: aflojá la clavija",

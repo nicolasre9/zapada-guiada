@@ -34,6 +34,7 @@ const ANCHO_INICIAL = 640;
 
 export function TabToma({ toma }: { toma: Toma }) {
   const corrida = useZapada((s) => s.tv == "corrida");
+  const nn = useZapada((s) => s.nn);
   const caja = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
   useEffect(() => {
@@ -46,8 +47,8 @@ export function TabToma({ toma }: { toma: Toma }) {
 
   // el nombre de cada acorde, con la forma que tocaba la banda
   const nombres = useMemo(
-    () => formasDeLaCancion(toma.cancion).map((v) => v[0]),
-    [toma.cancion],
+    () => formasDeLaCancion(toma.cancion, nn).map((v) => v[0]),
+    [toma.cancion, nn],
   );
   const d = useMemo(
     () =>

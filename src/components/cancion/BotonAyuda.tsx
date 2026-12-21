@@ -9,6 +9,8 @@ import { CircleHelp, X } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useId, type ReactNode } from "react";
 
+import { conNotas } from "@/core";
+import { useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import { AYUDAS, type AyudaId } from "./ayudas";
@@ -25,6 +27,8 @@ export function BotonAyuda({
   ahora?: readonly [string, string];
 }) {
   const a = AYUDAS[de];
+  const nn = useZapada((s) => s.nn);
+  const t = (x: string) => conNotas(x, nn);
   const titulo = useId();
   return (
     <Popover.Root>
@@ -54,16 +58,16 @@ export function BotonAyuda({
               <X aria-hidden className="size-5" />
             </Popover.Close>
           </div>
-          <p className="mt-1.5 text-[15px]">{a.que}</p>
+          <p className="mt-1.5 text-[15px]">{t(a.que)}</p>
           {ahora && (
             <p className="mt-3 rounded-xl bg-field/60 px-3 py-2 text-[15px]">
-              <b className="text-moon">Ahora, {ahora[0]}:</b> {ahora[1]}
+              <b className="text-moon">Ahora, {ahora[0]}:</b> {t(ahora[1])}
             </p>
           )}
           <p className="mt-3 text-sm font-semibold text-soft">Para probar</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-[15px]">
             {a.probar.map((x) => (
-              <li key={x}>{x}</li>
+              <li key={x}>{t(x)}</li>
             ))}
           </ul>
         </Popover.Content>

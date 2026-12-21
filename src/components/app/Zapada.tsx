@@ -152,6 +152,7 @@ function MastilDeLaApp() {
   const enlaces = useZapada((s) => s.enl);
   const zurdo = useZapada((s) => s.left);
   const luces = useZapada((s) => s.luces);
+  const letras = useZapada((s) => s.nn == "c");
   // la 1ª cuerda va debajo de la cabecera (en el celular, la empuja abajo)
   const techo = usePantalla((s) => s.cabecera);
   return (
@@ -169,6 +170,7 @@ function MastilDeLaApp() {
       enlaces={enlaces}
       zurdo={zurdo}
       luces={luces}
+      letras={letras}
       techo={techo}
       resalta={escena.resalta}
       onTocar={(n) => escena.alTocar(n.i)}

@@ -3,6 +3,7 @@
  * Lo usan el editor y lo que se le lee a quien no ve la tablatura.
  */
 import { notacionDe } from "../teoria/notas";
+import type { Sistema } from "../teoria/tipos";
 import { alturaDe } from "./conversion";
 import { SEMICORCHEAS_POR_COMPAS, type NotaToma, type Toma } from "./tipos";
 
@@ -44,8 +45,11 @@ export function duracionVecina(d: number, dir: 1 | -1) {
 }
 
 /** El nombre de la nota en el tono de la canción de la toma: "Mi", "Sib". */
-export const nombreDeNota = (t: Pick<Toma, "cancion">, n: NotaToma) =>
-  notacionDe(t.cancion.k).notas[alturaDe(n.s, n.f) % 12];
+export const nombreDeNota = (
+  t: Pick<Toma, "cancion">,
+  n: NotaToma,
+  sistema: Sistema,
+) => notacionDe(t.cancion.k, sistema).notas[alturaDe(n.s, n.f) % 12];
 
 /** "a", "a y b", "a, b y c". */
 const enLista = (l: string[]) =>
@@ -64,7 +68,11 @@ const BENDS: Record<number, string> = {
  * Todo lo de una nota, en palabras: "Mi, 3ª cuerda, traste 9, negra, con
  * hammer-on y vibrato. Compás 2, tiempo 3."
  */
-export function describirNota(t: Pick<Toma, "cancion">, n: NotaToma) {
+export function describirNota(
+  t: Pick<Toma, "cancion">,
+  n: NotaToma,
+  sistema: Sistema,
+) {
   const tecnicas = [
     n.t && LLEGADAS[n.t],
     n.x == "b" && BENDS[n.sube ?? 2],
@@ -73,7 +81,7 @@ export function describirNota(t: Pick<Toma, "cancion">, n: NotaToma) {
   ].filter((x): x is string => !!x);
   const que = n.mu
     ? `Muda, ${cuerdaDe(n.s)}`
-    : `${nombreDeNota(t, n)}, ${cuerdaDe(n.s)}, traste ${n.f}`;
+    : `${nombreDeNota(t, n, sistema)}, ${cuerdaDe(n.s)}, traste ${n.f}`;
   const con = tecnicas.length ? `, con ${enLista(tecnicas)}` : "";
   const lugar = lugarEnLaToma(n.b);
   return `${que}, ${nombreDeDuracion(n.d)}${con}. ${lugar[0].toUpperCase()}${lugar.slice(1)}.`;

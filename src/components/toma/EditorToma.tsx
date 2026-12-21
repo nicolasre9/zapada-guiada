@@ -33,6 +33,7 @@ import {
   type Toma,
 } from "@/core";
 import { deshacer, ponerDuracion, rehacer, useToma } from "@/estado/toma";
+import { useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import {
@@ -71,6 +72,7 @@ export function EditorToma({ toma }: { toma: Toma }) {
   const atras = useToma((s) => s.atras.length > 0);
   const adelante = useToma((s) => s.adelante.length > 0);
   const n = elegida == null ? undefined : toma.notas[elegida];
+  const nn = useZapada((s) => s.nn);
 
   return (
     <div className="mt-3 rounded-xl border border-line px-3 py-2.5">
@@ -81,7 +83,7 @@ export function EditorToma({ toma }: { toma: Toma }) {
           id="tm-editor"
         >
           {n ? (
-            describirNota(toma, n)
+            describirNota(toma, n, nn)
           ) : cursor ? (
             <>
               Agregando en el {lugarEnLaToma(cursor.b)}, {cuerdaDe(cursor.s)}.

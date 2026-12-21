@@ -61,6 +61,8 @@ export interface MastilProps {
   techo?: number;
   /** Solo el mar, sin mástil. */
   soloAgua?: boolean;
+  /** Nombrar las cuerdas en letras (E A D) y no en Do Re Mi. */
+  letras?: boolean;
   /** Resaltar un tipo de nota (reposo, color o tensión): las demás se apagan. */
   resalta?: "r" | "c" | "t" | null;
   onTocar(n: NotaDelMastil): void;
@@ -68,6 +70,7 @@ export interface MastilProps {
 }
 
 const CUERDAS = ["Mi", "Si", "Sol", "Re", "La", "Mi"];
+const CUERDAS_EN_LETRAS = ["E", "B", "G", "D", "A", "E"];
 const ahora = () => performance.now() / 1000;
 const DESCRIPCION =
   "El mástil como un mar: las cuerdas suben donde hay tensión y bajan donde hay reposo";
@@ -425,7 +428,7 @@ export function Mastil(p: MastilProps) {
       )}
       {listo && (
         <div className={s.cuerdas} aria-hidden>
-          {CUERDAS.map((c, i) => (
+          {(p.letras ? CUERDAS_EN_LETRAS : CUERDAS).map((c, i) => (
             <span
               key={i}
               data-activa={cuerdaActiva == i + 1 || undefined}

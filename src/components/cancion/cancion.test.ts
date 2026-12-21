@@ -16,21 +16,30 @@ import { avisoDeLectura, escrito, infoDe } from "./DatosCancion";
 describe("datos de la canción", () => {
   it("escribe los acordes con x2 para los compases repetidos", () => {
     expect(
-      escrito({ c: ["9:m", "9:m", "5:M", "0:M"], k: { r: 9, mo: "menor" } }),
+      escrito(
+        { c: ["9:m", "9:m", "5:M", "0:M"], k: { r: 9, mo: "menor" } },
+        "c",
+      ),
     ).toBe("Am x2  F  C");
+    expect(
+      escrito(
+        { c: ["9:m", "9:m", "5:M", "0:M"], k: { r: 9, mo: "menor" } },
+        "do",
+      ),
+    ).toBe("Lam x2  Fa  Do");
   });
 
   it("usa bemoles en los tonos con bemoles", () => {
-    expect(escrito({ c: ["10:M", "3:M"], k: { r: 10, mo: "mayor" } })).toBe(
-      "Bb  Eb",
-    );
-    expect(escrito({ c: ["10:M"], k: { r: 6, mo: "mayor" } })).toBe("A#");
+    expect(
+      escrito({ c: ["10:M", "3:M"], k: { r: 10, mo: "mayor" } }, "c"),
+    ).toBe("Bb  Eb");
+    expect(escrito({ c: ["10:M"], k: { r: 6, mo: "mayor" } }, "c")).toBe("A#");
   });
 
   it("cuenta los compases y dice el tono", () => {
     const s = tema(0);
-    expect(infoDe(s)).toMatch(/^\d+ compases\. Está en /);
-    expect(infoDe({ ...s, a: 1, c: ["9:m"] })).toMatch(
+    expect(infoDe(s, "do")).toMatch(/^\d+ compases\. Está en /);
+    expect(infoDe({ ...s, a: 1, c: ["9:m"] }, "do")).toMatch(
       /^1 compás\. Por los acordes, parece estar en /,
     );
   });
@@ -55,7 +64,7 @@ describe("compás por compás", () => {
   };
 
   it("da una forma por compás y respeta la versión elegida", () => {
-    const f = formasDe(s);
+    const f = formasDe(s, "c");
     expect(f).toHaveLength(4);
     expect(formaDe(f[0], 0)[0]).toBe("Am");
     // si no hay versión con atmósfera, queda la simple
@@ -63,7 +72,7 @@ describe("compás por compás", () => {
   });
 
   it("dice qué dedos quedan apoyados al cambiar", () => {
-    const [am, f, c] = formasDe(s).map((v) => v[0]);
+    const [am, f, c] = formasDe(s, "c").map((v) => v[0]);
     expect(textoDelCambio(am, am)).toMatch(/sigue igual/);
     expect(textoDelCambio(am, c)).toMatch(/^Al pasar de Am a C dejá apoyado:/);
     expect(textoDelCambio(am, f)).toBe(
@@ -99,10 +108,13 @@ describe("compás por compás", () => {
   });
 
   it("cuenta qué comparte con el acorde anterior", () => {
-    expect(textoDelAcorde(s, 1)).toMatch(
-      /Con Am, el anterior, comparte La y Do\.$/,
+    expect(textoDelAcorde(s, 1, "c")).toMatch(
+      /Con Am, el anterior, comparte A y C\.$/,
     );
-    expect(textoDelAcorde(s, 0)).toBe("Descansa. Es la casa.");
+    expect(textoDelAcorde(s, 1, "do")).toMatch(
+      /Con Lam, el anterior, comparte La y Do\.$/,
+    );
+    expect(textoDelAcorde(s, 0, "do")).toBe("Descansa. Es la casa.");
   });
 
   it("pinta los casilleros y usa el patrón del género si no hay propio", () => {
