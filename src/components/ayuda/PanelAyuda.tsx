@@ -14,7 +14,7 @@ import {
   Subtitulo,
 } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
-import { cerrarPanel } from "@/estado/pantalla";
+import { cerrarPanel, tiendaPantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada, verBienvenida } from "@/estado/zapada";
 
@@ -135,8 +135,12 @@ function EsteModo() {
           size="pildora"
           className="mt-1"
           onClick={() => {
+            // va arriba del mástil y con la banda parada: que se vea
+            if (tiendaPantalla.getState().tocar == "Parar") acciones.tocar();
+            tiendaPantalla.setState({ foco: false });
             verBienvenida();
             cerrarPanel();
+            scrollTo({ top: 0 });
           }}
         >
           Ver la bienvenida

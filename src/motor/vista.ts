@@ -108,6 +108,8 @@ export function compases(o: {
   const k = Math.max(n < 4 ? n : 4, o.corriendo || o.modo != "base" ? 4 : 1);
   return {
     compases: [0, 1, 2, 3].slice(0, k).map((b) => o.cifrado(b)),
+    numeros: [0, 1, 2, 3].slice(0, k).map((b) => o.indice(b) + 1),
+    total: n,
     siguientes:
       n > 4 && !o.corriendo && o.modo == "libre"
         ? `Compases ${o.indice(0) + 1} a ${o.indice(3) + 1} de ${n}. Ver los que siguen`

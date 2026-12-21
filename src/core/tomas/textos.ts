@@ -10,6 +10,17 @@ import { SEMICORCHEAS_POR_COMPAS, type NotaToma, type Toma } from "./tipos";
 /** "3ª cuerda". */
 export const cuerdaDe = (s: number) => `${s}ª cuerda`;
 
+/**
+ * Lo que se tocó, en números: "3 notas en 2 compases". Los compases van de la
+ * primera nota a la última, sin los que quedaron vacíos antes o después.
+ */
+export function enNumeros({ notas }: Pick<Toma, "notas">) {
+  const de = notas.map((n) => Math.floor(n.b / SEMICORCHEAS_POR_COMPAS));
+  const k = de.length ? Math.max(...de) - Math.min(...de) + 1 : 0;
+  const cuantas = `${notas.length} ${notas.length == 1 ? "nota" : "notas"}`;
+  return k ? `${cuantas} en ${k} ${k == 1 ? "compás" : "compases"}` : cuantas;
+}
+
 const FRACCION = ["", " y ¼", " y ½", " y ¾"];
 
 /** Dónde cae la semicorchea b: "compás 2, tiempo 3 y ½". */

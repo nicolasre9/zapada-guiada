@@ -79,6 +79,15 @@ export interface TemaDeLaLista {
   bpm: number;
 }
 
+/**
+ * A qué tempo va a sonar una canción de la lista: el suyo o, en la de ahora,
+ * el que está en uso y, si lo cambiaste, el original.
+ */
+export const textoDelTempo = (bpm: number, enUso: number | null) =>
+  enUso == null
+    ? `${bpm} BPM`
+    : `${enUso} BPM en uso${enUso == bpm ? "" : ` · original ${bpm}`}`;
+
 export interface GrupoDeTemas {
   nombre: string;
   temas: TemaDeLaLista[];

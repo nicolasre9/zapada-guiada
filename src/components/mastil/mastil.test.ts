@@ -17,6 +17,7 @@ import {
   necesitaCanal,
   posicionDeNota,
   proyectar,
+  trastesALaVista,
   uDeTraste,
   type Vista,
 } from "./geometria";
@@ -31,6 +32,18 @@ const vista = (profundidad: number, zurdo = false): Vista => ({
 });
 
 describe("geometría", () => {
+  it("qué trastes se ven al deslizar", () => {
+    const V = vista(0);
+    expect(trastesALaVista(V, 0, 1000)).toEqual([0, 12]);
+    const [a, b] = trastesALaVista(V, 300, 350)!;
+    expect(b - a).toBeGreaterThan(2);
+    for (let f = 0; f <= 12; f++) {
+      const { x } = posicionDeNota({ s: 6, f }, V);
+      expect(f >= a && f <= b).toBe(x >= 320 && x <= 630);
+    }
+    expect(trastesALaVista(V, 5000, 300)).toBeNull();
+  });
+
   it("lo lejano se achica y queda más arriba", () => {
     for (const v of Object.values(VARIANTES)) {
       const V = vista(v.profundidad);

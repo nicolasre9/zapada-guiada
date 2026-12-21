@@ -13,6 +13,7 @@ import {
   nombreDelTono,
   textoDelNivel,
   textoDelTema,
+  textoDelTempo,
   textoDificultad,
   textoZonas,
 } from "./textos";
@@ -113,5 +114,13 @@ describe("zonas en Ajustes", () => {
     expect(textoZonas("2")).toMatch(/más cómoda/);
     expect(textoZonas("3,4")).toMatch(/entre 7 a 10 y 9 a 12/);
     expect(textoZonas("0,3,5")).toMatch(/al aire a 3, 7 a 10 y 12 a 15/);
+  });
+});
+
+describe("el tempo en el selector de canciones", () => {
+  it("la de ahora dice el que está en uso y, si cambió, el original", () => {
+    expect(textoDelTempo(76, null)).toBe("76 BPM");
+    expect(textoDelTempo(66, 66)).toBe("66 BPM en uso");
+    expect(textoDelTempo(66, 67)).toBe("67 BPM en uso · original 66");
   });
 });

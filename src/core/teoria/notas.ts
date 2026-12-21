@@ -36,6 +36,16 @@ export const nombresSueltos = (sistema: Sistema): readonly string[] =>
   sistema == "c" ? CIFRADO_SOSTENIDOS : NOTAS_SOSTENIDOS;
 
 /**
+ * Una tónica para elegir, sin tono todavía: las teclas negras, con sus dos
+ * nombres ("Re# / Mib").
+ */
+export function nombreDeTonica(r: number, sistema: Sistema): string {
+  const s = nombresSueltos(sistema)[r];
+  const b = (sistema == "c" ? CIFRADO_BEMOLES : NOTAS_BEMOLES)[r];
+  return s == b ? s : `${s} / ${b}`;
+}
+
+/**
  * Un texto con notas o acordes marcados entre llaves, escritos en Do Re Mi
  * ("resolvé en {Mi}", "{Lam} {Fa} {Do}"), en el sistema elegido: "resolvé en
  * Mi" o "resolvé en E", "Lam Fa Do" o "Am F C".

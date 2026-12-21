@@ -14,6 +14,7 @@
 import { ArrowLeft, ChevronDown, Pencil } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
+import { enNivel } from "@/components/ajustes/textos";
 import { amanecerDe } from "@/components/mastil/mar";
 import { cn } from "@/lib/utils";
 import { tiendaPantalla, usePantalla } from "@/estado/pantalla";
@@ -28,9 +29,11 @@ import {
   type Modo,
 } from "@/estado/zapada";
 
+import { Acorde } from "./Acorde";
 import { Bienvenida, useTarjeta } from "./Bienvenida";
 import { Leyenda } from "./Leyenda";
-import { Consigna } from "./SobreElMastil";
+import { conFila } from "./Muelle";
+import { Consigna, Cuenta } from "./SobreElMastil";
 
 /** Opacidad del velo con el amanecer pleno. */
 const VELO = 0.55;
@@ -45,6 +48,7 @@ export function Cabecera() {
   const cancion = usePantalla((s) => s.cancion);
   const acorde = usePantalla((s) => s.acorde);
   const despues = usePantalla((s) => s.despues);
+  const contando = usePantalla((s) => s.preparando || s.cuenta != null);
   const posicion = usePantalla((s) => s.posicion);
   const modo = useZapada((s) => s.mode);
   const velo = VELO * amanecerDe(useZapada((s) => s.luces.length));
@@ -149,13 +153,19 @@ export function Cabecera() {
               id="cn"
               className="mr-3 inline-block font-display text-[clamp(34px,5vw,48px)] leading-[1.1] max-[620px]:mr-2 max-[620px]:text-[30px] apaisada:mr-2 apaisada:text-[30px]"
             >
-              {acorde}
+              <Acorde nombre={acorde} className="text-[0.66em]" />
             </span>
             <span
               id="cx"
               className="whitespace-nowrap text-ink/85 max-[620px]:text-sm apaisada:text-sm"
             >
-              {despues && "después, " + despues}
+              {/* antes del primer compás, la cuenta va en este lugar */}
+              <Cuenta />
+              {despues && !contando && (
+                <>
+                  después, <Acorde nombre={despues} />
+                </>
+              )}
             </span>
           </span>
           {conPosicion && !foco && (
@@ -269,7 +279,27 @@ function Modos(p: { valor: Modo; onCambio(m: Modo): void }) {
  */
 function ModoCompacto(p: { valor: Modo; onCambio(m: Modo): void }) {
   return (
-    <label className="pointer-events-auto relative col-start-2 row-span-2 row-start-1 hidden self-center max-[620px]:block apaisada:col-start-3 apaisada:block">
+    <div className="col-start-2 row-span-2 row-start-1 hidden flex-col items-center gap-0.5 self-center max-[620px]:flex apaisada:col-start-3 apaisada:flex">
+      <SelectorDeModo {...p} />
+      {conFila(p.valor) && <NivelCompacto />}
+    </div>
+  );
+}
+
+/** En qué nivel estás: en el celular, el nivel se cambia dentro de Más. */
+function NivelCompacto() {
+  const dif = useZapada((s) => s.dif);
+  const justo = useZapada(enNivel);
+  return (
+    <span id="nivel-compacto" className="text-sm leading-none text-ink/85">
+      {justo ? `Nivel ${dif}` : "Nivel a medida"}
+    </span>
+  );
+}
+
+function SelectorDeModo(p: { valor: Modo; onCambio(m: Modo): void }) {
+  return (
+    <label className="pointer-events-auto relative block">
       <span className="sr-only">Modo</span>
       <select
         id="modo"
@@ -302,45 +332,77 @@ function Compases() {
   const actual = usePantalla((s) => s.actual);
   const siguientes = usePantalla((s) => s.siguientes);
   const progreso = usePantalla((s) => s.progreso);
+  const numeros = usePantalla((s) => s.numeros);
+  const total = usePantalla((s) => s.total);
+  const tramo = tramoDe(numeros, total, progreso < 0 ? null : actual);
   return (
     <div
       id="bars"
-      role="group"
-      aria-label="Compases: tocá un acorde para escucharlo"
-      className="pointer-events-auto flex w-[min(330px,100%)] gap-1.5 max-[620px]:col-span-2 max-[620px]:row-start-3 max-[620px]:w-full apaisada:col-start-2 apaisada:row-span-2 apaisada:row-start-1 apaisada:justify-self-end"
+      className="pointer-events-auto w-[min(330px,100%)] max-[620px]:col-span-2 max-[620px]:row-start-3 max-[620px]:w-full apaisada:col-start-2 apaisada:row-span-2 apaisada:row-start-1 apaisada:justify-self-end"
     >
-      {compases.map((n, b) => (
-        <button
-          key={b}
-          type="button"
-          className={cn(
-            // en el celular, 44 px de alto para acertarle con el dedo
-            "min-h-[30px] flex-1 rounded bg-transparent px-0 pt-[5px] pb-0.5 text-left text-sm leading-tight whitespace-nowrap max-[620px]:min-h-11 pointer-coarse:min-h-11 apaisada:min-h-11",
-            b == actual && "text-moon",
-          )}
-          onClick={() => acciones.tocarCompas(b)}
-        >
-          <span className="mb-[5px] block h-1 rounded-full bg-ink/25">
-            <span
-              className="block h-full rounded-full bg-ink"
-              style={{ width: `${avance(progreso, b) * 100}%` }}
-            />
-          </span>
-          {n}
-        </button>
-      ))}
-      {siguientes && (
-        <button
-          type="button"
-          aria-label={siguientes}
-          className="flex-[0_0_34px] rounded bg-transparent p-0 text-center text-[22px] max-[620px]:min-h-11 apaisada:min-h-11"
-          onClick={() => acciones.verSiguientes()}
-        >
-          ›
-        </button>
+      <div
+        role="group"
+        aria-label="Compases: tocá un acorde para escucharlo"
+        className="flex gap-1.5"
+      >
+        {compases.map((n, b) => (
+          <button
+            key={b}
+            type="button"
+            className={cn(
+              // en el celular, 44 px de alto para acertarle con el dedo
+              "min-h-[30px] flex-1 rounded bg-transparent px-0 pt-[5px] pb-0.5 text-left text-sm leading-tight whitespace-nowrap max-[620px]:min-h-11 pointer-coarse:min-h-11 apaisada:min-h-11",
+              b == actual && "text-moon",
+            )}
+            onClick={() => acciones.tocarCompas(b)}
+          >
+            <span className="mb-[5px] block h-1 rounded-full bg-ink/25">
+              <span
+                className="block h-full rounded-full bg-ink"
+                style={{ width: `${avance(progreso, b) * 100}%` }}
+              />
+            </span>
+            <Acorde nombre={n} />
+          </button>
+        ))}
+        {siguientes && (
+          <button
+            type="button"
+            aria-label={siguientes}
+            className="flex-[0_0_34px] rounded bg-transparent p-0 text-center text-[22px] max-[620px]:min-h-11 apaisada:min-h-11"
+            onClick={() => acciones.verSiguientes()}
+          >
+            ›
+          </button>
+        )}
+      </div>
+      {tramo && (
+        <p className="mt-1 max-w-none text-sm leading-none text-ink/75 tabular-nums max-[620px]:-mt-1 apaisada:-mt-1">
+          {tramo}
+        </p>
       )}
     </div>
   );
+}
+
+/**
+ * Qué parte de la canción se ve, si no entra entera: "Compases 1–4 de 12" o,
+ * mientras suena, "Compás 5 de 12". Si la ventana da la vuelta, "5–6 y 1–2".
+ */
+export function tramoDe(
+  numeros: readonly number[],
+  total: number,
+  suena: number | null,
+): string {
+  if (!numeros.length || total <= numeros.length) return "";
+  if (suena != null) return `Compás ${numeros[suena]} de ${total}`;
+  const corte = numeros.indexOf(1);
+  const partes =
+    corte > 0 ? [numeros.slice(0, corte), numeros.slice(corte)] : [numeros];
+  const texto = partes
+    .map((l) => (l.length > 1 ? `${l[0]}–${l.at(-1)}` : l[0]))
+    .join(" y ");
+  return `Compases ${texto} de ${total}`;
 }
 
 /** Cuánto del compás b ya sonó (0 a 1), con el progreso en semicorcheas. */

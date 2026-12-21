@@ -2,8 +2,10 @@
 
 /*
  * Lo que se lee mirando el mástil mientras suena la banda: la cuenta de
- * entrada (y si el sonido tarda en arrancar) en el medio, y la consigna con
- * la fase y el compás arriba a la derecha, debajo de los compases.
+ * entrada, al lado del acorde (así no tapa el mapa justo cuando se elige
+ * dónde arrancar); el aviso de que el sonido no arranca, en el medio; y la
+ * consigna con la fase y el compás arriba a la derecha, debajo de los
+ * compases.
  */
 import { Ear, Guitar, X } from "lucide-react";
 
@@ -13,72 +15,77 @@ import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
-/** La cuenta de entrada, grande sobre el mástil; o el aviso de que el sonido no arranca. */
+/** La cuenta de entrada en la cabecera: 1 2 3 4, con el tiempo de ahora en luna. */
 export function Cuenta() {
   const preparando = usePantalla((s) => s.preparando);
-  const trabado = usePantalla((s) => s.trabado);
   const cuenta = usePantalla((s) => s.cuenta);
-  if (!preparando && !trabado && cuenta == null) return null;
   return (
-    <div
-      id="cuenta"
-      className="pointer-events-none absolute inset-0 z-40 grid place-items-center"
-    >
-      {trabado ? (
-        <div
-          role="alert"
-          className="pointer-events-auto mx-4 max-w-sm rounded-2xl bg-deep/95 px-5 py-4 text-center shadow-xl ring-1 ring-line"
-        >
-          <p className="mb-1 font-semibold text-moon">El sonido no arrancó</p>
-          <p className="mb-3 text-[15px] text-ink/90">
-            El navegador todavía no deja reproducir audio. Probá de nuevo; si
-            sigue igual, revisá que la pestaña no esté silenciada.
-          </p>
-          <div className="flex justify-center gap-2">
-            <Button
-              type="button"
-              variant="coral"
-              size="pildora"
-              onClick={() => acciones.reintentarAudio()}
-            >
-              Reintentar
-            </Button>
-            <Button
-              type="button"
-              variant="campo"
-              size="pildora"
-              onClick={() => acciones.tocar()}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <div
-          role="status"
-          className="flex flex-col items-center rounded-3xl bg-deep/70 px-8 py-4 text-center"
-        >
-          {cuenta == null ? (
-            <span className="text-lg font-semibold text-ink">
-              Preparando el sonido…
-            </span>
-          ) : (
-            <>
+    <span id="cuenta" role="status" className="whitespace-nowrap">
+      {cuenta != null ? (
+        <>
+          <span className="sr-only">Cuenta de entrada: {cuenta}</span>
+          <span
+            aria-hidden
+            className="ml-4 inline-flex items-baseline gap-3 font-display text-[clamp(30px,4.4vw,42px)] leading-none max-[620px]:ml-2.5 max-[620px]:gap-2.5 max-[620px]:text-[28px] apaisada:text-[28px]"
+          >
+            {[1, 2, 3, 4].map((n) => (
               <span
-                key={cuenta}
-                aria-hidden
-                className="font-display text-[clamp(72px,12vw,128px)] leading-none text-moon motion-safe:animate-[latido_0.5s_ease-out]"
+                key={n}
+                className={cn(
+                  "inline-block",
+                  n == cuenta
+                    ? "text-moon motion-safe:animate-[latido_0.5s_ease-out]"
+                    : n < cuenta
+                      ? "text-ink/70"
+                      : "text-ink/30",
+                )}
               >
-                {cuenta}
+                {n}
               </span>
-              <span className="text-[15px] text-ink/85">
-                <span className="sr-only">{cuenta}. </span>
-                Cuenta de entrada · Parar con espacio
-              </span>
-            </>
-          )}
-        </div>
+            ))}
+          </span>
+        </>
+      ) : (
+        preparando && "Preparando el sonido…"
       )}
+    </span>
+  );
+}
+
+/** Si el navegador no deja arrancar el sonido: volver a probar, sobre el mástil. */
+export function SinSonido() {
+  const trabado = usePantalla((s) => s.trabado);
+  if (!trabado) return null;
+  return (
+    <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center">
+      <div
+        role="alert"
+        className="pointer-events-auto mx-4 max-w-sm rounded-2xl bg-deep/95 px-5 py-4 text-center shadow-xl ring-1 ring-line"
+      >
+        <p className="mb-1 font-semibold text-moon">El sonido no arrancó</p>
+        <p className="mb-3 text-[15px] text-ink/90">
+          El navegador todavía no deja reproducir audio. Probá de nuevo; si
+          sigue igual, revisá que la pestaña no esté silenciada.
+        </p>
+        <div className="flex justify-center gap-2">
+          <Button
+            type="button"
+            variant="coral"
+            size="pildora"
+            onClick={() => acciones.reintentarAudio()}
+          >
+            Reintentar
+          </Button>
+          <Button
+            type="button"
+            variant="campo"
+            size="pildora"
+            onClick={() => acciones.tocar()}
+          >
+            Cancelar
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }

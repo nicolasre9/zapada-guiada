@@ -1,11 +1,12 @@
 "use client";
 
 /*
- * El editor de canción, la parte de arriba: elegir otra y volver al modo en
- * el que se estaba, guardarla y deshacer, los acordes escritos, tono, escala, género, tempo y correr todo
- * medio tono. Compás por compás está en EditorCompases.tsx.
+ * El editor de canción, la parte de arriba: elegir otra, guardarla y deshacer,
+ * los acordes escritos, tono, escala, género, tempo y correr todo medio tono.
+ * Se vuelve al modo en el que se estaba desde la cabecera (Cabecera.tsx).
+ * Compás por compás está en EditorCompases.tsx.
  */
-import { ArrowLeft, Undo2 } from "lucide-react";
+import { Undo2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { CAJA, Desplegable, Nota } from "@/components/ajustes/controles";
@@ -19,6 +20,7 @@ import {
   desencontrados,
   lee,
   nombreAcorde,
+  nombreDeTonica,
   notacionDe,
   type Sistema,
   otrosTonos,
@@ -28,12 +30,7 @@ import {
 } from "@/core";
 import { usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
-import {
-  NOMBRE_DEL_MODO,
-  cambiar,
-  cerrarEditor,
-  useZapada,
-} from "@/estado/zapada";
+import { cambiar, useZapada } from "@/estado/zapada";
 import { nombreDeCopia, pisaA } from "@/motor/cancion";
 
 import { SOBRE_EL_GENERO, SOBRE_LA_ESCALA } from "./ayudas";
@@ -119,7 +116,6 @@ export const FILA = "mt-3.5 flex flex-wrap items-center gap-2";
 
 export function DatosCancion() {
   const s = useZapada((x) => x.song);
-  const ant = useZapada((x) => x.ant);
   const bpm = useZapada((x) => x.bpm);
   const nn = useZapada((x) => x.nn);
   const notas = notacionDe(s.k, nn).notas;
@@ -137,18 +133,6 @@ export function DatosCancion() {
           onClick={() => acciones.cambiarCancion()}
         >
           Elegir otra
-        </Button>
-        <Button
-          type="button"
-          variant="campo"
-          size="pildora"
-          onClick={() => {
-            cerrarEditor();
-            scrollTo({ top: 0 });
-          }}
-        >
-          <ArrowLeft aria-hidden />
-          Volver a {NOMBRE_DEL_MODO[ant]}
         </Button>
       </div>
       <GuardarCancion />
@@ -170,9 +154,9 @@ export function DatosCancion() {
               <option value="a">
                 {s.a ? `${notas[s.k.r]} (auto)` : "Detectar"}
               </option>
-              {notas.map((n, i) => (
+              {notas.map((_, i) => (
                 <option key={i} value={i}>
-                  {n}
+                  {nombreDeTonica(i, nn)}
                 </option>
               ))}
             </Desplegable>

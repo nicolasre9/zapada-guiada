@@ -279,7 +279,7 @@
   top: 0;
   bottom: 0;
   z-index: 21;
-  width: 36px;
+  width: 56px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -301,6 +301,41 @@
 
 .raiz[data-izq] .bordeIzq,
 .raiz[data-der] .bordeDer {
+  opacity: 1;
+}
+
+/* cuando se desliza: qué trastes se ven, en un renglón debajo de la regla */
+.raiz[data-ventana] .desliza {
+  bottom: 22px;
+}
+
+.ventana {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 23;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  height: 22px;
+  max-width: none;
+  margin: 0;
+  background: #132628;
+  color: #d5e2e0;
+  font:
+    600 14px/20px var(--font-figtree),
+    system-ui,
+    sans-serif;
+  pointer-events: none;
+}
+
+.masIzq,
+.masDer {
+  color: #f7dfc2;
+  opacity: 0;
+}
+
+.raiz[data-izq] .masIzq,
+.raiz[data-der] .masDer {
   opacity: 1;
 }
 
