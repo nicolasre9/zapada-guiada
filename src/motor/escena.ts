@@ -107,6 +107,78 @@ export function escenaDelMastil(d: DatosDelMastil): {
   return { notas, visibles };
 }
 
+/** Lo que necesita el mástil compacto de Riffs. */
+export interface DatosDelRiff {
+  /** Las notas del riff que muestra la tablatura. */
+  notas: readonly NotaDeFrase[];
+  /** El acorde sobre el que suena cada nota (el de su compás). */
+  acordeDe: (e: NotaDeFrase) => Acorde;
+  /** La nota del riff que suena y la elegida en la tablatura (su id), o null. */
+  sonando: NotaDeFrase | null;
+  elegida: number | null;
+  etiqueta: Etiqueta;
+  nombres: readonly string[];
+}
+
+/** Cuántos trastes muestra como mínimo el mástil del riff. */
+const TRASTES_DEL_RIFF = 5;
+
+/**
+ * El mástil de Riffs: solo las notas del riff, con su función sobre el acorde
+ * de su compás, en los trastes donde cae (uno de aire a cada lado). Se
+ * resaltan la que suena y la elegida en la tablatura. Una posición que se
+ * repite se dibuja una vez, con la función de su primera aparición.
+ */
+export function escenaDelRiff(d: DatosDelRiff): {
+  notas: NotaDelMastil[];
+  primerTraste: number;
+  ultimoTraste: number;
+} {
+  const tocables = d.notas.filter((e) => !e.mu);
+  const f = tocables.map((e) => e.n.f);
+  let desde = f.length ? Math.max(0, Math.min(...f) - 1) : 0;
+  let hasta = f.length ? Math.max(...f) + 1 : TRASTES_DEL_RIFF;
+  // nunca menos de cinco trastes: con menos, los discos se pisan
+  while (hasta - desde + 1 < TRASTES_DEL_RIFF)
+    if (desde > 0) desde--;
+    else hasta++;
+  const porPosicion = new Map<number, NotaDelMastil>();
+  for (const e of tocables) {
+    const i = (e.n.s - 1) * 18 + e.n.f;
+    const on = e == d.sonando || (e.id != null && e.id == d.elegida);
+    const ya = porPosicion.get(i);
+    if (ya) {
+      if (on) ya.activa = true;
+      continue;
+    }
+    const c = d.acordeDe(e);
+    const m = e.n.m;
+    const k = kind(m, c);
+    const nombre = d.nombres[m % 12];
+    const t =
+      d.etiqueta == "grado"
+        ? GRADOS[iv(m, c)]
+        : d.etiqueta == "traste" || d.etiqueta == "dedo"
+          ? e.n.f
+          : nombre;
+    porPosicion.set(i, {
+      i,
+      s: e.n.s,
+      f: e.n.f,
+      m,
+      tipo: k,
+      activa: on,
+      etiqueta: String(t),
+      descripcion: `${nombre}, cuerda ${e.n.s}, ${traste(e.n.f)}, ${TIPO[k]}`,
+    });
+  }
+  return {
+    notas: [...porPosicion.values()],
+    primerTraste: desde,
+    ultimoTraste: hasta,
+  };
+}
+
 /** La franja clara del solo: los trastes de la parte que suena. */
 export function zonaDelSolo(notas: readonly { f: number }[]) {
   const f = notas.map((n) => n.f);
