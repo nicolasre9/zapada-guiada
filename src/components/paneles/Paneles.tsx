@@ -13,6 +13,7 @@ import { PanelAfinador } from "@/components/afinador/PanelAfinador";
 import { PanelAjustes } from "@/components/ajustes/PanelAjustes";
 import { PanelAyuda } from "@/components/ayuda/PanelAyuda";
 import { PanelCanciones } from "@/components/canciones/PanelCanciones";
+import { PanelCreaciones } from "@/components/creaciones/PanelCreaciones";
 import { Button } from "@/components/ui/button";
 import {
   cerrarPanel,
@@ -27,6 +28,7 @@ export const BOTON: Record<PanelId, string> = {
   ph1: "bh",
   ps1: "bs",
   pc1: "sn",
+  pm1: "bl",
 };
 
 const sinCambios = () => () => {};
@@ -64,6 +66,9 @@ export function Paneles() {
       <Panel id="pc1" titulo="Canciones" abierto={abierto == "pc1"}>
         {/* de nuevo cada vez que se abre: sin la búsqueda de la vez anterior */}
         <PanelCanciones key={abierto == "pc1" ? "abierto" : "cerrado"} />
+      </Panel>
+      <Panel id="pm1" titulo="Mis creaciones" abierto={abierto == "pm1"}>
+        <PanelCreaciones />
       </Panel>
     </>
   );

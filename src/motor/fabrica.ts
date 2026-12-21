@@ -10,7 +10,8 @@ import type { Riff } from "@/core";
 export interface EstadoRiffs {
   riff: Riff | null;
   /** Riffs guardados. */
-  rfs: { n: string; r: Riff }[];
+  /** `t`: cuándo se guardó; `de`: sobre qué canción (desde que se anota). */
+  rfs: { n: string; r: Riff; t?: number; de?: string }[];
 }
 
 /** Cuántos riffs anteriores se recuerdan. */
@@ -101,12 +102,17 @@ export class EditorDeRiff {
    * Guarda el riff con ese nombre, o "Riff n" si viene vacío. Si ya hay uno
    * con ese nombre, le agrega un número ("Bajo 2"). Devuelve el nombre.
    */
-  guardar(nombre = "") {
+  guardar(nombre = "", de?: string, cuando = Date.now()) {
     const E = this.estado();
     const base = nombre.trim().slice(0, 40);
     let n = base || this.nombreLibre();
     for (let i = 2; base && this.usado(n); i++) n = `${base} ${i}`;
-    E.rfs.push({ n, r: JSON.parse(texto(E.riff)) });
+    E.rfs.push({
+      n,
+      r: JSON.parse(texto(E.riff)),
+      t: cuando,
+      ...(de ? { de } : {}),
+    });
     return n;
   }
 
