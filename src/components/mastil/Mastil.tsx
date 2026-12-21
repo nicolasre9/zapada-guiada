@@ -36,6 +36,7 @@ import {
   escalaDeDiscos,
   zonaQueSigue,
 } from "./mar";
+import { direccionDe, extremo, laDelTab, vecina } from "./navegar";
 import type { Efectos, EstiloEnlaces, NotaDelMastil } from "./tipos";
 import s from "./Mastil.module.css";
 
@@ -93,6 +94,8 @@ export function Mastil(p: MastilProps) {
   const lienzo = useRef<HTMLCanvasElement>(null);
   const botones = useRef(new Map<number, HTMLButtonElement>());
   const [tam, setTam] = useState({ ancho: 0, alto: 0 });
+  /** La nota que tuvo el foco por última vez (la parada de Tab del mástil). */
+  const [foco, setFoco] = useState<number | null>(null);
   /** El ancho de todo el mástil, con la columna de las cuerdas si la hay. */
   const [anchoTotal, setAnchoTotal] = useState(0);
   const props = useRef(p);
@@ -305,9 +308,27 @@ export function Mastil(p: MastilProps) {
     return props.current.notas.find((n) => n.i == i);
   };
 
-  const sug = new Set(p.sugeridas);
-  const cuerdaActiva = ultimo ? cuerdaYTraste(ultimo.i).s : 0;
   const listo = tam.ancho > 0 && !p.soloAgua;
+  const sug = new Set(p.sugeridas);
+  // una sola parada de Tab: la nota que la tiene (ver navegar.ts)
+  const conTab = listo ? laDelTab(p.notas, foco, p.sugeridas)?.i : undefined;
+  /** Lleva el foco a otra nota, con las flechas o Inicio y Fin. */
+  const moverFoco = (desde: NotaDelMastil, key: string) => {
+    const d = direccionDe(key);
+    const a =
+      d != null
+        ? vecina(p.notas, desde, d, p.zurdo)
+        : key == "Home" || key == "End"
+          ? extremo(p.notas, desde, key == "End", p.zurdo)
+          : null;
+    if (a === null) return false;
+    if (a) {
+      setFoco(a.i);
+      botones.current.get(a.i)?.focus();
+    }
+    return true;
+  };
+  const cuerdaActiva = ultimo ? cuerdaYTraste(ultimo.i).s : 0;
 
   return (
     <div
@@ -351,6 +372,7 @@ export function Mastil(p: MastilProps) {
                   data-largo={n.etiqueta.length > 3 || undefined}
                   data-enlaces={p.enlaces}
                   aria-label={n.descripcion}
+                  tabIndex={n.i == conTab ? 0 : -1}
                   style={
                     {
                       "--d": `${(40 * zz * escala).toFixed(1)}px`,
@@ -363,10 +385,15 @@ export function Mastil(p: MastilProps) {
                     e.currentTarget.dataset.conPuntero = "";
                     if (e.button < 1) p.onTocar(laMasCercana(e) ?? n);
                   }}
+                  onFocus={() => setFoco(n.i)}
                   onBlur={(e) => {
                     delete e.currentTarget.dataset.conPuntero;
                   }}
                   onKeyDown={(e) => {
+                    if (moverFoco(n, e.key)) {
+                      e.preventDefault();
+                      return;
+                    }
                     // si el foco llegó con el mouse o el dedo, la barra
                     // espaciadora es de la banda (src/motor/sesion)
                     const espacio =

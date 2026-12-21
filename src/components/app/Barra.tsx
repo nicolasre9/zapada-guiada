@@ -9,6 +9,7 @@
 import {
   CircleHelp,
   Ellipsis,
+  Minimize2,
   Metronome,
   Mic,
   Play,
@@ -27,7 +28,12 @@ import {
 import { alternarAyuda } from "@/components/ayuda/abrir";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useMicrofono } from "@/estado/microfono";
-import { alternarPanel, usePantalla, type PanelId } from "@/estado/pantalla";
+import {
+  alternarPanel,
+  tiendaPantalla,
+  usePantalla,
+  type PanelId,
+} from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
@@ -78,6 +84,8 @@ export function Barra() {
   const dif = useZapada((s) => s.dif + ":" + s.lvl + ":" + s.df.n);
   const ancho = useZapada((s) => String(s.bpm).length);
   const compacta = useCompacta();
+  // en concentración: Empezar y la salida, nada más
+  const foco = usePantalla((s) => s.foco);
 
   // las herramientas llevan su nombre si entra en la fila, en cualquier modo;
   // si no, solo el ícono, y el nombre aparece al pasar el mouse o al enfocarlas
@@ -88,7 +96,7 @@ export function Barra() {
     medida,
     cabe: conTexto,
     apretada,
-  } = useConTexto(compacta, [modo, demo, otra, repetir, dif, ancho]);
+  } = useConTexto(compacta, [modo, demo, otra, repetir, dif, ancho, foco]);
 
   // tempo, nivel y mástil primero; después, los botones del modo
   const controles = (
@@ -188,7 +196,21 @@ export function Barra() {
         {tocar == "Parar" && <Square className="fill-current" />}
         {tocar}
       </Button>
-      {compacta ? (
+      {foco ? (
+        <div ref={medio} className="ml-auto flex">
+          <Button
+            type="button"
+            id="salir"
+            variant="borde"
+            size="pildora"
+            title="Salir del modo concentración (Esc)"
+            onClick={() => tiendaPantalla.setState({ foco: false })}
+          >
+            <Minimize2 aria-hidden />
+            Salir de concentración
+          </Button>
+        </div>
+      ) : compacta ? (
         // en el celular, la tableta o acostado: todo lo del medio va en Más
         <div ref={medio} className="flex flex-none">
           <Mas>{controles}</Mas>
@@ -209,9 +231,11 @@ export function Barra() {
       )}
       <div
         id="tools"
+        hidden={foco}
         className={cn(
           "ml-auto flex gap-2 max-[620px]:gap-1.5 max-[400px]:gap-1",
           apretada && "order-[-1]",
+          foco && "hidden",
         )}
       >
         {HERRAMIENTAS.map(({ id, nombre, corto, icono }) => {

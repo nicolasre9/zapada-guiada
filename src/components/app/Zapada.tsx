@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { conFila, Muelle } from "@/components/app/Muelle";
 import { Cabecera } from "@/components/app/Cabecera";
+import { Atajos } from "@/components/app/Atajos";
 import { Cuenta } from "@/components/app/SobreElMastil";
 import { DatosCancion } from "@/components/cancion/DatosCancion";
 import {
@@ -64,15 +65,17 @@ const ALTO_LIBRE =
   "h-[clamp(300px,calc(100svh_-_var(--muelle,290px)),860px)] max-[620px]:h-[clamp(300px,calc(100svh_-_var(--muelle,340px)),860px)]";
 
 /** El alto de la escena según el modo (antes de cargar, el de tocar). */
-function altoDeLaEscena(listo: boolean, modo: Modo) {
+function altoDeLaEscena(listo: boolean, modo: Modo, foco: boolean) {
   if (!listo) return ALTO_PARA_TOCAR;
-  if (modo == "libre") return ALTO_LIBRE;
+  // en concentración no hay nada abajo que tenga que asomar
+  if (modo == "libre" || foco) return ALTO_LIBRE;
   return conFila(modo) ? ALTO_PARA_TOCAR : ALTO_FRANJA;
 }
 
 export function Zapada() {
   const listo = useLista();
   const modo = useZapada((s) => s.mode);
+  const foco = usePantalla((s) => s.foco);
   useEffect(() => {
     if (iniciada) return;
     iniciada = true;
@@ -90,7 +93,7 @@ export function Zapada() {
           // isolate: las capas de adentro (notas, cabecera, cuenta) no se
           // mezclan con los paneles ni con el bloque de abajo
           "relative isolate overflow-hidden bg-[#132628]",
-          altoDeLaEscena(listo, modo),
+          altoDeLaEscena(listo, modo, foco),
         )}
       >
         {listo && (
@@ -114,16 +117,21 @@ export function Zapada() {
           </>
         )}
       </section>
-      {listo && (
+      {listo && !foco && (
         <>
           {modo == "solo" && <MapaSolo />}
           {modo != "base" && <Tablatura />}
         </>
       )}
+      {listo && <Atajos />}
       <section className="in pt-1.5 pb-8.5" id="rf" hidden={modo != "riff"}>
         {listo && <EditorRiff />}
       </section>
-      <section className="in pt-3 pb-8.5" id="tm" hidden={modo != "libre"}>
+      <section
+        className="in pt-3 pb-8.5"
+        id="tm"
+        hidden={modo != "libre" || foco}
+      >
         {listo && <ListaTomas />}
       </section>
       {/* el aire que tapa el bloque de abajo */}

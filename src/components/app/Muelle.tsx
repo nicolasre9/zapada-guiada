@@ -10,6 +10,7 @@
  */
 import {
   ListMusic,
+  Maximize2,
   PanelBottom,
   Play,
   Save,
@@ -38,7 +39,7 @@ import { irATomas } from "@/components/toma/ListaTomas";
 import { NotasDelRenglon, Pauta, RAYA } from "@/components/toma/Renglon";
 import { Button } from "@/components/ui/button";
 import { formasDeLaCancion, type Toma } from "@/core";
-import { usePantalla } from "@/estado/pantalla";
+import { tiendaPantalla, usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import {
   hayParaGuardar,
@@ -71,6 +72,7 @@ export function Muelle() {
   const frase = useTablatura((s) => s.visible);
   const vivo = useRegistro((s) => !!s.vivo);
   const ultima = useRegistro((s) => !!s.toma);
+  const foco = usePantalla((s) => s.foco);
   // lo mismo que decide LoQueSeToca: ¿hay algo para mostrar en la fila?
   const conFrase = modo != "libre" && frase;
   const vacia = !conFrase && !vivo && !(modo == "libre" && ultima);
@@ -109,12 +111,16 @@ export function Muelle() {
       className="fixed inset-x-0 bottom-0 z-4 border-t border-line bg-deep shadow-[0_-8px_24px_#0006] baja:static"
     >
       <div className="in">
-        {modo == "solo" && <LineaSolo />}
-        <div className="flex items-center gap-2 pt-2 pb-1">
+        {/* en concentración, de este bloque quedan la tablatura y Empezar */}
+        {modo == "solo" && !foco && <LineaSolo />}
+        <div
+          className={cn("flex items-center gap-2 pt-2 pb-1", foco && "hidden")}
+        >
           <Mensaje />
           <Deshacer />
           {modo == "libre" && <BotonesDelRegistro />}
           {conFila(modo) && <BotonTablatura />}
+          {conFila(modo) && <BotonConcentracion />}
         </div>
         {flo && conFila(modo) && (
           <div id="tf" className={vacia ? FILA_VACIA : FILA}>
@@ -143,18 +149,25 @@ function Mensaje() {
   const modo = useZapada((s) => s.mode);
   const tecnica = useTablatura((s) => (s.visible ? s.tecnica : ""));
   const clave = useTablatura((s) => s.tecnicaClave);
+  // a lectores de pantalla se les anuncia cuando cambia el título (una
+  // consigna, un turno, una toma guardada), no cada comentario de una nota
+  const [anuncio, setAnuncio] = useState({ titulo, texto });
+  if (anuncio.titulo != titulo) setAnuncio({ titulo, texto });
   return (
     <div
       id="say"
       className="flex min-h-11 flex-1 items-center gap-4 text-[15px] leading-[1.4] max-[620px]:min-h-[60px] max-[620px]:text-sm"
     >
-      <p aria-live="polite" className="max-w-none flex-1">
+      <p className="max-w-none flex-1">
         <b id="s1" className="mr-2 font-semibold text-moon">
           {titulo}
         </b>
         <span id="s2" className="text-ink/90">
           {texto}
         </span>
+      </p>
+      <p aria-live="polite" className="sr-only">
+        {anuncio.titulo && `${anuncio.titulo}. ${anuncio.texto}`}
       </p>
       {(modo == "preg" || modo == "solo") && tecnica && (
         <b className="shrink-0 font-semibold text-soft max-[620px]:hidden">
@@ -191,6 +204,24 @@ function Deshacer() {
 }
 
 /** Prende y apaga la fila de tablatura, justo arriba de ella. */
+/** Entra al modo concentración (se sale con Esc o con su botón). */
+function BotonConcentracion() {
+  return (
+    <Button
+      type="button"
+      id="conc"
+      variant="borde"
+      size="pildora"
+      aria-label="Modo concentración"
+      title="Modo concentración (C): solo el mástil, los acordes, la consigna, la tablatura y Empezar"
+      className="w-11 px-0"
+      onClick={() => tiendaPantalla.setState({ foco: true })}
+    >
+      <Maximize2 aria-hidden />
+    </Button>
+  );
+}
+
 function BotonTablatura() {
   const flo = useZapada((s) => s.flo);
   return (

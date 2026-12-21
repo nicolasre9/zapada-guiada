@@ -1615,10 +1615,15 @@ export function iniciarZapada() {
     const en = e.target as Element;
     // una nota del mástil enfocada con el mouse o el dedo no se queda con la
     // barra espaciadora (ver Mastil.tsx); a la que se llegó con Tab, sí
+    // (una nota del riff o una parte del solo con el foco la usan para
+    // elegirse: ya la tomaron)
     if (
       e.key == " " &&
+      !e.defaultPrevented &&
       (en.matches("[data-con-puntero]") ||
-        !en.matches("input,button,textarea,select,summary"))
+        !en.matches(
+          "input,button,textarea,select,summary,[role=button],[contenteditable]",
+        ))
     ) {
       e.preventDefault();
       if (e.repeat) return;

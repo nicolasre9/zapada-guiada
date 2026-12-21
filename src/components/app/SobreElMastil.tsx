@@ -120,10 +120,18 @@ export function Consigna({ className }: { className?: string }) {
   if (modo != "libre" && modo != "preg" && modo != "solo") return null;
   const fase = faseDe(modo, quien, progreso);
   const cuenta = modo == "libre" ? cuentaDeConsigna(vueltas, progreso) : "";
+  // lo que se anuncia: solo cambia con la consigna o con el turno, no con
+  // cada compás
+  const anuncio = [
+    fase && (fase.tuya ? "Tu turno" : "Escuchá"),
+    consigna.titulo,
+    consigna.texto,
+  ]
+    .filter(Boolean)
+    .join(". ");
   return (
     <div
       id="consigna"
-      aria-live="polite"
       className={cn(
         "pointer-events-auto w-[min(360px,100%)] rounded-2xl bg-deep/85 px-3.5 py-2.5 text-[15px] leading-snug shadow-lg max-[620px]:px-3 max-[620px]:py-2 max-[620px]:text-sm apaisada:px-3 apaisada:py-2 apaisada:text-sm",
         className,
@@ -174,6 +182,9 @@ export function Consigna({ className }: { className?: string }) {
           {consigna.texto}
         </p>
       )}
+      <p aria-live="polite" className="sr-only">
+        {anuncio}
+      </p>
     </div>
   );
 }

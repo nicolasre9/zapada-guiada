@@ -62,6 +62,11 @@ export interface Pantalla {
   panel: PanelId | null;
   /** Hasta dónde tapa la cabecera desde arriba de la escena, en px. */
   cabecera: number;
+  /**
+   * Modo concentración: solo el mástil, los acordes, la consigna, la
+   * tablatura y Empezar. No se guarda: cada visita empieza con todo.
+   */
+  foco: boolean;
 }
 
 export const tiendaPantalla = createStore<Pantalla>()(() => ({
@@ -89,6 +94,7 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   repetir: { visible: false, texto: "Repetir esta frase", activo: false },
   panel: null,
   cabecera: 0,
+  foco: false,
 }));
 
 export const usePantalla = <T>(elegir: (s: Pantalla) => T) =>
