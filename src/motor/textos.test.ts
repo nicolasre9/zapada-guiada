@@ -114,7 +114,7 @@ describe("textos", () => {
       "Terminaste en La sobre Am: fundamental, reposo. Suena cerrada.",
     );
     expect(consignaDeRespuesta(1, true, "La, fundamental de Am")).toEqual({
-      titulo: "Te toca: cambiale el final",
+      titulo: "Cambiale el final",
       texto: "Empieza igual y termina en La, fundamental de Am.",
     });
     expect(consignaDeRespuesta(0, false, "").texto).toMatch(/^Misma frase/);

@@ -259,17 +259,14 @@ export function textoDelCierre(
 }
 
 /**
- * La consigna de "te toca" en pregunta y respuesta. k: 0 imitar, 1 cambiar
+ * La consigna de tu turno en pregunta y respuesta (que te toca lo dice la
+ * etiqueta de la fase, no el título). k: 0 imitar, 1 cambiar
  * el final, 2 contestar con otra; `demo`: la página contesta; `cierre`: en
  * qué nota termina la respuesta de la página ("La, quinta de Am").
  */
 export function consignaDeRespuesta(k: number, demo: boolean, cierre: string) {
   return {
-    titulo: [
-      "Te toca: imitala",
-      "Te toca: cambiale el final",
-      "Te toca: contestá con la tuya",
-    ][k],
+    titulo: ["Imitala", "Cambiale el final", "Contestá con la tuya"][k],
     texto: demo
       ? [
           "Se repite tal cual, pero los acordes de abajo cambiaron: escuchá cómo cambia la sensación.",

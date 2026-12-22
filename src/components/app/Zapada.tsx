@@ -3,6 +3,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 import { conFila, Muelle } from "@/components/app/Muelle";
+import { Bienvenida, useTarjeta } from "@/components/app/Bienvenida";
 import { Cabecera } from "@/components/app/Cabecera";
 import { Atajos } from "@/components/app/Atajos";
 import { SinSonido } from "@/components/app/SobreElMastil";
@@ -104,6 +105,12 @@ export function Zapada() {
         )}
       </section>
       {listo && <Muelle />}
+      {/* en Riffs el mástil es bajo: la tarjeta va debajo, no encima */}
+      {listo && modo == "riff" && !foco && (
+        <div className="in">
+          <TarjetaDeRiffs />
+        </div>
+      )}
       <section className="in pt-2 pb-8.5" id="ed" hidden={modo != "base"}>
         {listo && (
           <>
@@ -134,6 +141,14 @@ export function Zapada() {
       <div aria-hidden className="h-(--muelle)" />
     </>
   );
+}
+
+function TarjetaDeRiffs() {
+  return useTarjeta() ? (
+    <div className="max-w-[420px] py-3">
+      <Bienvenida fina={false} />
+    </div>
+  ) : null;
 }
 
 /** El mástil: lo que muestra lo calcula la sesión; los ajustes, de la tienda. */

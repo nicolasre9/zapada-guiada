@@ -7,15 +7,19 @@
  *
  * En una pantalla compacta (celular parado o acostado) la cabecera es una
  * grilla: la canción y el acorde a la izquierda, el modo en un selector
- * compacto a la derecha, y abajo los compases y la leyenda (o la consigna).
+ * compacto a la derecha, y abajo los compases y la leyenda (o la tarjeta).
  * Para eso los dos bloques de la pantalla grande (#hl y #hr) se disuelven
  * (`contents`) y sus partes se ubican en la grilla.
+ *
+ * Las tarjetas (la bienvenida, la línea del modo, la consigna) tienen su lugar
+ * reservado, donde no hay notas: ver tarjeta.ts.
  */
 import { ArrowLeft, ChevronDown, Pencil } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { enNivel } from "@/components/ajustes/textos";
 import { amanecerDe } from "@/components/mastil/mar";
+import { useMedia } from "@/lib/pantalla";
 import { cn } from "@/lib/utils";
 import { tiendaPantalla, usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
@@ -33,7 +37,13 @@ import { Acorde } from "./Acorde";
 import { Bienvenida, useTarjeta } from "./Bienvenida";
 import { Leyenda } from "./Leyenda";
 import { conFila } from "./Muelle";
-import { Consigna, Cuenta } from "./SobreElMastil";
+import {
+  AnuncioDeConsigna,
+  Consigna,
+  Cuenta,
+  useConsigna,
+} from "./SobreElMastil";
+import { ALTO_EN_EL_CIELO, CIELO_ANCHO } from "./tarjeta";
 
 /** Opacidad del velo con el amanecer pleno. */
 const VELO = 0.55;
@@ -41,8 +51,8 @@ const VELO = 0.55;
 /** Las formas de practicar. El editor de la canción no es una: se abre aparte. */
 const MODOS = MODOS_DE_PRACTICA.map((m) => [m, NOMBRE_DEL_MODO[m]] as const);
 
-/** Lo que tapa el velo: todo lo de la cabecera menos la consigna. */
-const CON_VELO = "#hl > *, #mode, #modo, #bars";
+/** Lo que tapa el velo, y de lo que el mástil queda debajo. */
+const CON_VELO = "#hl > *, #cielo, #mode, #modo, #bars";
 
 export function Cabecera() {
   const cancion = usePantalla((s) => s.cancion);
@@ -56,15 +66,18 @@ export function Cabecera() {
   const conPosicion = modo != "base" && modo != "riff";
   const flotante = useZapada((s) => s.flo);
   const leyenda = useZapada((s) => s.ley) && conPosicion;
-  // en una pantalla compacta, con la banda sonando, la consigna ocupa ese lugar
-  const hayConsigna = usePantalla((s) => !!s.consigna);
-  // la bienvenida (o la línea del modo) va en el mismo lugar
-  const hayTarjeta = useTarjeta() != null;
+  // las tarjetas: en el cielo si entran; si no, en el renglón de la leyenda
+  const enElCielo = useMedia(CIELO_ANCHO);
+  const hayConsigna = useConsigna() != null;
+  const hayTarjeta = useTarjeta() != null || hayConsigna;
+  const conConsignas = useZapada((s) => s.cns) || modo != "libre";
+  const renglon =
+    conPosicion && (leyenda || (!enElCielo && (conConsignas || hayTarjeta)));
   const conSelector = usePantalla((s) => s.panel == "pc1");
   // en concentración quedan los acordes y la consigna
   const foco = usePantalla((s) => s.foco);
   // el velo va aparte, debajo de las notas del mástil, y la cabecera encima
-  // de ellas; cubre la franja del texto, sin la consigna
+  // de ellas; cubre la franja del texto
   const caja = useRef<HTMLDivElement>(null);
   const [alto, setAlto] = useState(0);
   useLayoutEffect(() => {
@@ -87,7 +100,13 @@ export function Cabecera() {
     ro.observe(el);
     for (const h of el.querySelectorAll(CON_VELO)) ro.observe(h);
     return () => ro.disconnect();
-  }, []);
+  }, [enElCielo, renglon, foco]);
+  const tarjetas = (fina: boolean) => (
+    <>
+      <Consigna fina={fina} />
+      <Bienvenida fina={fina} />
+    </>
+  );
   return (
     <>
       {/* el velo: con cada frase el cielo se aclara y la cabecera se leería
@@ -118,7 +137,15 @@ export function Cabecera() {
           "apaisada:grid apaisada:grid-cols-[auto_minmax(0,1fr)_auto] apaisada:items-center apaisada:gap-x-4 apaisada:gap-y-1 apaisada:pt-2",
         )}
       >
-        <div id="hl" className="max-[620px]:contents apaisada:contents">
+        <div
+          id="hl"
+          className={cn(
+            "flex-1 max-[620px]:contents apaisada:contents",
+            // al lado de una tarjeta, un ancho propio: que lo que cambia al
+            // tocar no la mueva
+            enElCielo && "max-w-[430px]",
+          )}
+        >
           <div
             className={cn(
               "col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 self-end",
@@ -147,7 +174,7 @@ export function Cabecera() {
           </div>
           <span
             id="ac"
-            className="col-start-1 row-start-2 min-w-0 truncate max-[620px]:leading-none apaisada:leading-none"
+            className="col-start-1 row-start-2 inline-block max-w-full min-w-0 truncate align-bottom max-[620px]:leading-none apaisada:leading-none"
           >
             <span
               id="cn"
@@ -174,27 +201,44 @@ export function Cabecera() {
               className={cn(
                 "ml-4 text-lg leading-tight font-semibold whitespace-nowrap max-[620px]:col-span-2 max-[620px]:row-start-5 max-[620px]:ml-0 max-[620px]:text-[15px] apaisada:hidden",
                 // con la tablatura abajo no hay lugar: ya la muestra la tablatura
-                flotante && "max-[620px]:hidden",
+                flotante && (enElCielo ? "hidden" : "max-[620px]:hidden"),
               )}
             >
               {posicion}
             </span>
           )}
-          {leyenda && !foco && (
+          {renglon && (
             <div
+              id="renglon"
               className={cn(
-                "max-[620px]:col-[1/-1] max-[620px]:row-start-4 apaisada:col-[1/-1] apaisada:row-start-3",
-                (hayConsigna || hayTarjeta) &&
-                  "max-[620px]:invisible apaisada:invisible",
+                "mt-2 grid items-center max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:mt-0.5 apaisada:col-[1/-1] apaisada:row-start-3 apaisada:mt-0",
+                !enElCielo && "min-h-11 *:[grid-area:1/1]",
               )}
             >
-              <Leyenda />
+              {leyenda && !foco && (
+                <div className={cn(!enElCielo && hayTarjeta && "invisible")}>
+                  <Leyenda />
+                </div>
+              )}
+              {!enElCielo && tarjetas(true)}
             </div>
           )}
         </div>
+        {enElCielo && (
+          <div
+            id="cielo"
+            className={cn(
+              "max-w-[360px] flex-1",
+              conPosicion && ALTO_EN_EL_CIELO,
+            )}
+          >
+            {conPosicion && tarjetas(false)}
+          </div>
+        )}
+        <AnuncioDeConsigna />
         <div
           id="hr"
-          className="flex flex-col items-end gap-2 max-[620px]:contents apaisada:contents"
+          className="flex w-[330px] max-w-[48%] flex-none flex-col items-end gap-2 max-[620px]:contents apaisada:contents"
         >
           {!foco && (
             <>
@@ -206,8 +250,6 @@ export function Cabecera() {
             </>
           )}
           <Compases />
-          <Consigna className="max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:w-full apaisada:col-[1/-1] apaisada:row-start-3 apaisada:justify-self-end" />
-          <Bienvenida className="max-[620px]:col-[1/-1] max-[620px]:row-start-4 max-[620px]:w-full apaisada:col-[1/-1] apaisada:row-start-3 apaisada:justify-self-end" />
         </div>
       </div>
     </>

@@ -222,12 +222,12 @@ describe("los avisos de cada paso", () => {
 
   it("en Frases: escuchá la pregunta y después tu consigna", () => {
     expect(avisosDelPaso(datos({}))[0]).toEqual({
-      titulo: "Escuchá la pregunta",
-      texto: "Fijate en el ritmo y en qué nota termina.",
+      titulo: "Fijate en la nota final",
+      texto: "",
     });
     const a = avisosDelPaso(datos({ o: 32, nuevaVuelta: false }));
     expect(a).toHaveLength(1);
-    expect(a[0].titulo).toBe("Te toca: cambiale el final");
+    expect(a[0].titulo).toBe("Cambiale el final");
   });
 
   it("y te dice cómo te fue en la vuelta anterior", () => {
@@ -247,13 +247,13 @@ describe("los avisos de cada paso", () => {
     const solo = { ...S, mode: "solo" as const };
     const ini = avisosDelPaso(datos({ estado: solo, vuelta: v }));
     expect(ini).toEqual([
-      { titulo: "Arranque: escuchá una idea", texto: SECCIONES_SOLO[0].t[0] },
+      { titulo: "Arranque", texto: SECCIONES_SOLO[0].t[0] },
     ]);
     expect(
       avisosDelPaso(
         datos({ estado: solo, vuelta: v, o: 32, nuevaVuelta: false }),
       )[0].titulo,
-    ).toBe("Arranque: te toca");
+    ).toBe("Arranque");
     const sigue = avisosDelPaso(
       datos({
         estado: solo,

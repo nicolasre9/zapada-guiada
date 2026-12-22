@@ -5,6 +5,10 @@
  * fijo de abajo (ver Muelle.tsx). Una sola acción principal (Empezar, en coral); las
  * del modo son secundarias y las herramientas, con borde. La tablatura se
  * prende y se apaga en el renglón de arriba, junto a ella.
+ *
+ * Los lugares son fijos: Empezar, el tempo y las herramientas en una fila,
+ * iguales en todos los modos; lo propio de cada modo va en otra, arriba. En
+ * una pantalla compacta es una sola fila y lo del medio va en Más.
  */
 import {
   CircleHelp,
@@ -18,15 +22,10 @@ import {
   Square,
 } from "lucide-react";
 import { Popover } from "radix-ui";
-import {
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { alternarAyuda } from "@/components/ayuda/abrir";
+import { LineaSolo } from "@/components/solo/LineaSolo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { textoDeLaEntrada, useMicrofono } from "@/estado/microfono";
 import {
@@ -37,9 +36,10 @@ import {
 } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { cambiar, useZapada } from "@/estado/zapada";
+import { useMedia } from "@/lib/pantalla";
 import { cn } from "@/lib/utils";
 
-import { AMano } from "./AMano";
+import { NivelYMastil, Tempo } from "./AMano";
 
 /** Los interruptores llevan un punto: hueco apagado, lleno prendido. Así no
  * se confunden con las acciones, que hacen algo una vez. */
@@ -99,28 +99,18 @@ export function Barra() {
   const entrada = textoDeLaEntrada({ fase, baja, ultima });
   const modo = useZapada((s) => s.mode);
   const clic = useZapada((s) => s.clic);
-  // lo que cambia el ancho de los controles a mano (ver AMano.tsx)
-  const dif = useZapada((s) => s.dif + ":" + s.lvl + ":" + s.df.n);
-  const ancho = useZapada((s) => String(s.bpm).length);
-  const compacta = useCompacta();
+  const compacta = useMedia(COMPACTA);
   // en concentración: Empezar y la salida, nada más
   const foco = usePantalla((s) => s.foco);
 
-  // las herramientas llevan su nombre si entra en la fila, en cualquier modo;
-  // si no, solo el ícono, y el nombre aparece al pasar el mouse o al enfocarlas
-  const {
-    raiz,
-    play,
-    medio,
-    medida,
-    cabe: conTexto,
-    apretada,
-  } = useConTexto(compacta, [modo, demo, otra, repetir, dif, ancho, foco]);
+  // las herramientas llevan su nombre si entra; si no, solo el ícono, y el
+  // nombre aparece al pasar el mouse o al enfocarlas
+  const { raiz, fijo, medida, cabe: conTexto } = useConTexto(compacta, foco);
 
-  // tempo, nivel y mástil primero; después, los botones del modo
+  // lo propio del modo, después del nivel y el mástil
   const controles = (
     <>
-      <AMano />
+      <NivelYMastil />
       {demo.visible && (
         <Button
           type="button"
@@ -195,28 +185,39 @@ export function Barra() {
       className={cn(
         // a 360 px tiene que entrar todo: menos aire a los costados y entre grupos
         "relative in flex items-center gap-2.5 py-2.5 max-[620px]:gap-2 max-[620px]:py-2 max-[400px]:gap-1.5 max-[400px]:px-3",
-        // no entra en una fila: los del medio van en una segunda fila
-        apretada && "flex-wrap gap-y-2",
+        !compacta && !foco && "flex-wrap gap-y-2",
       )}
     >
-      <Button
-        ref={play}
-        type="button"
-        id="play"
-        variant="coral"
-        size="pildora-lg"
-        className={cn(
-          "max-[620px]:min-w-0 max-[620px]:shrink max-[620px]:px-4 max-[400px]:px-3.5 max-[400px]:text-base max-[400px]:[&>svg]:hidden",
-          apretada && "order-[-2]",
-        )}
-        onClick={() => acciones.tocar()}
-      >
-        {tocar == "Empezar" && <Play className="fill-current" />}
-        {tocar == "Parar" && <Square className="fill-current" />}
-        {tocar}
-      </Button>
+      {!compacta && !foco && (
+        // en una ventana angosta se desplaza
+        <div
+          id="delmodo"
+          role="group"
+          aria-label="Del modo"
+          className="-m-1 flex basis-[calc(100%+8px)] [scrollbar-width:none] items-center gap-2.5 overflow-x-auto p-1"
+        >
+          {controles}
+          {modo == "solo" && <LineaSolo enLaBarra />}
+        </div>
+      )}
+      <div ref={fijo} className="flex flex-none items-center gap-2.5">
+        <Button
+          type="button"
+          id="play"
+          variant="coral"
+          size="pildora-lg"
+          // un ancho para Empezar y Parar: al arrancar no se corre lo de al lado
+          className="w-[150px] px-4 max-[620px]:w-auto max-[620px]:min-w-0 max-[400px]:px-3.5 max-[400px]:text-base max-[400px]:[&>svg]:hidden"
+          onClick={() => acciones.tocar()}
+        >
+          {tocar == "Empezar" && <Play className="fill-current" />}
+          {tocar == "Parar" && <Square className="fill-current" />}
+          {tocar}
+        </Button>
+        {!compacta && !foco && <Tempo />}
+      </div>
       {foco ? (
-        <div ref={medio} className="ml-auto flex">
+        <div className="ml-auto flex">
           <Button
             type="button"
             id="salir"
@@ -229,34 +230,21 @@ export function Barra() {
             Salir de concentración
           </Button>
         </div>
-      ) : compacta ? (
-        // en el celular, la tableta o acostado: todo lo del medio va en Más
-        <div ref={medio} className="flex flex-none">
+      ) : (
+        compacta && (
+          // en el celular, la tableta o acostado: todo lo del medio va en Más
           <Mas>
+            <Tempo />
             {controles}
             <EnMas panel={panel} />
           </Mas>
-        </div>
-      ) : (
-        // en la pantalla grande, en la fila; si no entra, en una segunda fila
-        // que se desplaza
-        <div
-          ref={medio}
-          className={cn(
-            "flex items-center gap-2.5",
-            apretada &&
-              "-m-1 basis-[calc(100%+8px)] [scrollbar-width:none] overflow-x-auto p-1",
-          )}
-        >
-          {controles}
-        </div>
+        )
       )}
       <div
         id="tools"
         hidden={foco}
         className={cn(
           "ml-auto flex gap-2 max-[620px]:gap-1.5 max-[400px]:gap-1",
-          apretada && "order-[-1]",
           foco && "hidden",
         )}
       >
@@ -362,54 +350,37 @@ function EstadoDeLaEntrada({
 }
 
 /**
- * ¿Entra todo en una fila y, si entra, las herramientas con su nombre? Se suma
- * lo que ocupan Empezar, los controles a mano y los botones del modo, y las
- * herramientas (solo íconos, o con nombre), y se compara con el ancho de la
- * barra. Si no entra en una fila (`apretada`), los del medio van abajo, como
- * en una pantalla angosta. Se vuelve a medir al cambiar el ancho o los
- * botones (`cambios`).
+ * ¿Entran las herramientas con su nombre? Se compara lo que ocupan con lo que
+ * dejan libre Empezar y el tempo, que miden lo mismo en todos los modos: así
+ * depende solo del ancho de la ventana.
  */
-function useConTexto(compacta: boolean, cambios: unknown[]) {
+function useConTexto(compacta: boolean, foco: boolean) {
   const raiz = useRef<HTMLDivElement>(null);
-  const play = useRef<HTMLButtonElement>(null);
-  const medio = useRef<HTMLDivElement>(null);
+  const fijo = useRef<HTMLDivElement>(null);
   const medida = useRef<HTMLDivElement>(null);
   const [cabe, setCabe] = useState(false);
-  const [apretada, setApretada] = useState(false);
-  const medir = useRef(() => {});
   useLayoutEffect(() => {
-    medir.current = () => {
-      const b = raiz.current;
-      if (!b || !play.current || !medio.current || !medida.current) return;
+    const b = raiz.current!;
+    const medir = () => {
+      if (!fijo.current || !medida.current) return;
       const css = getComputedStyle(b);
       const ancho =
         b.clientWidth -
         parseFloat(css.paddingLeft) -
         parseFloat(css.paddingRight);
       const hueco = parseFloat(css.columnGap) || 0;
-      // lo que ocupan los del medio, aunque estén en otra fila
-      const g = parseFloat(getComputedStyle(medio.current).columnGap) || 0;
-      let delMedio = 0;
-      for (const h of medio.current.children)
-        delMedio += (h as HTMLElement).offsetWidth + g;
-      const herramientas = medida.current.children.length;
-      const soloIconos = herramientas * 48 + (herramientas - 1) * 8;
-      const juntos = play.current.offsetWidth + hueco + delMedio + hueco;
-      // compacta, lo del medio es solo el botón Más: siempre en una fila
-      const compacta = b.hasAttribute("data-compacta");
-      const enDos = !compacta && juntos + soloIconos > ancho;
-      setApretada(enDos);
-      // en dos filas, las herramientas comparten la fila con Empezar
-      const usado = enDos ? play.current.offsetWidth + hueco : juntos;
-      setCabe(usado + medida.current.offsetWidth <= ancho);
+      setCabe(
+        !compacta &&
+          fijo.current.offsetWidth + hueco + medida.current.offsetWidth <=
+            ancho,
+      );
     };
-    const ro = new ResizeObserver(() => medir.current());
-    ro.observe(raiz.current!);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(b);
     return () => ro.disconnect();
-  }, []);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => medir.current(), [compacta, ...cambios]);
-  return { raiz, play, medio, medida, cabe, apretada };
+  }, [compacta, foco]);
+  return { raiz, fijo, medida, cabe };
 }
 
 /** El diapasón del afinador (lucide no tiene uno). */
@@ -430,20 +401,7 @@ function Diapason(): ReactNode {
 }
 
 /** Pantalla angosta (hasta 940 px) o baja (teléfono acostado). */
-const COMPACTA = "(max-width: 940px), (max-height: 560px)";
-
-/** ¿La barra va compacta, con lo del medio en Más? Sigue al tamaño. */
-function useCompacta() {
-  return useSyncExternalStore(
-    (f) => {
-      const m = matchMedia(COMPACTA);
-      m.addEventListener("change", f);
-      return () => m.removeEventListener("change", f);
-    },
-    () => matchMedia(COMPACTA).matches,
-    () => false,
-  );
-}
+export const COMPACTA = "(max-width: 940px), (max-height: 560px)";
 
 /**
  * En la hoja de Más, solo en un celular de 420 px o menos: las herramientas

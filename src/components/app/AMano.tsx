@@ -2,8 +2,8 @@
 
 /*
  * Lo que se cambia seguido, a mano y sin abrir Ajustes (también con la banda
- * andando): el tempo, el nivel y cómo se ve el mástil. Va en la barra de
- * abajo, antes de los botones del modo. Los mismos valores están en Ajustes
+ * andando): el tempo, el nivel y cómo se ve el mástil. Van en la barra de
+ * abajo: el tempo al lado de Empezar, lo demás con los botones del modo. Los mismos valores están en Ajustes
  * y en el editor de la canción: todos leen y cambian el mismo estado.
  */
 import { Minus, Plus, Ruler } from "lucide-react";
@@ -26,21 +26,15 @@ import { cn } from "@/lib/utils";
 export const TEMPO_MIN = 40;
 export const TEMPO_MAX = 180;
 
-export function AMano() {
+/** El nivel y el mástil. En Riffs y en el editor no hay frases ni mapa a la vista. */
+export function NivelYMastil() {
   const modo = useZapada((s) => s.mode);
-  // en Riffs y en el editor no hay frases ni mapa a la vista: solo el tempo
-  const conNivel = modo == "libre" || modo == "preg" || modo == "solo";
+  if (modo != "libre" && modo != "preg" && modo != "solo") return null;
   return (
-    <div
-      id="amano"
-      role="group"
-      aria-label="Tempo, nivel y mástil"
-      className="flex max-w-full flex-none flex-wrap items-center gap-2.5"
-    >
-      <Tempo />
-      {conNivel && <Nivel />}
-      {conNivel && <MenuMastil />}
-    </div>
+    <>
+      <Nivel />
+      <MenuMastil />
+    </>
   );
 }
 
@@ -103,7 +97,7 @@ function Paso(p: {
 }
 
 /** El tempo de la canción, de a un BPM (con la banda andando, cambia en el acto). */
-function Tempo() {
+export function Tempo() {
   const bpm = useZapada((s) => s.bpm);
   const ir = (v: number) =>
     cambiar({ bpm: Math.max(TEMPO_MIN, Math.min(TEMPO_MAX, v)) });
@@ -118,7 +112,11 @@ function Tempo() {
       onMenos={() => ir(bpm - 1)}
       onMas={() => ir(bpm + 1)}
     >
-      {bpm} <span className="text-sm font-medium text-soft">BPM</span>
+      {/* lugar para tres cifras: al pasar de 99 a 100 no se corre nada */}
+      <span className="inline-block min-w-[3ch] text-end tabular-nums">
+        {bpm}
+      </span>{" "}
+      <span className="text-sm font-medium text-soft">BPM</span>
     </Paso>
   );
 }

@@ -3,12 +3,12 @@
 /*
  * La primera visita: una bienvenida que ofrece cuatro formas de empezar y,
  * la primera vez que se entra en cada modo, una línea que dice de qué se
- * trata con Empezar a mano (en Libre, además, una primera misión con un
- * ejemplo para escuchar). Va en el lugar de la consigna, arriba a la derecha,
- * así no tapa el mástil. Se cierra con la X, no vuelve sola y se vuelve a
+ * trata (en Libre, una primera misión con un ejemplo para escuchar). Va en el
+ * lugar de la consigna (ver tarjeta.ts), que la sigue al empezar. Empezar hay
+ * uno solo, el de la barra. Se cierra con la X, no vuelve sola y se vuelve a
  * abrir desde la Ayuda.
  */
-import { Ear, Play, X } from "lucide-react";
+import { ArrowDown, Ear, X } from "lucide-react";
 import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -23,30 +23,51 @@ import {
   type ModoDePractica,
 } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
+import { MISION } from "@/motor/rondas";
+
+import { CERRAR, TARJETA } from "./tarjeta";
 
 /** Las cuatro formas de empezar, en el orden de los modos. */
 export const OPCIONES: readonly {
   modo: ModoDePractica;
   nombre: string;
+  /** Para que entren las cuatro en un renglón. */
+  corto: string;
   texto: string;
 }[] = [
-  { modo: "libre", nombre: "Improvisar", texto: "Tocá lo que quieras" },
-  { modo: "preg", nombre: "Aprender frases", texto: "Escuchá y contestá" },
-  { modo: "solo", nombre: "Armar un solo", texto: "Hasta un clímax" },
-  { modo: "riff", nombre: "Crear un riff", texto: "Una idea que vuelve" },
+  {
+    modo: "libre",
+    nombre: "Improvisar",
+    corto: "Improvisar",
+    texto: "Tocá lo que quieras",
+  },
+  {
+    modo: "preg",
+    nombre: "Aprender frases",
+    corto: "Frases",
+    texto: "Escuchá y contestá",
+  },
+  {
+    modo: "solo",
+    nombre: "Armar un solo",
+    corto: "Solo",
+    texto: "Hasta un clímax",
+  },
+  {
+    modo: "riff",
+    nombre: "Crear un riff",
+    corto: "Riff",
+    texto: "Una idea que vuelve",
+  },
 ];
 
 /** La línea de cada modo, la primera vez que se entra. */
 export const LINEA_DEL_MODO: Record<ModoDePractica, string> = {
-  libre:
-    "La banda suena y vos tocás encima, acá o en tu guitarra. Las cuerdas que bajan son lugares para descansar.",
-  preg: "La página toca una frase de dos compases y vos le contestás en los dos siguientes.",
-  solo: "Un solo en cinco partes que sube hasta el clímax y vuelve. La curva de abajo te dice en qué parte estás.",
+  libre: MISION[1],
+  preg: "La página toca una frase de dos compases y vos contestás en los dos que siguen.",
+  solo: "Cinco partes que suben hasta el clímax y vuelven. Abajo ves en qué parte estás.",
   riff: "Una idea corta que se repite. Cambiá una pieza por vez hasta que suene a vos.",
 };
-
-/** La primera misión, en Libre. */
-export const MISION = "Hacé una frase de tres notas y terminá en reposo.";
 
 export type Tarjeta = "bienvenida" | "modo" | null;
 
@@ -70,18 +91,13 @@ export function useTarjeta(): Tarjeta {
   const bv = useZapada((s) => s.bv);
   const vis = useZapada((s) => s.vis);
   const modo = useZapada((s) => s.mode);
-  const corriendo = usePantalla((s) => s.progreso >= 0 || s.cuenta != null);
+  // en la cuenta de entrada sigue: la consigna la reemplaza en el primer compás
+  const corriendo = usePantalla((s) => s.progreso >= 0);
   const foco = usePantalla((s) => s.foco);
   return tarjetaDe({ bv, vis, modo, corriendo, foco });
 }
 
-const CAJA =
-  "pointer-events-auto w-[min(360px,100%)] rounded-2xl bg-deep/90 px-3.5 py-3 text-[15px] leading-snug shadow-lg ring-1 ring-line max-[620px]:px-3 max-[620px]:py-2.5 max-[620px]:text-sm apaisada:px-3 apaisada:py-2 apaisada:text-sm";
-
-const CERRAR =
-  "-my-1 -mr-1.5 inline-flex size-8 min-h-0 flex-none items-center justify-center rounded-full bg-transparent p-0 text-ink/70 hover:bg-field hover:text-ink";
-
-export function Bienvenida({ className }: { className?: string }) {
+export function Bienvenida({ fina }: { fina: boolean }) {
   const tarjeta = useTarjeta();
   const modo = useZapada((s) => s.mode);
   const corriendo = usePantalla((s) => s.progreso >= 0);
@@ -97,23 +113,29 @@ export function Bienvenida({ className }: { className?: string }) {
   useEffect(() => {
     if (cumplida) marcarVisto("libre");
   }, [cumplida]);
-  if (tarjeta == "bienvenida") return <Inicio className={className} />;
+  if (tarjeta == "bienvenida") return <Inicio fina={fina} />;
   if (tarjeta == "modo" && modo != "base")
-    return <PrimeraVez modo={modo} className={className} />;
+    return <PrimeraVez modo={modo} fina={fina} />;
   return null;
 }
 
-function Inicio({ className }: { className?: string }) {
+function Inicio({ fina }: { fina: boolean }) {
   return (
     <section
       id="bienvenida"
       aria-labelledby="bienvenida-t"
-      className={cn(CAJA, className)}
+      className={cn(
+        TARJETA,
+        fina ? "flex h-11 items-center gap-1 rounded-xl pr-2" : "px-3.5 py-2.5",
+      )}
     >
-      <div className="flex items-center gap-2">
+      <div className={cn("flex items-center gap-2", fina && "order-2")}>
         <h2
           id="bienvenida-t"
-          className="min-w-0 flex-1 font-sans text-[15px] leading-snug font-semibold text-moon max-[620px]:text-sm apaisada:text-sm"
+          className={cn(
+            "min-w-0 flex-1 font-sans text-[15px] leading-snug font-semibold text-moon",
+            fina && "sr-only",
+          )}
         >
           ¿Por dónde empezás?
         </h2>
@@ -121,24 +143,33 @@ function Inicio({ className }: { className?: string }) {
           type="button"
           aria-label="Cerrar la bienvenida"
           title="Cerrar (vuelve desde Ayuda)"
-          className={CERRAR}
+          className={cn(CERRAR, fina && "mr-0")}
           onClick={() => cerrarBienvenida()}
         >
           <X aria-hidden className="size-4" />
         </button>
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-1.5 max-[620px]:mt-1.5 apaisada:mt-1.5">
+      <div
+        className={cn(
+          "gap-1.5",
+          fina ? "flex h-full flex-1 gap-1" : "mt-1.5 grid grid-cols-2",
+        )}
+      >
         {OPCIONES.map((o) => (
           <button
             key={o.modo}
             type="button"
-            className="flex min-h-11 flex-col items-start justify-center rounded-xl bg-field px-3 py-1.5 text-start leading-tight transition-colors hover:bg-field/75"
+            title={o.texto}
+            aria-label={`${o.nombre}: ${o.texto}`}
+            className={cn(
+              "rounded-xl bg-field font-semibold text-ink transition-colors hover:bg-field/75",
+              fina
+                ? "h-11 flex-auto px-1.5 text-sm"
+                : "min-h-11 px-3 py-0 text-start",
+            )}
             onClick={() => cerrarBienvenida(o.modo)}
           >
-            <b className="font-semibold text-ink">{o.nombre}</b>
-            <span className="text-sm text-ink/75 max-[620px]:hidden apaisada:hidden">
-              {o.texto}
-            </span>
+            {fina ? o.corto : o.nombre}
           </button>
         ))}
       </div>
@@ -146,65 +177,77 @@ function Inicio({ className }: { className?: string }) {
   );
 }
 
-function PrimeraVez({
-  modo,
-  className,
-}: {
-  modo: ModoDePractica;
-  className?: string;
-}) {
+function PrimeraVez({ modo, fina }: { modo: ModoDePractica; fina: boolean }) {
   const libre = modo == "libre";
+  const titulo = libre ? MISION[0] : NOMBRE_DEL_MODO[modo];
+  const cerrar = (
+    <button
+      type="button"
+      aria-label="Cerrar"
+      className={cn(CERRAR, fina && "my-0")}
+      onClick={() => marcarVisto(modo)}
+    >
+      <X aria-hidden className="size-4" />
+    </button>
+  );
+  const ejemplo = libre && (
+    <Button
+      type="button"
+      variant="campo"
+      size="pildora"
+      aria-label="Escuchar un ejemplo"
+      title="Escuchar un ejemplo"
+      className={cn(
+        "min-h-0",
+        fina ? "size-9 flex-none px-0" : "h-9 px-3 text-[15px]",
+      )}
+      onClick={() => acciones.oirMision()}
+    >
+      <Ear aria-hidden className="size-4" />
+      {!fina && "Escuchar un ejemplo"}
+    </Button>
+  );
+  if (fina)
+    return (
+      <section
+        id="primera-vez"
+        aria-label={titulo}
+        className={cn(
+          TARJETA,
+          "flex h-11 items-center gap-1.5 rounded-xl px-3",
+        )}
+      >
+        <p className="line-clamp-2 max-w-none flex-1 text-sm leading-[1.25] text-ink/90">
+          {LINEA_DEL_MODO[modo]}
+        </p>
+        {ejemplo}
+        {cerrar}
+      </section>
+    );
   return (
     <section
       id="primera-vez"
       aria-labelledby="primera-vez-t"
-      className={cn(CAJA, className)}
+      className={cn(TARJETA, "px-3.5 py-2.5")}
     >
       <div className="flex items-center gap-2">
         <h2
           id="primera-vez-t"
-          className="min-w-0 flex-1 font-sans text-[15px] leading-snug font-semibold text-moon max-[620px]:text-sm apaisada:text-sm"
+          className="min-w-0 flex-1 font-sans text-[15px] leading-snug font-semibold text-moon"
         >
-          {libre ? "Tu primera misión" : NOMBRE_DEL_MODO[modo]}
+          {titulo}
         </h2>
-        <button
-          type="button"
-          aria-label="Cerrar"
-          className={CERRAR}
-          onClick={() => marcarVisto(modo)}
-        >
-          <X aria-hidden className="size-4" />
-        </button>
+        {cerrar}
       </div>
-      <p className="mt-0.5 text-ink/90">
-        {libre ? MISION : LINEA_DEL_MODO[modo]}
+      <p className="mt-0.5 line-clamp-3 max-w-none text-ink/90">
+        {LINEA_DEL_MODO[modo]}
       </p>
-      {libre && (
-        <p className="mt-0.5 text-ink/75 max-[620px]:hidden apaisada:hidden">
-          Las notas claras, donde la cuerda baja, son reposo.
-        </p>
-      )}
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        <Button
-          type="button"
-          variant="coral"
-          size="pildora"
-          onClick={() => acciones.tocar()}
-        >
-          <Play aria-hidden className="size-4" />
-          Empezar
-        </Button>
-        {libre && (
-          <Button
-            type="button"
-            variant="campo"
-            size="pildora"
-            onClick={() => acciones.oirMision()}
-          >
-            <Ear aria-hidden className="size-4" />
-            Escuchar ejemplo
-          </Button>
-        )}
+      <div className="mt-1.5 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-moon">
+          Dale a Empezar
+          <ArrowDown aria-hidden className="size-4" />
+        </span>
+        {ejemplo}
       </div>
     </section>
   );
