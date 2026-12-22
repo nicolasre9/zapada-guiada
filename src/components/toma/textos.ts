@@ -1,4 +1,4 @@
-/* Los textos de las tomas que se repiten en la lista y en la abierta. */
+/* Los textos de las tomas que se repiten: sin guardar y en la abierta. */
 import type { Toma } from "@/core";
 
 const plural = (n: number, uno: string, varios: string) =>

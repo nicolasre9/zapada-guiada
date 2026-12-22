@@ -4,7 +4,7 @@
  * propias se guardan solas: volver atrás tiene que arreglar también la copia
  * guardada. Dura mientras la página está abierta.
  */
-import type { EstadoCanciones } from "./cancion";
+import { reponerPropia, type EstadoCanciones, type Quitada } from "./cancion";
 
 /** Cuántos cambios se pueden deshacer. */
 export const MAX_CAMBIOS = 50;
@@ -12,6 +12,28 @@ export const MAX_CAMBIOS = 50;
 export class HistorialDeCanciones {
   /** Cómo estaba antes de cada cambio, como texto; el último, al final. */
   private pasos: { antes: string; seguido?: string }[] = [];
+
+  /** El último cambio, para reconocerlo después. */
+  get ultimo(): object | undefined {
+    return this.pasos.at(-1);
+  }
+
+  /**
+   * Una canción borrada volvió a la lista (sin pasar por volver): ese cambio
+   * se olvida y vuelve también en los de después, para que deshacerlos no la
+   * borre otra vez. Devuelve si el cambio seguía ahí.
+   */
+  reponer(paso: object | undefined, q: Quitada) {
+    const k = this.pasos.findIndex((p) => p == paso);
+    if (k < 0) return false;
+    this.pasos.splice(k, 1);
+    for (const p of this.pasos.slice(k)) {
+      const E = JSON.parse(p.antes) as EstadoCanciones;
+      reponerPropia(E, q);
+      p.antes = JSON.stringify(E);
+    }
+    return true;
+  }
 
   get hay() {
     return this.pasos.length > 0;

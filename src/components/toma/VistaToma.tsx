@@ -4,10 +4,11 @@
  * La toma abierta: su nombre (se puede cambiar), escucharla a tempo o lenta,
  * repetirla, duplicarla, verla por compases o corrida, su tablatura y el
  * editor. El teclado edita mientras el foco está en la toma (salvo en el
- * nombre). Al abrirla, el foco y la vista van a ella; al cerrarla, a la lista.
+ * nombre). Al abrirla, el foco y la vista van a ella; al cerrarla, el foco
+ * pasa al botón Tomas.
  */
 import { Copy, Pause, Play, Repeat, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { CAJA } from "@/components/ajustes/controles";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { cambiar, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
 
 import { EditorToma } from "./EditorToma";
+import { irAToma } from "./TomaAbierta";
 import { TabToma } from "./TabToma";
 import { olvidarCifra, teclear } from "./teclado";
 import { detalleDeToma } from "./textos";
@@ -34,7 +36,7 @@ export function VistaToma({ toma }: { toma: Toma }) {
   };
   const duplicar = () => {
     const copia = duplicarToma(toma.id);
-    if (copia) abrirToma(copia.id);
+    if (copia) irAToma(copia.id);
     else
       tiendaToma.setState({
         aviso: `No se pudo duplicar: ya tenés ${MAX_TOMAS} tomas. Borrá alguna para hacer lugar.`,
@@ -43,23 +45,17 @@ export function VistaToma({ toma }: { toma: Toma }) {
   const cerrar = () => {
     if (suena) acciones.pararToma();
     abrirToma(null);
-    document.getElementById("tm-lista")?.focus();
+    document.getElementById("tms")?.focus({ preventScroll: true });
   };
-  // al abrirla (o abrir la copia), el foco y la vista van a la toma
-  const seccion = useRef<HTMLElement>(null);
-  useEffect(() => {
-    seccion.current?.focus({ preventScroll: true });
-    seccion.current?.scrollIntoView({ block: "start", behavior: "smooth" });
-    return olvidarCifra;
-  }, [toma.id]);
+  useEffect(() => olvidarCifra, [toma.id]);
   return (
     <section
-      ref={seccion}
+      id="toma"
       tabIndex={-1}
       aria-labelledby="tm-titulo"
       // el editor tiene su propio teclado (teclado.ts): sin atajos de la app
       data-sin-atajos
-      className="mt-3 scroll-mt-4 rounded-2xl bg-deep px-4 pt-3 pb-4 outline-none"
+      className="scroll-mt-4 rounded-2xl bg-deep px-4 pt-3 pb-4 outline-none"
       onKeyDown={(e) => {
         const en = e.target as HTMLElement;
         if (en.closest("input,textarea,select")) return;

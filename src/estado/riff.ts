@@ -19,6 +19,8 @@ export interface NotaElegida {
 export interface EstadoRiff {
   /** La nota elegida en la tablatura, o null. */
   nota: NotaElegida | null;
+  /** La del mástil que se ofrece en su lugar ("Mi"), o null. */
+  candidata: string | null;
   /** Con la banda tocando, los cambios suenan sobre la marcha. */
   corriendo: boolean;
   /** Hay un riff anterior al que volver. */
@@ -29,6 +31,7 @@ export interface EstadoRiff {
 
 export const tiendaRiff = createStore<EstadoRiff>()(() => ({
   nota: null,
+  candidata: null,
   corriendo: false,
   hayAnterior: false,
   sugerido: "Riff 1",

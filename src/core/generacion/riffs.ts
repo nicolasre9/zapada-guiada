@@ -7,7 +7,7 @@
 import { crearAzar } from "../azar";
 import { GENEROS } from "../datos/generos";
 import { MODOS } from "../teoria/datos";
-import type { Tono } from "../teoria/tipos";
+import type { Acorde, Tono } from "../teoria/tipos";
 import type { Generador } from "./generador";
 import { AL_AIRE } from "./mastil";
 import type { Adorno, Llegada, NotaMastil } from "./tipos";
@@ -18,10 +18,16 @@ export type DibujoId = "pedal" | "escala" | "salto" | "motivo";
 export type RemateId = "igual" | "sube" | "baja" | "calla" | "quinta";
 export type ToqueId = "limpio" | "mute" | "quintas" | "ligado";
 
-/** Ajustes de una nota del riff: corrida d pasos o silenciada. */
+/** Ajustes de una nota del riff: corrida d pasos, silenciada o reemplazada. */
 export interface EdicionNota {
   d?: number;
   mu?: number;
+  /**
+   * Reemplazada por otra: a cuántos semitonos de la fundamental del riff (así
+   * se muda con los acordes) y en qué cuerda se eligió.
+   */
+  iv?: number;
+  s?: number;
 }
 
 export interface Riff {
@@ -287,6 +293,14 @@ export const bajo = (r: number): [number, number, number] => {
   return e < 9 ? [40 + e, 6, e] : [45 + a, 5, a];
 };
 
+/** De dónde cuelga el riff sobre el acorde c: su fundamental, o la del tono. */
+export const raizDelRiff = (g: Generador, rf: Riff, c: Acorde) =>
+  bajo(rf.sg && !c.t.includes(6) ? c.r : g.estado.song.k.r);
+
+/** La nota más grave y la más aguda de la guitarra. */
+const GRAVE = 40;
+const AGUDA = 81;
+
 /** Baja el riff a la guitarra sobre los acordes h y h+1 de la ventana (armar). */
 export function armar(g: Generador, rf: Riff, h: number): EventoRiff[] {
   const S = g.estado;
@@ -296,8 +310,8 @@ export function armar(g: Generador, rf: Riff, h: number): EventoRiff[] {
   l.forEach(([b, d, i, P], id) => {
     const ed = rf.ed[id] || {};
     const c = g.acordeEn(h + (b >> 4));
-    const sg = rf.sg && !c.t.includes(6);
-    const [m0, s0, f0] = bajo(sg ? c.r : S.song.k.r);
+    const [m0, s0, f0] = raizDelRiff(g, rf, c);
+    const otra = ed.iv != null;
     const o = clamp(i + (ed.d || 0), -1, L.length + 2);
     const F = g.escalaSobre(c);
     let m =
@@ -308,11 +322,21 @@ export function armar(g: Generador, rf: Riff, h: number): EventoRiff[] {
           ? L[o]
           : 12 + L[o - L.length + 1]);
     if (o < 0 && m < (s0 == 6 ? 40 : 45)) m = m0;
+    if (otra) m = m0 + ed.iv!;
     if (!F.has(m % 12))
       m += F.has((m + 11) % 12) ? -1 : F.has((m + 1) % 12) ? 1 : 0;
     if (m < 40) m += 12;
+    // la reemplazada se corre por las notas de la escala, no por el dibujo
+    if (otra)
+      for (let k = Math.abs(ed.d || 0); k > 0; k--) {
+        const p = ed.d! > 0 ? 1 : -1;
+        let x = m + p;
+        while (x > GRAVE && x < AGUDA && !F.has(x % 12)) x += p;
+        if (x < GRAVE || x > AGUDA || !F.has(x % 12)) break;
+        m = x;
+      }
     const op: { s: number; f: number; m: number; w: number }[] = [];
-    for (let s = s0; s >= Math.max(2, s0 - 3); s--) {
+    for (let s = otra ? 6 : s0; s >= (otra ? 1 : Math.max(2, s0 - 3)); s--) {
       const f = m - AL_AIRE[s - 1];
       if (f >= 0 && f < 16)
         op.push({
@@ -322,14 +346,21 @@ export function armar(g: Generador, rf: Riff, h: number): EventoRiff[] {
           w:
             Math.max(0, f - f0 - 3.2) * 3 +
             Math.max(0, f0 - 1 - f) * (f0 > 1 ? 2 : 0) +
-            (s0 - s) * 0.15,
+            Math.abs(s0 - s) * 0.15,
         });
     }
     op.sort((x, y) => x.w - y.w);
-    const n = op[0] || { s: s0, f: f0, m: m0 };
-    const ac = o != 0;
+    // la reemplazada, en la cuerda que se eligió mientras la nota esté ahí
+    const f = otra && ed.s ? m - AL_AIRE[ed.s - 1] : -1;
+    const n =
+      f >= 0 && f < 18 ? { s: ed.s!, f, m } : op[0] || { s: s0, f: f0, m: m0 };
+    const ac = o != 0 || otra;
     const q = rf.q;
-    const pc = P || (q == "quintas" && (d > 1.9 || ac) && n.s > 3) ? 1 : 0;
+    const pc =
+      (P && (!otra || n.s > 3)) ||
+      (q == "quintas" && (d > 1.9 || ac) && n.s > 3)
+        ? 1
+        : 0;
     const pm =
       !pc && ((q == "mute" && !ac && d < 4) || (q == "quintas" && d < 2));
     out.push({

@@ -74,6 +74,8 @@ export interface Acciones {
   volverRiff(): void;
   /** Mover la nota elegida un escalón (+1 más aguda, -1 más grave). */
   moverNotaRiff(paso: 1 | -1): void;
+  /** Cambiar la nota elegida por la que se tocó en el mástil. */
+  reemplazarNotaRiff(): void;
   /** Silenciar la nota elegida, o que vuelva a sonar. */
   silenciarNotaRiff(): void;
   /** Guardar el riff en este navegador, con ese nombre (vacío: "Riff n"). */
@@ -103,6 +105,10 @@ export interface Acciones {
   guardarCancion(nombre: string): void;
   /** Borrarla de las canciones propias. */
   borrarCancion(): void;
+  /** Borrar la canción propia i, abierta o no. Devuelve cómo reponerla. */
+  quitarCancion(i: number): () => void;
+  /** Cambiarle el nombre a la canción propia i. */
+  renombrarCancion(i: number, nombre: string): void;
   /** Volver atrás el último cambio de la canción (también elegir otra, guardar o borrar). */
   deshacerCancion(): void;
   /** Elegir un compás de la canción (suena su acorde). */
@@ -155,6 +161,7 @@ export const acciones: Acciones = {
   otroDibujo: nada,
   volverRiff: nada,
   moverNotaRiff: nada,
+  reemplazarNotaRiff: nada,
   silenciarNotaRiff: nada,
   guardarRiff: nada,
   elegirRiffGuardado: nada,
@@ -167,6 +174,8 @@ export const acciones: Acciones = {
   transponer: nada,
   guardarCancion: nada,
   borrarCancion: nada,
+  quitarCancion: () => nada,
+  renombrarCancion: nada,
   deshacerCancion: nada,
   elegirCompas: nada,
   elegirVersion: nada,

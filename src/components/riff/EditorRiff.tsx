@@ -2,7 +2,7 @@
 
 /*
  * El editor del riff (modo Riff): ritmo, dibujo, remate y toque, la nota
- * elegida en la tablatura y los riffs guardados. Escuchar, deshacer y guardar
+ * elegida (en la tablatura o en el mástil) y los riffs guardados. Escuchar, deshacer y guardar
  * van junto a la tablatura (AccionesRiff), para que se vean sin scroll.
  */
 import { Save, Undo2 } from "lucide-react";
@@ -72,7 +72,9 @@ function NotaElegida() {
           </Boton>
         </div>
       ) : (
-        <Nota>Para cambiar una sola nota, tocala en la tablatura.</Nota>
+        <Nota>
+          Para cambiar una sola nota, tocala en la tablatura o en el mástil.
+        </Nota>
       )}
     </div>
   );

@@ -8,6 +8,9 @@ import {
   borrarCancion,
   cambiarAcordes,
   guardarCancion,
+  quitarPropia,
+  renombrarPropia,
+  reponerPropia,
   sorprender,
   type EstadoCanciones,
 } from "./cancion";
@@ -80,5 +83,50 @@ describe("deshacer en las canciones", () => {
     let n = 0;
     while (H.volver(E)) n++;
     expect(n).toBe(MAX_CAMBIOS);
+  });
+
+  it("borrar una propia que no está abierta no cambia cuál está abierta", () => {
+    const { E } = crear();
+    for (const n of ["A", "B", "C"]) guardarCancion(E, n);
+    expect(E.song.id).toBe("m2");
+    const q = quitarPropia(E, 0);
+    expect(E.song.id).toBe("m1");
+    expect(E.mis[1].n).toBe("C");
+    reponerPropia(E, q);
+    expect(E.song.id).toBe("m2");
+    expect(E.mis.map((m) => m.n)).toEqual(["A", "B", "C"]);
+    // la abierta queda sin guardar, y al volver es la misma
+    const c = quitarPropia(E, 2);
+    expect(E.song).toMatchObject({ id: "", n: "C" });
+    reponerPropia(E, c);
+    expect(E.song.id).toBe("m2");
+  });
+
+  it("si la borrada volvió, deshacer un cambio posterior no la borra", () => {
+    const { E, H } = crear();
+    guardarCancion(E, "A");
+    guardarCancion(E, "B");
+    H.recordar(E);
+    const paso = H.ultimo;
+    const q = quitarPropia(E, 0);
+    H.recordar(E);
+    cambiarAcordes(E.song, ACORDES);
+    expect(H.reponer(paso, q)).toBe(true);
+    reponerPropia(E, q);
+    H.volver(E);
+    expect(E.mis.map((m) => m.n)).toEqual(["A", "B"]);
+    expect(E.song.id).toBe("m1");
+    expect(H.hay).toBe(false);
+    // ya no está: no se repone dos veces
+    expect(H.reponer(paso, q)).toBe(false);
+  });
+
+  it("renombrar no repite nombres y alcanza a la abierta", () => {
+    const { E } = crear();
+    guardarCancion(E, "A");
+    guardarCancion(E, "B");
+    renombrarPropia(E, 1, "A");
+    expect(E.mis.map((m) => m.n)).toEqual(["A", "A 2"]);
+    expect(E.song.n).toBe("A 2");
   });
 });

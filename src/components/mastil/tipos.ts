@@ -21,4 +21,6 @@ export interface NotaDelMastil extends NotaVisible {
   proxima?: boolean;
   /** Fuera de la zona que importa ahora: se ve más tenue. */
   tenue?: boolean;
+  /** En Riffs: qué número de nota del riff es. */
+  orden?: number;
 }
