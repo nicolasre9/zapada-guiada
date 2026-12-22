@@ -4,7 +4,7 @@
  * Cambian el riff en el lugar (como la app original, que después lo
  * publica). Portado de la app original.
  */
-import type { Riff } from "@/core";
+import type { EdicionNota, Riff } from "@/core";
 
 /** Lo que estos cambios tocan del estado de la app. */
 export interface EstadoRiffs {
@@ -78,7 +78,20 @@ export class EditorDeRiff {
     });
   }
 
-  private editar(f: (o: { d?: number; mu?: number }) => void) {
+  /**
+   * Cambia la nota elegida por otra: a `iv` semitonos de la fundamental del
+   * riff, en la cuerda `s`. Vuelve a sonar si estaba en silencio.
+   */
+  reemplazarNota(iv: number, s: number) {
+    return this.editar((o) => {
+      delete o.d;
+      delete o.mu;
+      o.iv = iv;
+      o.s = s;
+    });
+  }
+
+  private editar(f: (o: EdicionNota) => void) {
     const id = this.elegida;
     if (id == null) return false;
     this.cambiar((r) => f((r.ed[id] ??= {})), true);

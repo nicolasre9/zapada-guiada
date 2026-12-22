@@ -16,7 +16,7 @@ import { Mastil } from "@/components/mastil/Mastil";
 import { EditorRiff } from "@/components/riff/EditorRiff";
 import { MapaSolo } from "@/components/solo/MapaSolo";
 import { Tablatura } from "@/components/tablatura/Tablatura";
-import { ListaTomas } from "@/components/toma/ListaTomas";
+import { TomaAbierta } from "@/components/toma/TomaAbierta";
 import { useEscenaMastil } from "@/estado/mastil";
 import { usePantalla } from "@/estado/pantalla";
 import { useZapada, type Modo } from "@/estado/zapada";
@@ -130,13 +130,7 @@ export function Zapada() {
       <section className="in pt-1.5 pb-8.5" id="rf" hidden={modo != "riff"}>
         {listo && <EditorRiff />}
       </section>
-      <section
-        className="in pt-3 pb-8.5"
-        id="tm"
-        hidden={modo != "libre" || foco}
-      >
-        {listo && <ListaTomas />}
-      </section>
+      {listo && <TomaAbierta />}
       {/* el aire que tapa el bloque de abajo */}
       <div aria-hidden className="h-(--muelle)" />
     </>

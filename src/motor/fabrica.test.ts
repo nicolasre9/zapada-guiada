@@ -58,6 +58,21 @@ describe("la fábrica de riffs", () => {
     expect(ER.elegida).toBeNull();
   });
 
+  it("reemplaza la elegida por otra nota, que después se puede mover", () => {
+    const { E, ER } = crear();
+    expect(ER.reemplazarNota(5, 4)).toBe(false);
+    ER.elegir(4);
+    ER.moverNota(2);
+    ER.silenciarNota();
+    ER.reemplazarNota(5, 4);
+    expect(E.riff.ed[4]).toEqual({ iv: 5, s: 4 });
+    ER.moverNota(-1);
+    expect(E.riff.ed[4]).toEqual({ iv: 5, s: 4, d: -1 });
+    ER.volver();
+    ER.volver();
+    expect(E.riff.ed[4]).toEqual({ d: 2, mu: 1 });
+  });
+
   it("guarda, abre y borra riffs", () => {
     const { E, ER } = crear();
     expect(ER.guardar()).toBe("Riff 1");

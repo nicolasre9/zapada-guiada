@@ -13,6 +13,7 @@ import { PanelAfinador } from "@/components/afinador/PanelAfinador";
 import { PanelAjustes } from "@/components/ajustes/PanelAjustes";
 import { PanelAyuda } from "@/components/ayuda/PanelAyuda";
 import { PanelCanciones } from "@/components/canciones/PanelCanciones";
+import { AvisoDeBorrado } from "@/components/creaciones/AvisoDeBorrado";
 import { PanelCreaciones } from "@/components/creaciones/PanelCreaciones";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +46,8 @@ export function Paneles() {
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       const p = tiendaPantalla.getState().panel;
-      if (e.key == "Escape" && p) cerrar(p);
+      // un menú abierto se cierra primero, sin cerrar el panel
+      if (e.key == "Escape" && p && !e.defaultPrevented) cerrar(p);
     };
     addEventListener("keydown", alTeclear);
     return () => removeEventListener("keydown", alTeclear);
@@ -70,14 +72,16 @@ export function Paneles() {
       <Panel id="pm1" titulo="Mis creaciones" abierto={abierto == "pm1"}>
         <PanelCreaciones />
       </Panel>
+      <AvisoDeBorrado />
     </>
   );
 }
 
 /** Cierra el panel y devuelve el foco a su botón de la barra. */
 function cerrar(p: PanelId) {
+  const { vuelve } = tiendaPantalla.getState();
   cerrarPanel();
-  document.getElementById(BOTON[p])?.focus({ preventScroll: true });
+  document.getElementById(vuelve ?? BOTON[p])?.focus({ preventScroll: true });
 }
 
 function Panel(p: {

@@ -6,6 +6,7 @@ import {
   claveDeTecnica,
   escenaDelMastil,
   escenaDelRiff,
+  laQueSigue,
   notasDeTablatura,
   tecnicaDe,
   tituloDeTablatura,
@@ -189,6 +190,9 @@ describe("el mástil de Riffs", () => {
   const riff = (o = {}) =>
     escenaDelRiff({
       notas: RIFF,
+      mapa: [],
+      acorde: AM,
+      candidata: null,
       acordeDe: (e) => (e.b >= 16 ? G : AM),
       sonando: null,
       elegida: null,
@@ -197,7 +201,7 @@ describe("el mástil de Riffs", () => {
       ...o,
     });
 
-  it("muestra solo las notas del riff, una vez cada posición", () => {
+  it("las notas del riff, una vez cada posición y numeradas en orden", () => {
     const { notas } = riff();
     expect(notas.map((n) => [n.s, n.f])).toEqual([
       [6, 5],
@@ -205,6 +209,37 @@ describe("el mástil de Riffs", () => {
       [5, 7],
       [6, 3],
     ]);
+    // la quinta repite la primera posición
+    expect(notas.map((n) => n.orden)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("atrás, el resto del mapa: tenue, sin número y solo en esos trastes", () => {
+    const mapa = TODAS_LAS_NOTAS.filter((n) =>
+      [9, 11, 0, 2, 4, 5, 7].includes(n.m % 12),
+    );
+    const mi = mapa.find((n) => n.s == 5 && n.f == 7)!; // ya es del riff
+    const si = mapa.find((n) => n.s == 6 && n.f == 7)!;
+    const { notas, delRiff, primerTraste, ultimoTraste } = riff({
+      mapa,
+      candidata: si.i,
+    });
+    expect(delRiff).toHaveLength(4);
+    const fondo = notas.filter((n) => n.orden == null);
+    expect(fondo.length).toBeGreaterThan(10);
+    expect(fondo.some((n) => n.i == mi.i)).toBe(false);
+    for (const n of fondo) {
+      expect(n.f).toBeGreaterThanOrEqual(primerTraste);
+      expect(n.f).toBeLessThanOrEqual(ultimoTraste);
+      expect(n.tenue).toBe(n.i != si.i);
+    }
+    expect(fondo.find((n) => n.proxima)?.i).toBe(si.i);
+  });
+
+  it("tocar una posición del riff elige la primera, la que sigue o ninguna", () => {
+    expect(laQueSigue([0, 4], null)).toBe(0);
+    expect(laQueSigue([0, 4], 2)).toBe(0);
+    expect(laQueSigue([0, 4], 0)).toBe(4);
+    expect(laQueSigue([0, 4], 4)).toBeNull();
   });
 
   it("cada nota con su función sobre el acorde de su compás", () => {
@@ -213,13 +248,18 @@ describe("el mástil de Riffs", () => {
       notas.find((n) => n.s == s && n.f == f)!;
     expect(de(6, 5).tipo).toBe(kind(45, AM)); // La sobre Am: reposo
     expect(de(6, 3).tipo).toBe(kind(43, G)); // Sol sobre G: reposo
-    expect(de(6, 5).descripcion).toBe("La, cuerda 6, traste 5, reposo");
+    expect(de(6, 5).descripcion).toBe(
+      "La, cuerda 6, traste 5, reposo, nota 1 del riff",
+    );
   });
 
   it("los trastes justos, con uno de aire a cada lado y al menos cinco", () => {
     expect(riff()).toMatchObject({ primerTraste: 2, ultimoTraste: 8 });
     const corto = escenaDelRiff({
       notas: [nota(0, 1, 0, 0)],
+      mapa: [],
+      acorde: AM,
+      candidata: null,
       acordeDe: () => AM,
       sonando: null,
       elegida: null,
@@ -235,7 +275,8 @@ describe("el mástil de Riffs", () => {
       riff({ sonando: RIFF[2] }).notas.filter((n) => n.activa),
     ).toHaveLength(1);
     const { notas } = riff({ elegida: 4 });
-    expect(notas.find((n) => n.activa)).toMatchObject({ s: 6, f: 5 });
+    // la quinta nota, en la misma posición que la primera
+    expect(notas.find((n) => n.activa)).toMatchObject({ s: 6, f: 5, orden: 5 });
   });
 
   it("las silenciadas no van", () => {

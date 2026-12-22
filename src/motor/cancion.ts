@@ -234,6 +234,48 @@ export function borrarCancion(E: EstadoCanciones) {
   E.song.id = "";
 }
 
+/** La abierta es "m" y su lugar entre las propias: la corre d lugares desde i. */
+function correrAbierta(E: EstadoCanciones, i: number, d: number) {
+  const k = +E.song.id.slice(1);
+  if (E.song.id[0] == "m" && k >= i) E.song.id = "m" + (k + d);
+}
+
+/** Una canción propia que se borró de la lista. */
+export interface Quitada {
+  i: number;
+  cancion: Tema;
+  /** Era la que estaba abierta (sigue abierta, sin guardar). */
+  abierta: boolean;
+}
+
+/** Borra la propia i, abierta o no. */
+export function quitarPropia(E: EstadoCanciones, i: number): Quitada {
+  const abierta = E.song.id == "m" + i;
+  const [cancion] = E.mis.splice(i, 1);
+  if (abierta) E.song.id = "";
+  else correrAbierta(E, i, -1);
+  return { i, cancion, abierta };
+}
+
+/** Devuelve a su lugar una que se borró. */
+export function reponerPropia(E: EstadoCanciones, q: Quitada) {
+  const i = Math.min(q.i, E.mis.length);
+  const x = copia(q.cancion);
+  if (E.mis.some((m) => m.n == x.n)) x.n = nombreDeCopia(E.mis, x.n);
+  correrAbierta(E, i, 1);
+  E.mis.splice(i, 0, x);
+  if (q.abierta && !E.song.id && E.song.n == x.n) E.song.id = "m" + i;
+}
+
+/** Le cambia el nombre a la propia i (y a la abierta, si es esa). */
+export function renombrarPropia(E: EstadoCanciones, i: number, nombre: string) {
+  const otras = E.mis.filter((_, k) => k != i);
+  let n = nombreLimpio(nombre);
+  if (otras.some((m) => m.n == n)) n = nombreDeCopia(otras, n);
+  E.mis[i].n = n;
+  if (E.song.id == "m" + i) E.song.n = n;
+}
+
 /** Si la canción abierta es propia, guarda sus cambios en la lista. */
 export function actualizarPropia(E: EstadoCanciones) {
   const i = +E.song.id.slice(1);

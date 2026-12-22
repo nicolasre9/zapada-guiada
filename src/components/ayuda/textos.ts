@@ -26,7 +26,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "Con la banda parada, tocá un acorde de arriba para ver su mapa.",
       "Para cambiar de canción, tocá su nombre arriba a la izquierda. Para escribir tus acordes o cambiar el tono o el género, <b>Editar canción</b>, al lado del nombre.",
       "Si tocás durante la cuenta de entrada también se anota: queda en un compás antes del primero.",
-      "Lo que no guardaste queda un rato en <b>Sin guardar</b>, más abajo. Con <b>Metrónomo</b> suena solo el clic, sin la banda.",
+      "Las guardadas están en <b>Tomas</b>, y lo que no guardaste queda un rato ahí, en <b>Sin guardar</b>. Con <b>Metrónomo</b> suena solo el clic, sin la banda.",
       "Abrí una toma para verla en tablatura y escucharla a tempo o lenta. <b>Corrida</b> la muestra seguida, sin compases.",
       "Para editarla, tocá una nota: le cambiás cuerda, traste, técnica y duración. Tocá un lugar vacío y lo que toques en el mástil se agrega ahí. Ctrl+Z deshace.",
       `Las tomas quedan en este navegador, hasta ${MAX_TOMAS}. Si borrás los datos del navegador, se pierden.`,
@@ -64,7 +64,8 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
     pasos: [
       "Las piezas: <b>Ritmo</b>, cuántos golpes y dónde caen; <b>Dibujo</b>, cómo se mueven las notas; <b>Remate</b>, qué pasa en los últimos dos tiempos; y <b>Toque</b>, donde PM quiere decir palm mute, la mano derecha apoyada sobre el puente.",
       "<b>Lo toco yo</b> lo saca de la banda para que lo toques vos. <b>Zapar encima</b> lo deja sonando y te lleva al mapa.",
-      "Con la banda parada, tocá una nota de la tablatura para moverla o silenciarla.",
+      "En el mástil, las notas del riff van numeradas en orden; las tenues son el resto del tono.",
+      "Con la banda parada, tocá una nota del riff (en la tablatura o en el mástil) para moverla o silenciarla. Con una elegida, tocá otra del mástil y <b>Reemplazar por esta</b>.",
       "<b>Sigue los acordes</b> corre el riff con cada acorde. Sin eso, queda quieto en el tono.",
     ],
   },

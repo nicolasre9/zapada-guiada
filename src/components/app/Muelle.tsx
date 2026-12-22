@@ -14,6 +14,7 @@ import {
   Maximize2,
   PanelBottom,
   Play,
+  Replace,
   Save,
   Square,
   Star,
@@ -37,11 +38,10 @@ import {
   xDelCompas,
   xEnFila,
 } from "@/components/toma/dibujo";
-import { irATomas } from "@/components/toma/ListaTomas";
 import { NotasDelRenglon, Pauta, RAYA } from "@/components/toma/Renglon";
 import { Button } from "@/components/ui/button";
 import { formasDeLaCancion, type Toma } from "@/core";
-import { tiendaPantalla, usePantalla } from "@/estado/pantalla";
+import { tiendaPantalla, usePantalla, verTomas } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import {
   hayParaGuardar,
@@ -49,6 +49,7 @@ import {
   useRegistro,
   type EnVivo,
 } from "@/estado/registro";
+import { useRiff } from "@/estado/riff";
 import { useTablatura } from "@/estado/tablatura";
 import { useToma } from "@/estado/toma";
 import { useTomas } from "@/estado/tomas";
@@ -127,6 +128,7 @@ export function Muelle() {
             <Deshacer />
             {modo == "libre" && <BotonesDelRegistro />}
             {modo == "preg" && <BotonGuardarFrase />}
+            {modo == "riff" && <BotonReemplazar />}
             {conFila(modo) && <BotonTablatura />}
             {conFila(modo) && <BotonConcentracion />}
           </div>
@@ -404,16 +406,29 @@ function BotonGuardarFrase() {
   );
 }
 
-/**
- * Lleva a las tomas guardadas, con cuántas hay. Un rato después de guardar
- * una, va directo a esa.
- */
+/** En Riffs: poner la nota que se tocó en el mástil en lugar de la elegida. */
+function BotonReemplazar() {
+  const candidata = useRiff((s) => s.candidata);
+  if (!candidata) return null;
+  return (
+    <Button
+      type="button"
+      id="reem"
+      variant="coral"
+      size="pildora"
+      onClick={() => acciones.reemplazarNotaRiff()}
+    >
+      <Replace aria-hidden />
+      Reemplazar por esta
+    </Button>
+  );
+}
+
+/** Abre Mis creaciones en las tomas; dice cuántas hay. */
 function BotonTomas() {
   const cuantas = useTomas((s) => s.lista.length);
-  const recien = usePantalla((s) => s.recien);
-  const nombre = useTomas(
-    (s) => (recien && s.lista.find((t) => t.id == recien)?.n) || "",
-  );
+  // un rato después de guardar una, la cuenta se ilumina
+  const recien = usePantalla((s) => s.recien != null);
   return (
     <Button
       type="button"
@@ -421,11 +436,10 @@ function BotonTomas() {
       variant="borde"
       size="pildora"
       className="max-[620px]:px-2.5"
-      title={nombre ? `Abrir ${nombre}` : "Ver las tomas guardadas"}
-      aria-label={
-        nombre ? `Tomas: abrir ${nombre}` : `Tomas, ${cuantas} guardadas`
-      }
-      onClick={() => irATomas(nombre ? recien : null)}
+      title="Ver las tomas guardadas"
+      aria-label={`Tomas, ${cuantas} ${cuantas == 1 ? "guardada" : "guardadas"}`}
+      aria-haspopup="dialog"
+      onClick={() => verTomas("tms")}
     >
       <ListMusic aria-hidden />
       <span className="max-[620px]:sr-only">Tomas</span>
@@ -433,7 +447,7 @@ function BotonTomas() {
         aria-hidden
         className={cn(
           "min-w-5 rounded-full px-1.5 text-sm leading-5 tabular-nums",
-          nombre ? "bg-moon text-deep" : "bg-field",
+          recien ? "bg-moon text-deep" : "bg-field",
         )}
       >
         {cuantas}

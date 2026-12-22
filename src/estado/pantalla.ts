@@ -6,6 +6,8 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 
+import type { Filtro } from "./creaciones";
+
 /** Afinador, Ayuda, Ajustes, el selector de canciones y Mis creaciones. */
 export type PanelId = "pt1" | "ph1" | "ps1" | "pc1" | "pm1";
 
@@ -39,7 +41,7 @@ export interface Pantalla {
   hayCambios: boolean;
   /** Un rato después de perder algo, el botón Deshacer al lado del texto. */
   deshacer: "cancion" | "riff" | null;
-  /** Un rato después de guardar una toma: su id, para ir directo a ella. */
+  /** Un rato después de guardar una toma: su id, para encontrarla en la lista. */
   recien: string | null;
   /** Dónde se tocó la última nota. */
   posicion: string;
@@ -68,6 +70,10 @@ export interface Pantalla {
   repetir: Boton;
   /** Qué panel está abierto. */
   panel: PanelId | null;
+  /** El botón que abrió el panel, si no es el suyo: ahí vuelve el foco. */
+  vuelve: string | null;
+  /** Qué se ve en Mis creaciones. */
+  creaciones: Filtro;
   /** Hasta dónde tapa la cabecera desde arriba de la escena, en px. */
   cabecera: number;
   /**
@@ -103,6 +109,8 @@ export const tiendaPantalla = createStore<Pantalla>()(() => ({
   otra: { visible: true, texto: "Otra consigna" },
   repetir: { visible: false, texto: "Repetir esta frase", activo: false },
   panel: null,
+  vuelve: null,
+  creaciones: "todo",
   cabecera: 0,
   foco: false,
 }));
@@ -134,9 +142,17 @@ export const textoDe = (
 
 /** Abre un panel, o lo cierra si ya estaba abierto. */
 export const alternarPanel = (p: PanelId) =>
-  tiendaPantalla.setState((s) => ({ panel: s.panel == p ? null : p }));
+  tiendaPantalla.setState((s) => ({
+    panel: s.panel == p ? null : p,
+    vuelve: null,
+  }));
 
 /** Abre un panel (si ya estaba abierto, lo deja). */
-export const abrirPanel = (p: PanelId) => tiendaPantalla.setState({ panel: p });
+export const abrirPanel = (p: PanelId) =>
+  tiendaPantalla.setState({ panel: p, vuelve: null });
+
+/** Abre Mis creaciones en las tomas; al cerrar, el foco vuelve al botón `desde`. */
+export const verTomas = (desde: string) =>
+  tiendaPantalla.setState({ panel: "pm1", creaciones: "toma", vuelve: desde });
 
 export const cerrarPanel = () => tiendaPantalla.setState({ panel: null });

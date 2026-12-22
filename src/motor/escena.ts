@@ -109,6 +109,11 @@ export function escenaDelMastil(d: DatosDelMastil): {
 
 /** Lo que necesita el mástil compacto de Riffs. */
 export interface DatosDelRiff {
+  /** Todas las notas del tono sobre `acorde`: van atrás, tenues. */
+  mapa: readonly NotaMastil[];
+  acorde: Acorde;
+  /** La del mapa que se ofrece en lugar de la elegida (su índice), o null. */
+  candidata: number | null;
   /** Las notas del riff que muestra la tablatura. */
   notas: readonly NotaDeFrase[];
   /** El acorde sobre el que suena cada nota (el de su compás). */
@@ -124,13 +129,16 @@ export interface DatosDelRiff {
 const TRASTES_DEL_RIFF = 5;
 
 /**
- * El mástil de Riffs: solo las notas del riff, con su función sobre el acorde
- * de su compás, en los trastes donde cae (uno de aire a cada lado). Se
- * resaltan la que suena y la elegida en la tablatura. Una posición que se
- * repite se dibuja una vez, con la función de su primera aparición.
+ * El mástil de Riffs: las notas del riff, numeradas en orden y con su función
+ * sobre el acorde de su compás, en los trastes donde cae (uno de aire a cada
+ * lado); atrás, tenue, el resto del mapa. Se resaltan la que suena y la
+ * elegida. Una posición que se repite se dibuja una vez, con el número y la
+ * función de la que suena o la elegida; si no, de su primera aparición.
  */
 export function escenaDelRiff(d: DatosDelRiff): {
   notas: NotaDelMastil[];
+  /** Las que son del riff (sin el mapa). */
+  delRiff: NotaDelMastil[];
   primerTraste: number;
   ultimoTraste: number;
 } {
@@ -142,41 +150,64 @@ export function escenaDelRiff(d: DatosDelRiff): {
   while (hasta - desde + 1 < TRASTES_DEL_RIFF)
     if (desde > 0) desde--;
     else hasta++;
-  const porPosicion = new Map<number, NotaDelMastil>();
-  for (const e of tocables) {
-    const i = (e.n.s - 1) * 18 + e.n.f;
-    const on = e == d.sonando || (e.id != null && e.id == d.elegida);
-    const ya = porPosicion.get(i);
-    if (ya) {
-      if (on) ya.activa = true;
-      continue;
-    }
-    const c = d.acordeDe(e);
-    const m = e.n.m;
-    const k = kind(m, c);
-    const nombre = d.nombres[m % 12];
+  const disco = (n: Pick<NotaMastil, "s" | "f" | "m">, c: Acorde) => {
+    const k = kind(n.m, c);
+    const nombre = d.nombres[n.m % 12];
     const t =
       d.etiqueta == "grado"
-        ? GRADOS[iv(m, c)]
+        ? GRADOS[iv(n.m, c)]
         : d.etiqueta == "traste" || d.etiqueta == "dedo"
-          ? e.n.f
+          ? n.f
           : nombre;
-    porPosicion.set(i, {
-      i,
-      s: e.n.s,
-      f: e.n.f,
-      m,
+    return {
+      i: (n.s - 1) * 18 + n.f,
+      s: n.s,
+      f: n.f,
+      m: n.m,
       tipo: k,
-      activa: on,
       etiqueta: String(t),
-      descripcion: `${nombre}, cuerda ${e.n.s}, ${traste(e.n.f)}, ${TIPO[k]}`,
+      descripcion: `${nombre}, cuerda ${n.s}, ${traste(n.f)}, ${TIPO[k]}`,
+    };
+  };
+  const porPosicion = new Map<number, NotaDelMastil>();
+  d.notas.forEach((e, k) => {
+    if (e.mu) return;
+    const i = (e.n.s - 1) * 18 + e.n.f;
+    const on = e == d.sonando || (e.id != null && e.id == d.elegida);
+    // repetida: queda la primera, salvo que la que suena o se eligió sea otra
+    if (porPosicion.has(i) && !on) return;
+    const x = disco(e.n, d.acordeDe(e));
+    porPosicion.set(i, {
+      ...x,
+      activa: on,
+      orden: k + 1,
+      descripcion: `${x.descripcion}, nota ${k + 1} del riff`,
     });
-  }
+  });
+  const delRiff = [...porPosicion.values()];
+  const alrededor = d.mapa
+    .filter((n) => n.f >= desde && n.f <= hasta && !porPosicion.has(n.i))
+    .map((n): NotaDelMastil => ({
+      ...disco(n, d.acorde),
+      tenue: n.i != d.candidata,
+      proxima: n.i == d.candidata,
+    }));
   return {
-    notas: [...porPosicion.values()],
+    notas: [...delRiff, ...alrededor],
+    delRiff,
     primerTraste: desde,
     ultimoTraste: hasta,
   };
+}
+
+/**
+ * Al tocar en el mástil una posición del riff, qué nota queda elegida: la
+ * primera que cae ahí; si ya era una de esas, la siguiente; después de la
+ * última, ninguna.
+ */
+export function laQueSigue(ids: readonly number[], elegida: number | null) {
+  const k = elegida == null ? -1 : ids.indexOf(elegida);
+  return ids[k + 1] ?? null;
 }
 
 /** La franja clara del solo: los trastes de la parte que suena. */

@@ -88,6 +88,9 @@ export function listaDeCreaciones(
   return l.sort((a, b) => (b.fecha ?? -1) - (a.fecha ?? -1));
 }
 
+/** Qué se ve en Mis creaciones. */
+export type Filtro = "todo" | TipoDeCreacion;
+
 /* ---------- la copia de seguridad ---------- */
 
 /** Versión del formato de la copia. */
@@ -118,6 +121,45 @@ export function copiaDeSeguridad(
     frs: S.frs,
     tomas: [...tomas],
   };
+}
+
+/** La copia de una sola creación: se carga igual que la copia entera. */
+export function copiaDeUna(
+  S: Pick<EstadoZapada, "mis" | "rfs" | "frs">,
+  tomas: readonly Toma[],
+  c: Pick<Creacion, "tipo" | "clave">,
+  fecha = Date.now(),
+): Copia {
+  const una = <T>(
+    tipo: TipoDeCreacion,
+    l: readonly T[],
+    es: (x: T) => boolean,
+  ) => (c.tipo == tipo ? l.filter(es) : []);
+  return copiaDeSeguridad(
+    {
+      mis: una("cancion", S.mis, (x) => x == S.mis[+c.clave]),
+      rfs: una("riff", S.rfs, (x) => x == S.rfs[+c.clave]),
+      frs: una("frase", S.frs, (x) => x.id == c.clave),
+    },
+    una("toma", tomas, (x) => x.id == c.clave),
+    fecha,
+  );
+}
+
+/** "Riff 2 · La niebla" como nombre de archivo: "riff-2-la-niebla.json". */
+export const archivoDeUna = (nombre: string) =>
+  (nombre
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "zapada-guiada") + ".json";
+
+/** El nombre, o con un número si ya está entre los otros ("Bajo 2"). */
+export function sinRepetir(nombre: string, otros: readonly string[]) {
+  let n = nombre;
+  for (let i = 2; otros.includes(n); i++) n = `${nombre} ${i}`;
+  return n;
 }
 
 /** El nombre del archivo: "zapada-guiada-2026-12-20.json". */

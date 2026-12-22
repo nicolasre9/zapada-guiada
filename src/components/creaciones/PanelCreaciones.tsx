@@ -3,37 +3,49 @@
 /*
  * Mis creaciones: todo lo guardado en este navegador (tomas, riffs,
  * canciones propias y frases favoritas) en una sola lista, para encontrarlo
- * sin acordarse en qué modo se hizo. Cada cosa se abre en su modo. Abajo,
- * la copia de seguridad: bajarla a un archivo y sumarla de vuelta.
+ * sin acordarse en qué modo se hizo. Cada cosa se abre en su modo; el menú de
+ * cada fila la renombra, la baja a un archivo o la borra (con Deshacer). En
+ * Tomas, además, lo último que se tocó y no se guardó. Abajo, la copia de
+ * seguridad: bajarla a un archivo y sumarla de vuelta.
  */
-import { Download, Trash2, Upload } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Download, Ellipsis, Pencil, Trash2, Upload } from "lucide-react";
+import { DropdownMenu } from "radix-ui";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { nombreDelTono } from "@/components/ajustes/textos";
 import {
+  CAJA,
   Cuerpo,
   Nota,
   Pestanas,
   Seccion,
   Subtitulo,
 } from "@/components/ajustes/controles";
-import { irATomas } from "@/components/toma/ListaTomas";
+import { SinGuardar } from "@/components/toma/SinGuardar";
+import { irAToma } from "@/components/toma/TomaAbierta";
 import { Button } from "@/components/ui/button";
 import {
+  archivoDeUna,
   copiaDeSeguridad,
+  copiaDeUna,
   leerCopia,
   listaDeCreaciones,
   NOMBRE_DEL_TIPO,
   nombreDelArchivo,
   sumarCopia,
+  type Copia as ArchivoDeCopia,
   type Creacion,
+  type Filtro,
   type TipoDeCreacion,
 } from "@/estado/creaciones";
-import { cerrarPanel, tiendaPantalla } from "@/estado/pantalla";
+import { borrarCreacion, renombrarCreacion } from "@/estado/manejar";
+import { cerrarPanel, tiendaPantalla, usePantalla } from "@/estado/pantalla";
 import { acciones } from "@/estado/puente";
 import { MAX_TOMAS, tiendaTomas, useTomas } from "@/estado/tomas";
 import { cambiar, tiendaZapada, useZapada } from "@/estado/zapada";
 import { cn } from "@/lib/utils";
+
+import { focoEnLaLista } from "./AvisoDeBorrado";
 
 const FILTROS = [
   ["todo", "Todo"],
@@ -43,19 +55,16 @@ const FILTROS = [
   ["frase", "Frases"],
 ] as const;
 
-type Filtro = (typeof FILTROS)[number][0];
-
 /** Abre una creación en su modo y cierra el panel. */
 export function abrirCreacion(c: Pick<Creacion, "tipo" | "clave">) {
   cerrarPanel();
   const { mode } = tiendaZapada.getState();
   switch (c.tipo) {
     case "toma":
-      // las tomas viven en Libre, debajo del mástil
+      // la toma se ve en Libre, debajo del mástil
       tiendaPantalla.setState({ foco: false });
       if (mode != "libre") cambiar({ mode: "libre" });
-      // después de que React muestre la lista
-      setTimeout(() => irATomas(c.clave), 60);
+      irAToma(c.clave);
       return;
     case "riff":
       if (mode != "riff") cambiar({ mode: "riff" });
@@ -71,7 +80,8 @@ export function abrirCreacion(c: Pick<Creacion, "tipo" | "clave">) {
 }
 
 export function PanelCreaciones() {
-  const [filtro, setFiltro] = useState<Filtro>("todo");
+  const filtro = usePantalla((s) => s.creaciones);
+  const conTomas = filtro == "todo" || filtro == "toma";
   const mis = useZapada((s) => s.mis);
   const rfs = useZapada((s) => s.rfs);
   const frs = useZapada((s) => s.frs);
@@ -86,7 +96,7 @@ export function PanelCreaciones() {
         compactas
         valor={filtro}
         opciones={FILTROS}
-        onCambio={(v) => setFiltro(v as Filtro)}
+        onCambio={(v) => tiendaPantalla.setState({ creaciones: v })}
       />
       <Cuerpo>
         <Seccion>
@@ -94,15 +104,19 @@ export function PanelCreaciones() {
             Todo esto se guarda en este navegador, no en una cuenta. Si borrás
             los datos del navegador se pierde: hacé una copia de vez en cuando.
           </Nota>
-          {lista.length ? (
-            <ul id="creaciones">
-              {lista.map((c) => (
-                <Fila key={c.tipo + c.clave} c={c} />
-              ))}
-            </ul>
-          ) : (
-            <Nota className="mt-1">{VACIO[filtro]}</Nota>
-          )}
+          {conTomas && <LugarParaTomas />}
+          <div id="creaciones" tabIndex={-1} className="outline-none">
+            {lista.length ? (
+              <ul aria-label="Lo guardado">
+                {lista.map((c) => (
+                  <Fila key={c.tipo + c.clave + c.nombre} c={c} />
+                ))}
+              </ul>
+            ) : (
+              <Nota className="mt-1">{VACIO[filtro]}</Nota>
+            )}
+          </div>
+          {conTomas && <SinGuardar />}
         </Seccion>
         <Copia />
       </Cuerpo>
@@ -110,9 +124,35 @@ export function PanelCreaciones() {
   );
 }
 
+/** Avisa si el navegador no tiene lugar y cuántas quedan cerca del tope. */
+function LugarParaTomas() {
+  const cuantas = useTomas((s) => s.lista.length);
+  const sinGuardar = useTomas((s) => s.sinGuardar);
+  return (
+    <>
+      {sinGuardar && (
+        <p
+          role="alert"
+          className="rounded-xl bg-coral/15 px-3 py-2 text-[15px] font-semibold"
+        >
+          El navegador no tiene más lugar: los últimos cambios se ven, pero se
+          pierden si cerrás la página. Borrá alguna toma para que se guarden.
+        </p>
+      )}
+      {cuantas >= MAX_TOMAS - 10 && (
+        <Nota>
+          {cuantas >= MAX_TOMAS
+            ? `Llegaste al tope de ${MAX_TOMAS} tomas: borrá alguna para guardar otra.`
+            : `${cuantas} de ${MAX_TOMAS} tomas.`}
+        </Nota>
+      )}
+    </>
+  );
+}
+
 const VACIO: Record<Filtro, string> = {
   todo: "Todavía no guardaste nada. En Libre, Guardar toma; en Frases, Guardar frase; en Riffs, Guardar riff; y tus acordes, desde Editar canción.",
-  toma: "Sin tomas. En Libre, lo que tocás se anota solo: si te gusta, Guardar toma.",
+  toma: "Sin tomas. En Libre, lo que tocás en el mástil o en tu guitarra (con el micrófono), y lo que improvisa la página, se anota solo: si te gusta, Guardar toma.",
   riff: "Sin riffs. En Riffs, cuando aparece uno tuyo, Guardar riff.",
   cancion:
     "Sin canciones propias. Desde Editar canción escribí tus acordes y guardala.",
@@ -141,10 +181,33 @@ export function detalleDe(
 function Fila({ c }: { c: Creacion }) {
   const nn = useZapada((s) => s.nn);
   const detalle = detalleDe(c, (k) => nombreDelTono({ k: k! }, nn));
+  const nueva = usePantalla((s) => c.tipo == "toma" && s.recien == c.clave);
+  const [nombre, setNombre] = useState<string | null>(null);
+  if (nombre != null)
+    return (
+      <li className="border-b border-line py-2">
+        <Renombrar
+          c={c}
+          nombre={nombre}
+          onCambio={setNombre}
+          onCerrar={() => {
+            setNombre(null);
+            focoEnLaLista();
+          }}
+        />
+      </li>
+    );
   return (
     <li className="flex min-h-14 items-center gap-2 border-b border-line py-2">
       <div className="min-w-0 flex-1">
-        <b className="block truncate">{c.nombre}</b>
+        <b className="block truncate" title={c.nombre}>
+          {nueva && (
+            <span className="mr-1.5 rounded-full bg-moon px-2 text-sm leading-5 font-semibold text-deep">
+              Nueva
+            </span>
+          )}
+          {c.nombre}
+        </b>
         <span className="block text-sm leading-snug text-soft">
           <span
             className={cn(
@@ -161,7 +224,6 @@ function Fila({ c }: { c: Creacion }) {
         </span>
       </div>
       <div className="flex flex-none items-center gap-1.5">
-        {c.tipo == "frase" && <BorrarFrase id={c.clave} nombre={c.nombre} />}
         <Button
           type="button"
           variant="campo"
@@ -171,62 +233,156 @@ function Fila({ c }: { c: Creacion }) {
         >
           Abrir
         </Button>
+        <Menu c={c} onRenombrar={() => setNombre(c.nombre)} />
       </div>
     </li>
   );
 }
 
-/** Las frases solo se ven acá: se borran acá, preguntando antes. */
-function BorrarFrase({ id, nombre }: { id: string; nombre: string }) {
-  const [seguro, setSeguro] = useState(false);
-  const no = useRef<HTMLButtonElement>(null);
+function Renombrar(p: {
+  c: Creacion;
+  nombre: string;
+  onCambio(n: string): void;
+  onCerrar(): void;
+}) {
+  const caja = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (seguro) no.current?.focus();
-  }, [seguro]);
-  if (!seguro)
-    return (
-      <Button
-        type="button"
-        variant="borde"
-        size="pildora-icon"
-        className="size-11"
-        aria-label={`Borrar ${nombre}`}
-        title="Borrar"
-        onClick={() => setSeguro(true)}
-      >
-        <Trash2 aria-hidden />
-      </Button>
-    );
+    caja.current?.focus();
+    caja.current?.select();
+  }, []);
   return (
-    <span
-      className="flex items-center gap-1.5"
-      role="group"
-      aria-label={`¿Borrar ${nombre}?`}
+    <form
+      className="flex flex-wrap items-center gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (p.nombre.trim() != p.c.nombre) renombrarCreacion(p.c, p.nombre);
+        p.onCerrar();
+      }}
     >
-      <span className="text-sm">¿Borrar?</span>
-      <Button
-        type="button"
-        variant="coral"
-        size="pildora"
-        onClick={() =>
-          cambiar({
-            frs: tiendaZapada.getState().frs.filter((f) => f.id != id),
-          })
-        }
-      >
-        Sí
+      <input
+        ref={caja}
+        type="text"
+        aria-label={`Nombre nuevo de ${p.c.nombre}`}
+        maxLength={p.c.tipo == "riff" ? 40 : 80}
+        className={cn(CAJA, "min-w-40 flex-1")}
+        value={p.nombre}
+        onChange={(e) => p.onCambio(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key == "Escape") {
+            // cierra el nombre, no el panel
+            e.stopPropagation();
+            p.onCerrar();
+          }
+        }}
+      />
+      <Button type="submit" variant="coral" size="pildora">
+        Guardar
       </Button>
       <Button
-        ref={no}
         type="button"
         variant="campo"
         size="pildora"
-        onClick={() => setSeguro(false)}
+        onClick={() => p.onCerrar()}
       >
-        No
+        Cancelar
       </Button>
-    </span>
+    </form>
   );
+}
+
+/** Lo que se puede hacer con una creación, igual para todos los tipos. */
+function Menu({ c, onRenombrar }: { c: Creacion; onRenombrar(): void }) {
+  // al renombrar o borrar, el foco va a otro lado y no vuelve al botón
+  const suelta = useRef(false);
+  return (
+    <DropdownMenu.Root modal={false}>
+      <DropdownMenu.Trigger asChild>
+        <Button
+          type="button"
+          variant="borde"
+          size="pildora-icon"
+          className="size-11"
+          aria-label={`Más opciones de ${c.nombre}`}
+          title="Más opciones"
+        >
+          <Ellipsis aria-hidden />
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
+          align="end"
+          sideOffset={6}
+          collisionPadding={12}
+          className="z-30 min-w-48 rounded-2xl bg-field p-1.5 shadow-[0_10px_40px_#000a] ring-1 ring-line"
+          onCloseAutoFocus={(e) => {
+            if (suelta.current) e.preventDefault();
+            suelta.current = false;
+          }}
+        >
+          <Opcion
+            icono={<Pencil aria-hidden />}
+            onElegir={() => {
+              suelta.current = true;
+              onRenombrar();
+            }}
+          >
+            Renombrar
+          </Opcion>
+          <Opcion
+            icono={<Download aria-hidden />}
+            onElegir={() =>
+              bajar(
+                copiaDeUna(
+                  tiendaZapada.getState(),
+                  tiendaTomas.getState().lista,
+                  c,
+                ),
+                archivoDeUna(c.nombre),
+              )
+            }
+          >
+            Bajar archivo
+          </Opcion>
+          <Opcion
+            icono={<Trash2 aria-hidden />}
+            onElegir={() => {
+              suelta.current = true;
+              borrarCreacion(c);
+              focoEnLaLista();
+            }}
+          >
+            Borrar
+          </Opcion>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
+  );
+}
+
+const Opcion = (p: {
+  icono: ReactNode;
+  onElegir(): void;
+  children: ReactNode;
+}) => (
+  <DropdownMenu.Item
+    className="flex h-11 cursor-pointer items-center gap-3 rounded-xl px-3 font-semibold outline-none data-highlighted:bg-moon data-highlighted:text-[#132628] [&_svg]:size-5"
+    onSelect={p.onElegir}
+  >
+    {p.icono}
+    {p.children}
+  </DropdownMenu.Item>
+);
+
+/** Baja una copia a un archivo. */
+function bajar(c: ArchivoDeCopia, nombre: string) {
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(c)], { type: "application/json" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 /** Bajar todo a un archivo y sumarlo de vuelta (acá o en otro navegador). */
@@ -234,19 +390,12 @@ function Copia() {
   const archivo = useRef<HTMLInputElement>(null);
   const [aviso, setAviso] = useState("");
   const exportar = () => {
-    const c = copiaDeSeguridad(
-      tiendaZapada.getState(),
-      tiendaTomas.getState().lista,
+    const nombre = nombreDelArchivo();
+    bajar(
+      copiaDeSeguridad(tiendaZapada.getState(), tiendaTomas.getState().lista),
+      nombre,
     );
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(c)], { type: "application/json" }),
-    );
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nombreDelArchivo();
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setAviso(`Se bajó ${a.download}. Guardalo donde no se pierda.`);
+    setAviso(`Se bajó ${nombre}. Guardalo donde no se pierda.`);
   };
   const importar = async (f: File | undefined) => {
     if (!f) return;

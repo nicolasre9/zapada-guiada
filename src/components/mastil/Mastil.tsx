@@ -435,6 +435,9 @@ export function Mastil(p: MastilProps) {
                     <span className={s.canto} />
                     <span className={s.cara} data-cara />
                     <span className={s.etiqueta}>{n.etiqueta}</span>
+                    {n.orden != null && (
+                      <span className={s.orden}>{n.orden}</span>
+                    )}
                   </span>
                 </button>
               );

@@ -39,6 +39,7 @@ import {
   conNotas,
   notacionDe,
   nuevoRiff,
+  raizDelRiff,
   semilla,
   textoDeZonas,
   tomaVacia,
@@ -56,7 +57,7 @@ import { tiendaCompas } from "@/estado/compas";
 import { ahora, registrarToque, tiendaMastil } from "@/estado/mastil";
 import { tiendaMicrofono } from "@/estado/microfono";
 import { abrirPanel, textoDe, tiendaPantalla } from "@/estado/pantalla";
-import { registrarAcciones } from "@/estado/puente";
+import { acciones, registrarAcciones } from "@/estado/puente";
 import {
   dejarRegistro,
   olvidarRegistro,
@@ -101,6 +102,9 @@ import {
   pisaA,
   ponerAcorde,
   quitarCompas,
+  quitarPropia,
+  renombrarPropia,
+  reponerPropia,
   sorprender,
   temaDe,
   transponer,
@@ -109,6 +113,7 @@ import {
   claveDeTecnica,
   escenaDelMastil,
   escenaDelRiff,
+  laQueSigue,
   tecnicaDe,
   zonaDelSolo,
   type NotaDeFrase,
@@ -121,7 +126,7 @@ import { OidoDeLaApp, tapaLaGuitarra } from "./oido";
 import { Reproductor } from "./reproductor";
 import { MISION, Rondas } from "./rondas";
 import { SonidoDeLaApp, type NotaQueSuena } from "./sonido";
-import { resumenDelSolo, textoDeTipo, textoEnReposo } from "./textos";
+import { resumenDelSolo, textoDeTipo, textoEnReposo, traste } from "./textos";
 import {
   eventosDeFrase,
   MAX_FRASES,
@@ -767,7 +772,8 @@ export function iniciarZapada() {
   }
   /**
    * En Riffs, el mástil compacto: las notas del riff, cada una con su función
-   * sobre el acorde de su compás (si el riff sigue los acordes).
+   * sobre el acorde de su compás (si el riff sigue los acordes), y atrás el
+   * mapa del tono.
    */
   function dibujarElRiff() {
     const oculta = S.ear && TOC.corriendo;
@@ -775,8 +781,15 @@ export function iniciarZapada() {
     const sonando = TL.includes(TOC.sonando as unknown as NotaDeFrase)
       ? (TOC.sonando as unknown as NotaDeFrase)
       : null;
+    // el mapa, sobre el acorde del compás de la nota elegida o el que suena
+    const elegida = TOC.corriendo ? null : notaElegida();
+    const c = elegida ? acordeDelCompas(elegida) : ch(TOC.actual.b);
+    const escala = escalaSobre(c);
     const E = escenaDelRiff({
       notas: TL,
+      mapa: TODAS_LAS_NOTAS.filter((n) => escala.has(n.m % 12)),
+      acorde: c,
+      candidata: candidataVigente()?.i ?? null,
       acordeDe: (e) =>
         S.riff?.sg
           ? ch((segunda ? 2 : 0) + (e.b >= 16 ? 1 : 0))
@@ -792,7 +805,7 @@ export function iniciarZapada() {
       primerTraste: E.primerTraste,
       ultimoTraste: E.ultimoTraste,
       sugeridas: [],
-      zona: E.notas.length ? zonaDelSolo(E.notas) : null,
+      zona: E.delRiff.length ? zonaDelSolo(E.delRiff) : null,
       soloAgua: false,
     });
     tiendaTablatura.setState({
@@ -887,8 +900,52 @@ export function iniciarZapada() {
       if (b) tiendaRegistro.setState({ toma: b });
     }
   }
+  /** La nota elegida del riff, con la banda parada. */
+  const notaElegida = () =>
+    ER.elegida == null ? undefined : TL.find((x) => x.id == ER.elegida);
+  /** El acorde sobre el que se armó una nota del riff (con la banda parada). */
+  const acordeDelCompas = (e: NotaDeFrase) => ch(e.b >= 16 ? 1 : 0);
+  /** La que se tocó en el mástil con una nota del riff elegida. */
+  let candidata: { n: NotaMastil; de: number; riff: string } | null = null;
+  /** Vale mientras no cambie el riff ni la nota elegida. */
+  const candidataVigente = () =>
+    candidata &&
+    S.mode == "riff" &&
+    !TOC.corriendo &&
+    candidata.de == ER.elegida &&
+    candidata.riff == JSON.stringify(S.riff)
+      ? candidata.n
+      : null;
+  /**
+   * En Riffs, con la banda parada: tocar una nota del riff la elige; con una
+   * elegida, tocar otra del mapa la ofrece en su lugar.
+   */
+  function tocarEnElRiff(n: NotaMastil) {
+    const ids = TL.filter(
+      (e) => !e.mu && e.id != null && e.n.s == n.s && e.n.f == n.f,
+    ).map((e) => e.id!);
+    if (ids.length) {
+      const id = laQueSigue(ids, ER.elegida) ?? ER.elegida!;
+      acciones.elegirNotaRiff(id);
+      return;
+    }
+    tocarNota(n, false);
+    const e = notaElegida();
+    if (!e) return;
+    candidata = { n, de: ER.elegida!, riff: JSON.stringify(S.riff) };
+    publicarRiff();
+    dibujarMastil();
+    decir(
+      `${NOM[n.m % 12]} en lugar de ${NOM[e.n.m % 12]}`,
+      `${n.s}ª cuerda, ${traste(n.f)}. Escuchala y, si te gusta, reemplazala.`,
+    );
+  }
   tiendaMastil.setState({
-    alTocar: (i) => tocarNota(TODAS_LAS_NOTAS[i], false),
+    alTocar: (i) => {
+      const n = TODAS_LAS_NOTAS[i];
+      if (S.mode == "riff" && !TOC.corriendo) tocarEnElRiff(n);
+      else tocarNota(n, false);
+    },
   });
   const oirTipo = (k: Toque) => {
     audio();
@@ -1179,6 +1236,32 @@ export function iniciarZapada() {
         "Se borró de tus canciones. Sigue abierta por si querés guardarla de nuevo.";
     },
   });
+  // desde Mis creaciones (src/estado/manejar), sin que haga falta abrirla
+  registrarAcciones({
+    quitarCancion: (i) => {
+      if (!S.mis[i]) return () => {};
+      recordar();
+      const paso = HC.ultimo;
+      const q = quitarPropia(S, i);
+      guardar();
+      editor();
+      return () => {
+        // si ya volvió con el Deshacer del editor, no se repite
+        if (!HC.reponer(paso, q)) return;
+        reponerPropia(S, q);
+        tiendaPantalla.setState({ hayCambios: HC.hay });
+        guardar();
+        editor();
+      };
+    },
+    renombrarCancion: (i, nombre) => {
+      if (!S.mis[i] || !nombre.trim()) return;
+      recordar();
+      renombrarPropia(S, i, nombre);
+      guardar();
+      editor();
+    },
+  });
   /* compás por compás y la mano derecha (src/components/cancion/EditorCompases) */
   function editor() {
     cancionArriba();
@@ -1289,6 +1372,7 @@ export function iniciarZapada() {
       );
     tiendaRiff.setState({
       corriendo: !!TOC.corriendo,
+      candidata: candidataVigente() && NOM[candidata!.n.m % 12],
       hayAnterior: ER.hayAnterior,
       sugerido: ER.nombreLibre(),
       nota: notaDelRiff(
@@ -1339,7 +1423,25 @@ export function iniciarZapada() {
           C.currentTime + 0.02,
           15 / S.bpm,
         );
-      }
+        const n = TL[k].n;
+        decir(
+          `Nota ${k + 1} del riff: ${NOM[n.m % 12]}`,
+          "Tocá otra nota del mástil para ponerla en su lugar.",
+        );
+      } else enReposo();
+    },
+    reemplazarNotaRiff: () => {
+      const n = candidataVigente();
+      const e = notaElegida();
+      if (!n || !e || !S.riff) return;
+      const [raiz] = raizDelRiff(G, S.riff, acordeDelCompas(e));
+      ER.reemplazarNota(n.m - raiz, n.s);
+      guardar();
+      verRiff(true);
+      decir(
+        "Nota cambiada",
+        "Con Deshacer, junto a la tablatura, vuelve la de antes.",
+      );
     },
     moverNotaRiff: (p) => {
       if (ER.elegida != null) {
