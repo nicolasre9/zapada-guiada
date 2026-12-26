@@ -27,6 +27,7 @@ import {
   acorde as acordeBase,
   armar as armarRiff,
   crearAzar,
+  type Evento,
   dedoDe,
   enNumeros,
   formasDeLaCancion,
@@ -264,6 +265,7 @@ export function iniciarZapada() {
     azar,
     () => S,
     (d) => ponerDificultad(d),
+    crearAzar(),
   );
   const IM = new Improvisador(azar);
   const componer = () => RO.componer();
@@ -339,6 +341,7 @@ export function iniciarZapada() {
     acorde: ch,
     mapa,
     swing: (b) => SO.swing(b),
+    juntas: (n, d, c) => RO.juntas.alImprovisar(n, d, c),
     ligar: (l, k, t, sp) => SO.ligada(l as never, k, t, sp),
     banda: (st, t, sp) => SO.paso(st, t, sp),
     final: (t) => finale(t),
@@ -352,7 +355,8 @@ export function iniciarZapada() {
   const swingDeLaToma = (b: number) =>
     RP.toma && GENEROS[RP.toma.cancion.g].sw ? conSwing(b) : b;
   const RP: Reproductor = new Reproductor({
-    puntear: (p, t, sp) => SO.punteo(p.notas, t, sp, swingDeLaToma),
+    puntear: (p, t, sp, juntas) =>
+      SO.punteo(p.notas, t, sp, swingDeLaToma, juntas),
     acompanar: (k, t, sp) => {
       const x = RP.toma!;
       if (x.acomp == "clic") {
@@ -462,9 +466,9 @@ export function iniciarZapada() {
         (S.mode == "solo"
           ? RO.solo!.flatMap((x) => [...x.call, ...x.ans])
           : S.mode == "preg"
-            ? RO.base!
+            ? (RO.vueltas[-1].call as Evento[])
             : []
-        ).map((e) => e.n.m),
+        ).flatMap((e) => [e.n.m, ...(e.j ?? []).map((n) => n.m)]),
       ),
     );
     TOC.empezar();
@@ -817,8 +821,9 @@ export function iniciarZapada() {
     if (S.mode == "riff") return dibujarElRiff();
     const c = ch(TOC.actual.b);
     const oculta = S.ear && TOC.corriendo;
-    const sonando = TOC.sonando as { n: NotaMastil } | null;
+    const sonando = TOC.sonando as { n: NotaMastil; j?: NotaMastil[] } | null;
     const a = sonando && !oculta ? sonando.n : null;
+    const conElla = (!oculta && sonando?.j) || [];
     LT.verSonando(TOC.sonando, a);
     const suena = a && enLaVista(a) ? idDeNota(a) : -1;
     if (S.lab == "dedo") moverLaMano(c);
@@ -830,6 +835,7 @@ export function iniciarZapada() {
       todas: TODAS_LAS_NOTAS,
       primerTraste: primerTraste(),
       suena,
+      juntas: conElla.filter(enLaVista).map(idDeNota),
       tocada: LT.resaltada,
       etiqueta: S.lab,
       mano,
@@ -1490,8 +1496,7 @@ export function iniciarZapada() {
   registrarAcciones({
     guardarFrase: () => {
       if (S.mode != "preg") return;
-      RO.base ??= G.nuevaBase();
-      const notas = notasDeFrase(RO.base);
+      const notas = notasDeFrase(RO.base ?? RO.nuevaBase());
       const ya = S.frs.find((f) => mismaFrase(f.notas, notas));
       if (ya) {
         decir("Ya estaba", `Esta frase ya está guardada como ${ya.n}.`);
@@ -1680,7 +1685,7 @@ export function iniciarZapada() {
       // en Frases, parada: otra frase, y se escucha sola (sin la banda)
       RO.forzar = false;
       callar();
-      RO.base = G.nuevaBase();
+      RO.nuevaBase();
       quieta();
       compasesArriba();
       mostrarTablatura();

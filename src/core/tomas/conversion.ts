@@ -46,6 +46,8 @@ export interface NotaDeLaApp {
   x: string;
   pm?: number | boolean;
   mu?: number | boolean;
+  /** Las que suenan con ella, en otras cuerdas. */
+  j?: readonly { s: number; f: number; m: number; b?: number }[];
 }
 
 const LLEGADAS: readonly Llegada[] = ["", "h", "p", "s"];

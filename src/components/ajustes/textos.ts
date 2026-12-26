@@ -231,6 +231,7 @@ export const TECNICAS = [
   ["s", "Slide"],
   ["b", "Bend"],
   ["v", "Vibrato"],
+  ["d", "Dobles cuerdas"],
 ] as const;
 
 export const VOLUMENES = [

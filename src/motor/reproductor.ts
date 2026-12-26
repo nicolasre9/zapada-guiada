@@ -8,7 +8,7 @@ import { largoDe, punteosPorSemicorchea, type Punteo, type Toma } from "@/core";
 
 export interface DependenciasReproductor {
   /** Toca una púa en t (s), a sp segundos por semicorchea. */
-  puntear: (p: Punteo, t: number, sp: number) => void;
+  puntear: (p: Punteo, t: number, sp: number, juntas: number) => void;
   /** El acompañamiento de la semicorchea k de la toma. */
   acompanar: (k: number, t: number, sp: number) => void;
   /** Corre una semicorchea si la toma va con balanceo (blues). */
@@ -79,7 +79,8 @@ export class Reproductor {
     }
     const k = this.k;
     const t = nt + (this.d.swing(k) - k) * sp;
-    for (const p of this.punteos.get(k) ?? []) this.d.puntear(p, t, sp);
+    const l = this.punteos.get(k) ?? [];
+    for (const p of l) this.d.puntear(p, t, sp, l.length);
     this.d.acompanar(k, t, sp);
     this.cola.push({ t, k, sp });
     this.k++;

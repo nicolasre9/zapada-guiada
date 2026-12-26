@@ -462,6 +462,8 @@ export class MotorAudio {
     W: (b: number) => number,
     vibratoEnBend: boolean,
     to: ToneAudioNode = this.bus.li,
+    /** Volumen de la púa: menos si suenan varias cuerdas juntas. */
+    v = 0.9,
   ) {
     const a = l[k];
     const B = a.n.m;
@@ -475,7 +477,7 @@ export class MotorAudio {
     const pr = s.playbackRate;
     s.buffer = V.buffer;
     pr.setValueAtTime(R(B), t);
-    g.gain.setValueAtTime(0.9 * V.nf, t);
+    g.gain.setValueAtTime(v * V.nf, t);
     for (let i = k; i <= j; i++) {
       const e = l[i];
       const T = t + (W(e.b) - W(a.b)) * sp;
@@ -486,7 +488,10 @@ export class MotorAudio {
           pr.linearRampToValueAtTime(R(e.n.m), T);
         } else {
           pr.setValueAtTime(R(e.n.m), T);
-          g.gain.setValueAtTime((e.t == "h" ? 0.86 : 0.8) * V.nf, T);
+          g.gain.setValueAtTime(
+            (e.t == "h" ? 0.86 : 0.8) * (v / 0.9) * V.nf,
+            T,
+          );
         }
       }
       let Vi = T + 0.3;
@@ -507,7 +512,7 @@ export class MotorAudio {
         o.stop(Z);
       }
     }
-    g.gain.setValueAtTime((j == k ? 0.9 : 0.8) * V.nf, E);
+    g.gain.setValueAtTime((j == k ? 0.9 : 0.8) * (v / 0.9) * V.nf, E);
     g.gain.linearRampToValueAtTime(0, E + 0.1);
     s.connect(g);
     this.a(g, to);

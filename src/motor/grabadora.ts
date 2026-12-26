@@ -15,6 +15,7 @@ import {
   notaDeLaApp,
   type Llegada,
   ordenarNotas,
+  unaPorCuerda,
   type NotaDeLaApp,
   type NotaToma,
   type Toma,
@@ -258,11 +259,12 @@ export class Grabadora {
     if (a && b) a.n = b;
   }
 
-  /** Una nota de la página, que empieza en la semicorchea st. */
+  /** Una nota de la página (con las que suenan con ella), en la semicorchea st. */
   deLaPagina(st: number, e: NotaDeLaApp) {
     const b = this.dondeCae(st);
     if (b == null) return;
-    this.anotadas.push({ n: notaDeLaApp(e, b, "pagina"), abierta: false });
+    for (const x of unaPorCuerda(e))
+      this.anotadas.push({ n: notaDeLaApp(x, b, "pagina"), abierta: false });
   }
 
   /** Deja de grabar sin guardar nada. */

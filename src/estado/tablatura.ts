@@ -24,6 +24,8 @@ export interface NotaTab {
   pc?: boolean;
   /** Traste de la quinta en el power chord. */
   q5?: number;
+  /** Las que se tocan junto con ella, en otras cuerdas (b: también con bend). */
+  j?: { s: number; f: number; b?: boolean }[];
 }
 
 export interface EstadoTablatura {

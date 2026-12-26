@@ -35,6 +35,21 @@ export interface Evento {
   ok?: number;
   /** 1 si se llega cambiando de zona por la misma cuerda. */
   go?: number;
+  /** Cuántas cuerdas más se tocan con esta (dobles y triples cuerdas). */
+  jn?: 1 | 2;
+  /**
+   * Si la nota es un bend, qué hace la otra cuerda: 1 se estira también, 2 queda
+   * quieta más arriba; si falta, al unísono. Es lo que se intenta primero.
+   */
+  jd?: 1 | 2;
+  /** Cuáles, sobre el acorde que suena: más graves que n, salvo en un bend. */
+  j?: NotaJunta[];
+}
+
+/** Una nota que se toca junto con otra, en otra cuerda. */
+export interface NotaJunta extends NotaMastil {
+  /** Si también se estira, a qué altura llega. */
+  b?: NotaMidi;
 }
 
 /** Dificultad: cantidad de notas, figuras, saltos y técnicas. */
@@ -45,13 +60,15 @@ export interface Dificultad {
   t: number;
 }
 
-/** Técnicas permitidas: hammer-on, pull-off, slide, bend y vibrato. */
+/** Técnicas permitidas: hammer-on, pull-off, slide, bend, vibrato y dobles cuerdas. */
 export interface Tecnicas {
   h: number;
   p: number;
   s: number;
   b: number;
   v: number;
+  /** Dobles y triples cuerdas. */
+  d?: number;
 }
 
 /** Lo que la generación necesita saber del estado de la app. Se lee en vivo. */

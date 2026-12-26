@@ -42,7 +42,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "Tercera: contestás con una idea tuya.",
       "<b>Ver respuesta</b> toca una posible, por si te quedás en blanco.",
       "Con la banda parada, <b>Escuchar al 60 %</b> sirve para sacarla de a poco.",
-      "En la tablatura: h es hammer-on, p es pull-off, una raya inclinada es slide, la flecha es bend y la onda, vibrato.",
+      "En la tablatura: h es hammer-on, p es pull-off, una raya inclinada es slide, la flecha es bend y la onda, vibrato. Dos o tres números uno arriba del otro se tocan juntos (desde el nivel 5).",
     ],
   },
   solo: {
@@ -158,7 +158,7 @@ export const AYUDA_TECNICAS: AyudaTecnica[] = [
     k: "b",
     nombre: "Bend",
     texto:
-      "Tocás el 7 y empujás la cuerda hacia arriba hasta que suene como el 9. Usá tres dedos juntos para tener fuerza y afiná de oído.",
+      "Tocás el 7 y empujás la cuerda hacia arriba hasta que suene como el 9. Usá tres dedos juntos para tener fuerza y afiná de oído. Desde el nivel 7, a veces suena con otra cuerda quieta; en el unísono, las dos terminan en la misma nota.",
     antes: "7",
     despues: "",
     trazo: "M52 30C74 30 78 24 78 8M72 13l6 -7l6 7",

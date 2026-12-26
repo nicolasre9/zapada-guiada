@@ -8,6 +8,7 @@ import { conSwing, hz, type MotorAudio, type Reloj } from "@/audio";
 import {
   GENEROS,
   PATRONES,
+  unaPorCuerda,
   type Acorde,
   type GeneroId,
   type Riff,
@@ -55,7 +56,14 @@ export interface NotaQueSuena {
   q5?: number;
   /** Que la técnica se puede tocar (lo marca el generador). */
   ok?: number;
+  /** Las que suenan con ella, en otras cuerdas (b: a dónde llega su bend). */
+  j?: readonly { m: number; b?: number }[];
 }
+
+/** El volumen de cada cuerda cuando suenan n juntas: parejo con una sola. */
+export const volumenDeJuntas = (n: number) => 0.9 / Math.sqrt(Math.max(1, n));
+/** Cuánto tarda la púa en pasar de una cuerda a la siguiente, en segundos. */
+const PUA = 0.006;
 
 export type MotorDeLaApp = Pick<
   MotorAudio,
@@ -183,14 +191,18 @@ export class SonidoDeLaApp {
     sp: number,
     to: Parameters<MotorAudio["ligada"]>[6] = this.bus.li,
   ) {
-    this.d.motor.ligada(
-      l,
-      k,
-      t,
-      sp,
-      (b) => this.swing(b),
-      !!this.d.estado().tec.v,
-      to,
+    const W = (b: number) => this.swing(b);
+    const vib = !!this.d.estado().tec.v;
+    const j = l[k].j;
+    if (!j?.length) {
+      this.d.motor.ligada(l, k, t, sp, W, vib, to);
+      return;
+    }
+    // la púa baja de la cuerda más grave a la más aguda
+    const v = volumenDeJuntas(j.length + 1);
+    const cuerdas = unaPorCuerda(l[k]).sort((a, b) => a.n.m - b.n.m);
+    cuerdas.forEach((e, i) =>
+      this.d.motor.ligada([e], 0, t + i * PUA, sp, W, vib, to, v),
     );
   }
 
@@ -329,6 +341,8 @@ export class SonidoDeLaApp {
     t: number,
     sp: number,
     W: (b: number) => number,
+    /** Cuántas púas empiezan con ésta (un acorde o una doble cuerda). */
+    juntas = 1,
   ) {
     const e = l[0];
     if (!e) return;
@@ -349,7 +363,19 @@ export class SonidoDeLaApp {
       );
       return;
     }
-    this.d.motor.ligada(l, 0, t, sp, W, !!this.d.estado().tec.v, this.bus.li);
+    const vib = !!this.d.estado().tec.v;
+    if (juntas > 1)
+      this.d.motor.ligada(
+        l,
+        0,
+        t,
+        sp,
+        W,
+        vib,
+        this.bus.li,
+        volumenDeJuntas(juntas),
+      );
+    else this.d.motor.ligada(l, 0, t, sp, W, vib, this.bus.li);
   }
 
   /** Al parar o cambiar el riff: se arma de nuevo cuando vuelva a sonar. */

@@ -21,6 +21,8 @@ export interface NotaImprovisada {
   m: number;
   t: Llegada;
   x: Adorno;
+  /** Las que suenan con ella, en otras cuerdas (las suma la tocada). */
+  j?: NotaMastil[];
 }
 
 /** Qué técnicas se permiten (ver los ajustes). */
