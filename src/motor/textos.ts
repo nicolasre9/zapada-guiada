@@ -223,18 +223,19 @@ export function resumenDelSolo(
 
 /** Cuántas notas de la pregunta salieron en orden al imitarla. */
 export function notasEnOrden(
-  pregunta: readonly number[],
+  pregunta: readonly (number | readonly number[])[],
   tocadas: readonly number[],
 ) {
-  const a = pregunta.map((m) => m % 12);
+  const a = pregunta.map((m) => [m].flat().map((x) => x % 12));
   const q = tocadas.map((m) => m % 12);
   const D = Array.from({ length: a.length + 1 }, () =>
     Array<number>(q.length + 1).fill(0),
   );
   a.forEach((x, i) =>
     q.forEach((y, j) => {
-      D[i + 1][j + 1] =
-        x == y ? D[i][j] + 1 : Math.max(D[i][j + 1], D[i + 1][j]);
+      D[i + 1][j + 1] = x.includes(y)
+        ? D[i][j] + 1
+        : Math.max(D[i][j + 1], D[i + 1][j]);
     }),
   );
   const h = D[a.length][q.length];

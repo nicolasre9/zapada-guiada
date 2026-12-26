@@ -64,6 +64,8 @@ export interface NotaDeFrase {
   /** La zona de la que sale (índices). */
   p: number[];
   go?: number;
+  /** Cuántas cuerdas más se tocan con ella; cuáles, depende del acorde. */
+  jn?: 1 | 2;
 }
 
 /** Una frase de Frases que se guardó como favorita. */
@@ -99,6 +101,7 @@ export const notasDeFrase = (base: readonly Evento[]): NotaDeFrase[] =>
     x: e.x,
     p: e.P.map((n) => n.i),
     ...(e.go ? { go: e.go } : {}),
+    ...(e.jn ? { jn: e.jn } : {}),
   }));
 
 /** La frase guardada, otra vez como la arma la página. */
@@ -113,6 +116,7 @@ export const eventosDeFrase = (f: FraseGuardada): Evento[] =>
     x: x.x,
     ok: 1,
     ...(x.go ? { go: x.go } : {}),
+    ...(x.jn ? { jn: x.jn } : {}),
   }));
 
 /** Si dos frases tienen las mismas notas (para no guardar dos veces la misma). */
@@ -127,7 +131,8 @@ export const mismaFrase = (
       x.d == b[k].d &&
       x.i == b[k].i &&
       x.t == b[k].t &&
-      x.x == b[k].x,
+      x.x == b[k].x &&
+      x.jn == b[k].jn,
   );
 
 const esNumero = (x: unknown): x is number =>
@@ -154,6 +159,7 @@ function leerNota(x: unknown): NotaDeFrase | null {
     x: o.x as Adorno,
     p: o.p as number[],
     ...(o.go ? { go: 1 } : {}),
+    ...(o.jn === 1 || o.jn === 2 ? { jn: o.jn } : {}),
   };
 }
 

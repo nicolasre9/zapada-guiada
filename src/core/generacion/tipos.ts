@@ -35,6 +35,10 @@ export interface Evento {
   ok?: number;
   /** 1 si se llega cambiando de zona por la misma cuerda. */
   go?: number;
+  /** Cuántas cuerdas más se tocan con esta (dobles y triples cuerdas). */
+  jn?: 1 | 2;
+  /** Cuáles, sobre el acorde que suena. Siempre más graves que n. */
+  j?: NotaMastil[];
 }
 
 /** Dificultad: cantidad de notas, figuras, saltos y técnicas. */
@@ -45,13 +49,15 @@ export interface Dificultad {
   t: number;
 }
 
-/** Técnicas permitidas: hammer-on, pull-off, slide, bend y vibrato. */
+/** Técnicas permitidas: hammer-on, pull-off, slide, bend, vibrato y dobles cuerdas. */
 export interface Tecnicas {
   h: number;
   p: number;
   s: number;
   b: number;
   v: number;
+  /** Dobles y triples cuerdas. */
+  d?: number;
 }
 
 /** Lo que la generación necesita saber del estado de la app. Se lee en vivo. */

@@ -42,7 +42,7 @@ export const AYUDA_MODOS: Record<Modo, AyudaModo> = {
       "Tercera: contestás con una idea tuya.",
       "<b>Ver respuesta</b> toca una posible, por si te quedás en blanco.",
       "Con la banda parada, <b>Escuchar al 60 %</b> sirve para sacarla de a poco.",
-      "En la tablatura: h es hammer-on, p es pull-off, una raya inclinada es slide, la flecha es bend y la onda, vibrato.",
+      "En la tablatura: h es hammer-on, p es pull-off, una raya inclinada es slide, la flecha es bend y la onda, vibrato. Dos o tres números uno arriba del otro se tocan juntos (desde el nivel 5).",
     ],
   },
   solo: {

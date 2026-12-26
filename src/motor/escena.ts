@@ -32,6 +32,8 @@ export interface DatosDelMastil {
   /** La nota que suena (índice) o -1; la que se acaba de tocar, o null. */
   suena: number;
   tocada: number | null;
+  /** Las que suenan con ella, en otras cuerdas (índices). */
+  juntas?: readonly number[];
   etiqueta: Etiqueta;
   /** En qué traste está el índice: de ahí sale el dedo de cada nota. */
   mano: number;
@@ -73,7 +75,7 @@ export function escenaDelMastil(d: DatosDelMastil): {
   ];
   const notas: NotaDelMastil[] = [];
   d.todas.forEach((n, i) => {
-    const on = i == d.suena || i == d.tocada;
+    const on = i == d.suena || i == d.tocada || !!d.juntas?.includes(i);
     const g = fantasmas.has(i);
     if (!enMapa.has(i) && !g && !on) return;
     const k = kind(n.m, c);
@@ -224,7 +226,13 @@ const LLEGADA: Record<string, string> = {
 
 /** La técnica de la nota que suena: "hammer-on + bend hasta La". */
 export function tecnicaDe(
-  e: { t?: string; k?: string; x?: string; m: number } | null,
+  e: {
+    t?: string;
+    k?: string;
+    x?: string;
+    m: number;
+    j?: readonly unknown[];
+  } | null,
   nombres: readonly string[],
 ) {
   if (!e) return "";
@@ -235,6 +243,7 @@ export function tecnicaDe(
       : e.x == "v"
         ? "vibrato"
         : "",
+    e.j?.length ? (e.j.length > 1 ? "tres cuerdas" : "dos cuerdas") : "",
   ]
     .filter(Boolean)
     .join(" + ");
@@ -258,6 +267,7 @@ export type NotaDeFrase = Pick<Evento, "b" | "d" | "n"> & {
   pm?: number | boolean;
   pc?: number | boolean;
   q5?: number;
+  j?: readonly Pick<NotaMastil, "s" | "f">[];
 };
 
 export const notasDeTablatura = (l: readonly NotaDeFrase[]): NotaTab[] =>
@@ -273,6 +283,7 @@ export const notasDeTablatura = (l: readonly NotaDeFrase[]): NotaTab[] =>
     pm: !!e.pm,
     pc: !!e.pc,
     q5: e.q5 ?? 0,
+    ...(e.j?.length ? { j: e.j.map(({ s, f }) => ({ s, f })) } : {}),
   }));
 
 /** El título de la tablatura según el modo y qué mitad de la vuelta suena. */

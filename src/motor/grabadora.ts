@@ -258,11 +258,13 @@ export class Grabadora {
     if (a && b) a.n = b;
   }
 
-  /** Una nota de la página, que empieza en la semicorchea st. */
+  /** Una nota de la página (con las que suenan con ella), en la semicorchea st. */
   deLaPagina(st: number, e: NotaDeLaApp) {
     const b = this.dondeCae(st);
     if (b == null) return;
-    this.anotadas.push({ n: notaDeLaApp(e, b, "pagina"), abierta: false });
+    const notas = [e, ...(e.j ?? []).map((n) => ({ ...e, n, m: n.m }))];
+    for (const x of notas)
+      this.anotadas.push({ n: notaDeLaApp(x, b, "pagina"), abierta: false });
   }
 
   /** Deja de grabar sin guardar nada. */

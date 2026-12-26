@@ -5,6 +5,8 @@
  * del riff; en Libre, una consigna. Portado de la app original.
  */
 import {
+  NotasJuntas,
+  SECCIONES_SOLO,
   armar,
   md,
   type Azar,
@@ -130,16 +132,36 @@ export class Rondas {
   seccion = 0;
   practicando = false;
 
+  /** Las dobles y triples cuerdas de las frases y del solo. */
+  readonly juntas: NotasJuntas;
+
   constructor(
     private g: Generador,
     private azar: Azar,
     private estado: () => EstadoRondas,
     /** Para subir la dificultad (guarda el estado). */
     private alSubir: (d: number) => void,
-  ) {}
+    /** Azar propio de las dobles cuerdas, para no cambiar las frases. */
+    azarDeJuntas: Azar = azar,
+  ) {
+    this.juntas = new NotasJuntas(g, azarDeJuntas);
+  }
 
   componer() {
-    this.solo = this.g.componerSolo();
+    const J = this.juntas;
+    this.solo = this.g.componerSolo().map((x) => {
+      const climax = SECCIONES_SOLO[x.sec].e == 1;
+      return this.g.conVentana(x.bo, () => ({
+        ...x,
+        call: J.resolver(J.marcar(x.call, climax), 0),
+        ans: J.resolver(J.marcar(x.ans, climax), 2),
+      }));
+    });
+  }
+
+  /** Una frase nueva para Frases, a veces con una doble o triple cuerda. */
+  nuevaBase(): Evento[] {
+    return (this.base = this.juntas.marcar(this.g.nuevaBase()));
   }
 
   private elSolo(): VueltaSolo[] {
@@ -223,22 +245,25 @@ export class Rondas {
       if (!this.base || this.forzar || (this.fase > 2 && !this.repetir)) {
         if (S.up && this.fase > 2 && !this.forzar && S.dif < 10)
           this.alSubir(S.dif + 1);
-        this.base = this.g.nuevaBase();
+        this.nuevaBase();
         this.fase = 0;
         this.forzar = false;
       }
       const k = this.fase++ % 3;
-      const call = this.g.encaja(this.base, 0);
+      const J = this.juntas;
+      const call = this.g.encaja(this.base!, 0);
       this.vueltas[R] = {
         bo,
         k,
-        call,
-        ans:
+        call: J.resolver(call, 0),
+        ans: J.resolver(
           k == 0
             ? this.g.encaja(call, 2)
             : k == 1
               ? this.g.respuestaQueCierra(call)
-              : this.g.nuevaRespuesta(),
+              : J.marcar(this.g.nuevaRespuesta()),
+          2,
+        ),
       };
     });
   }
@@ -269,12 +294,12 @@ export class Rondas {
     }
     if (S.mode == "preg") {
       this.g.bo = 0;
-      this.base ??= this.g.nuevaBase();
+      const base = this.base ?? this.nuevaBase();
       this.vueltas[-1] = {
         bo: 0,
         k: 1,
-        call: this.base,
-        ans: this.g.respuestaQueCierra(this.base),
+        call: this.juntas.resolver(base, 0),
+        ans: this.juntas.resolver(this.g.respuestaQueCierra(base), 2),
       };
     }
     if (S.mode == "riff") this.vueltas[-1] = this.vueltaDeRiff(this.g.bo);

@@ -178,7 +178,7 @@ export function porDefecto(): EstadoZapada {
     dif: 4,
     df: { n: 2, f: 1, j: 2, t: 2 },
     up: false,
-    tec: { h: 1, p: 1, s: 1, b: 1, v: 1 },
+    tec: { h: 1, p: 1, s: 1, b: 1, v: 1, d: 1 },
     who: "turno",
     len: 0,
     demo: false,

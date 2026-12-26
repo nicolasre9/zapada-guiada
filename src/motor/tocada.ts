@@ -60,6 +60,8 @@ export interface NotaImprovisadaEnCola {
   x: string;
   /** Cómo se llega (hammer-on, pull-off, slide). */
   k: string;
+  /** Las que suenan con ella, en otras cuerdas. */
+  j?: NotaMastil[];
 }
 
 /** Una semicorchea, cuando suena. */
@@ -124,6 +126,8 @@ export interface Dependencias {
   swing: (b: number) => number;
   /** Toca la nota k de una frase ligada. */
   ligar: (l: NotaDeLaFrase[], k: number, t: number, sp: number) => void;
+  /** Las notas que se le suman a una improvisada (casi siempre, ninguna). */
+  juntas?: (n: NotaMastil, d: number, c: Acorde) => NotaMastil[];
   /** La banda en la semicorchea st. */
   banda: (st: number, t: number, sp: number) => void;
   /** El acorde final del solo. */
@@ -226,6 +230,9 @@ export class Tocada {
     const c = d.acorde((st >> 4) & 3);
     const l = d.improvisador.paso(st, c, d.mapa(c), d.estado().tec);
     if (!l) return;
+    // las ligadas van solas
+    const j = l.length == 1 ? d.juntas?.(l[0].n, l[0].d, c) : null;
+    if (j?.length) l[0].j = j;
     d.ligar(l as never, 0, t, sp);
     for (const e of l) {
       const x: NotaImprovisadaEnCola = {
@@ -368,7 +375,8 @@ export function avisosDelPaso(d: DatosDelPaso): Aviso[] {
     const p0 = d.anterior;
     if (S.mode == "preg" && p0?.k == 0 && rec.length > 1 && !S.demo)
       fb = notasEnOrden(
-        p0.call!.map((e) => e.m),
+        // de una doble cuerda vale cualquiera: el micrófono oye una por vez
+        (p0.call as Evento[]).map((e) => [e.m, ...(e.j ?? []).map((n) => n.m)]),
         rec.map((e) => e.m),
       );
   }

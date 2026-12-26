@@ -7,7 +7,8 @@ import type { NotaTab } from "@/estado/tablatura";
 export const ALTO = 142;
 
 /** Media caja de una nota: más ancha si el traste tiene dos cifras. */
-const media = (e: NotaTab) => (e.f > 9 ? 11 : 8);
+const media = (e: NotaTab) =>
+  Math.max(e.f, ...(e.j ?? []).map((n) => n.f)) > 9 ? 11 : 8;
 
 /** Ancho para que las notas no se pisen (al menos el del contenedor). */
 export function anchoDe(notas: NotaTab[], contenedor: number, oido: boolean) {
@@ -150,16 +151,14 @@ export function dibujar(
         x,
         clase: "",
         zona: null,
-        cajas: [
-          {
-            x: x - bw,
-            y: y - 9,
-            w: bw * 2,
-            rx: Math.min(5, bw / 2),
-            texto: e.f,
-            ty: y + 5.5,
-          },
-        ],
+        cajas: [e, ...(e.j ?? [])].map((n) => ({
+          x: x - bw,
+          y: L(n.s) - 9,
+          w: bw * 2,
+          rx: Math.min(5, bw / 2),
+          texto: n.f,
+          ty: L(n.s) + 5.5,
+        })),
       });
     }
 
