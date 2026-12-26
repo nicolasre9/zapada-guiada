@@ -15,6 +15,7 @@ import {
   notaDeLaApp,
   type Llegada,
   ordenarNotas,
+  unaPorCuerda,
   type NotaDeLaApp,
   type NotaToma,
   type Toma,
@@ -262,8 +263,7 @@ export class Grabadora {
   deLaPagina(st: number, e: NotaDeLaApp) {
     const b = this.dondeCae(st);
     if (b == null) return;
-    const notas = [e, ...(e.j ?? []).map((n) => ({ ...e, n, m: n.m }))];
-    for (const x of notas)
+    for (const x of unaPorCuerda(e))
       this.anotadas.push({ n: notaDeLaApp(x, b, "pagina"), abierta: false });
   }
 

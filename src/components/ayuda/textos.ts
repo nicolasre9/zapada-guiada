@@ -158,7 +158,7 @@ export const AYUDA_TECNICAS: AyudaTecnica[] = [
     k: "b",
     nombre: "Bend",
     texto:
-      "Tocás el 7 y empujás la cuerda hacia arriba hasta que suene como el 9. Usá tres dedos juntos para tener fuerza y afiná de oído.",
+      "Tocás el 7 y empujás la cuerda hacia arriba hasta que suene como el 9. Usá tres dedos juntos para tener fuerza y afiná de oído. Desde el nivel 7, a veces suena con otra cuerda quieta; en el unísono, las dos terminan en la misma nota.",
     antes: "7",
     despues: "",
     trazo: "M52 30C74 30 78 24 78 8M72 13l6 -7l6 7",

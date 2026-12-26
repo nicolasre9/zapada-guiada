@@ -179,9 +179,13 @@ export function dibujar(
       }
     }
     if (e.x == "b") {
-      r.marcas.push({
-        d: `M${x + 10} ${y}C${x + 24} ${y} ${x + 26} ${y - 6} ${x + 26} ${y - 17}M${x + 21} ${y - 13}l5 -6l5 6`,
-      });
+      // una flecha por cada cuerda que se estira
+      for (const n of [e, ...(e.j ?? []).filter((n) => n.b)]) {
+        const y = L(n.s);
+        r.marcas.push({
+          d: `M${x + 10} ${y}C${x + 24} ${y} ${x + 26} ${y - 6} ${x + 26} ${y - 17}M${x + 21} ${y - 13}l5 -6l5 6`,
+        });
+      }
       r.rotulos.push({ x: x + 56, y: y - 9, texto: "1 tono" });
     }
     if (e.x == "v") {

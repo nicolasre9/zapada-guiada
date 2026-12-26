@@ -231,19 +231,23 @@ export function tecnicaDe(
     k?: string;
     x?: string;
     m: number;
-    j?: readonly unknown[];
+    j?: readonly { m: number; b?: number }[];
   } | null,
   nombres: readonly string[],
 ) {
   if (!e) return "";
+  const j = e.j ?? [];
+  const varias = j.length > 1 ? "tres cuerdas" : j.length ? "dos cuerdas" : "";
+  const bend = () => {
+    const a = "hasta " + nombres[e.m % 12];
+    if (j.some((n) => n.b != null)) return ["bend de dos cuerdas " + a];
+    // la otra cuerda ya está en la nota a la que llega el bend
+    if (j.some((n) => n.m == e.m)) return ["bend al unísono " + a];
+    return ["bend " + a, varias];
+  };
   return [
     LLEGADA[(e.k ?? e.t) as string],
-    e.x == "b"
-      ? "bend hasta " + nombres[e.m % 12]
-      : e.x == "v"
-        ? "vibrato"
-        : "",
-    e.j?.length ? (e.j.length > 1 ? "tres cuerdas" : "dos cuerdas") : "",
+    ...(e.x == "b" ? bend() : [e.x == "v" ? "vibrato" : "", varias]),
   ]
     .filter(Boolean)
     .join(" + ");
@@ -267,7 +271,7 @@ export type NotaDeFrase = Pick<Evento, "b" | "d" | "n"> & {
   pm?: number | boolean;
   pc?: number | boolean;
   q5?: number;
-  j?: readonly Pick<NotaMastil, "s" | "f">[];
+  j?: readonly { s: number; f: number; b?: number }[];
 };
 
 export const notasDeTablatura = (l: readonly NotaDeFrase[]): NotaTab[] =>
@@ -283,7 +287,15 @@ export const notasDeTablatura = (l: readonly NotaDeFrase[]): NotaTab[] =>
     pm: !!e.pm,
     pc: !!e.pc,
     q5: e.q5 ?? 0,
-    ...(e.j?.length ? { j: e.j.map(({ s, f }) => ({ s, f })) } : {}),
+    ...(e.j?.length
+      ? {
+          j: e.j.map(({ s, f, b }) => ({
+            s,
+            f,
+            ...(b == null ? {} : { b: true }),
+          })),
+        }
+      : {}),
   }));
 
 /** El título de la tablatura según el modo y qué mitad de la vuelta suena. */

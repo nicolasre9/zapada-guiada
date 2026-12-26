@@ -9,6 +9,7 @@
 import {
   VUELTAS_POR_SECCION,
   iv,
+  unaPorCuerda,
   type Acorde,
   type Evento,
   type EventoRiff,
@@ -376,7 +377,7 @@ export function avisosDelPaso(d: DatosDelPaso): Aviso[] {
     if (S.mode == "preg" && p0?.k == 0 && rec.length > 1 && !S.demo)
       fb = notasEnOrden(
         // de una doble cuerda vale cualquiera: el micrófono oye una por vez
-        (p0.call as Evento[]).map((e) => [e.m, ...(e.j ?? []).map((n) => n.m)]),
+        (p0.call as Evento[]).map((e) => unaPorCuerda(e).map((n) => n.m)),
         rec.map((e) => e.m),
       );
   }

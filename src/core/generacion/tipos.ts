@@ -37,8 +37,19 @@ export interface Evento {
   go?: number;
   /** Cuántas cuerdas más se tocan con esta (dobles y triples cuerdas). */
   jn?: 1 | 2;
-  /** Cuáles, sobre el acorde que suena. Siempre más graves que n. */
-  j?: NotaMastil[];
+  /**
+   * Si la nota es un bend, qué hace la otra cuerda: 1 se estira también, 2 queda
+   * quieta más arriba; si falta, al unísono. Es lo que se intenta primero.
+   */
+  jd?: 1 | 2;
+  /** Cuáles, sobre el acorde que suena: más graves que n, salvo en un bend. */
+  j?: NotaJunta[];
+}
+
+/** Una nota que se toca junto con otra, en otra cuerda. */
+export interface NotaJunta extends NotaMastil {
+  /** Si también se estira, a qué altura llega. */
+  b?: NotaMidi;
 }
 
 /** Dificultad: cantidad de notas, figuras, saltos y técnicas. */

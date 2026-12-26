@@ -5,7 +5,7 @@ import { crearAzar } from "../azar";
 import { kind } from "../teoria/acordes";
 import { dificultad, nivelDelMapa } from "./dificultad";
 import { Generador } from "./generador";
-import { NotasJuntas } from "./juntas";
+import { NotasJuntas, unaPorCuerda } from "./juntas";
 import type { Evento } from "./tipos";
 
 const crear = (nivel: number, k = 0, d = 1, zona = "todo") => {
@@ -77,15 +77,45 @@ describe("dobles y triples cuerdas", () => {
         const f = todas.map((n) => n.f).filter(Boolean);
         expect(new Set(todas.map((n) => n.s)).size).toBe(todas.length);
         expect(Math.max(...f, 0) - Math.min(...f, 99)).toBeLessThanOrEqual(3);
-        for (const n of todas) expect(kind(n.m, c)).not.toBe("t");
+        // lo que queda sonando (en un bend, la nota de llegada)
+        for (const n of unaPorCuerda(e)) expect(kind(n.m, c)).not.toBe("t");
         for (const n of e.j) {
           expect(g.vale(n.m, c)).toBe(true);
-          expect(n.m).toBeLessThan(e.n.m);
+          if (e.x != "b") expect(n.m).toBeLessThan(e.n.m);
         }
-        // ni en un bend ni en medio de un ligado
-        expect(e.x).not.toBe("b");
+        // nunca en medio de un ligado
         expect(e.t || l[k + 1]?.t || "").toBe("");
       });
+  });
+
+  it("bends con otra cuerda: desde el nivel 7; con las dos estiradas, desde el 9", () => {
+    const bends = (n: number) =>
+      muestra(n).flatMap((x) => conJuntas(x.l).filter((e) => e.x == "b"));
+    expect(bends(5)).toHaveLength(0);
+    const siete = bends(7);
+    expect(siete.length).toBeGreaterThan(0);
+    for (const e of siete) expect(e.j![0].b).toBeUndefined();
+    const nueve = [...bends(9), ...bends(10)];
+    expect(nueve.some((e) => e.j![0].b)).toBe(true);
+    for (const e of [...siete, ...nueve]) {
+      const [o] = e.j!;
+      if (o.b) {
+        // las dos suben lo mismo, en cuerdas vecinas sin entorchar
+        expect(o.b - o.m).toBe(e.m - e.n.m);
+        expect([o.s, o.s < 4]).toEqual([e.n.s + 1, true]);
+      } else {
+        // quieta, en la cuerda de arriba: al unísono o a una tercera o cuarta
+        expect(o.s).toBe(e.n.s - 1);
+        expect([0, 3, 4, 5]).toContain(o.m - e.m);
+      }
+    }
+  });
+
+  it("sin la técnica Bend, un bend no lleva otra cuerda", () => {
+    const { est, g, J } = crear(9);
+    est.tec.b = 0;
+    const l = [{ ...g.nuevaBase()[0], b: 0, d: 8, t: "", x: "b", jn: 1 }];
+    expect(J.resolver(l as Evento[], 0)[0].j).toBeUndefined();
   });
 
   it("con una zona elegida no se sale de sus trastes", () => {

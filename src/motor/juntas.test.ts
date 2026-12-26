@@ -39,6 +39,24 @@ const doble: Evento = {
   j: [en(3, 5)],
 };
 
+/** Bend de Re a Mi en la 3ª cuerda, con el Mi de la 2ª quieto. */
+const unisono: Evento = {
+  ...doble,
+  n: en(3, 7),
+  m: 64,
+  x: "b",
+  j: [en(2, 5)],
+};
+/** Las cuerdas 1 y 2 estiradas un tono en el traste 8. */
+const dosBends: Evento = {
+  ...doble,
+  n: en(1, 8),
+  m: 74,
+  x: "b",
+  jd: 1,
+  j: [{ ...en(2, 8), b: 69 }],
+};
+
 const rondas = (mode: string, semilla = 3) => {
   const e = structuredClone(ESCENARIOS[2]);
   const est = {
@@ -107,6 +125,56 @@ describe("dobles cuerdas en la tocada", () => {
     expect(volumenDeJuntas(1)).toBe(0.9);
   });
 
+  it("en un bend, la otra cuerda queda quieta o se estira también", () => {
+    const oir = (e: Evento) => {
+      const l: Evento[] = [];
+      new SonidoDeLaApp({
+        estado: () => ({ song: { g: "balada" }, tec: { v: 1 } }),
+        motor: {
+          bus: { li: "li" },
+          ligada: (x: Evento[]) => l.push(x[0]),
+        },
+      } as never).ligada([e], 0, 1, 0.1);
+      return l.map((x) => [x.n.m, x.m, x.x]);
+    };
+    expect(oir(unisono)).toEqual([
+      [62, 64, "b"],
+      [64, 64, ""],
+    ]);
+    expect(oir(dosBends)).toEqual([
+      [67, 69, "b"],
+      [72, 74, "b"],
+    ]);
+  });
+
+  it("los bends con otra cuerda se escriben y se guardan en la toma", () => {
+    const flechas = (e: Evento) =>
+      dibujar(notasDeTablatura([e]), 600, {
+        riff: false,
+        oido: false,
+        seleccionada: null,
+      }).marcas.length;
+    expect(flechas(unisono)).toBe(1);
+    expect(flechas(dosBends)).toBe(2);
+    const NOM = "Do Do# Re Re# Mi Fa Fa# Sol Sol# La La# Si".split(" ");
+    expect(tecnicaDe(unisono, NOM)).toBe("bend al unísono hasta Mi");
+    expect(tecnicaDe(dosBends, NOM)).toBe("bend de dos cuerdas hasta Re");
+    const toma = (e: Evento) => {
+      const G = new Grabadora();
+      G.empezar(0);
+      G.deLaPagina(0, e);
+      return G.terminar(16)!.notas.map((n) => [n.s, n.f, n.x, n.sube]);
+    };
+    expect(toma(unisono)).toEqual([
+      [2, 5, "", undefined],
+      [3, 7, "b", undefined],
+    ]);
+    expect(toma(dosBends)).toEqual([
+      [1, 8, "b", undefined],
+      [2, 8, "b", undefined],
+    ]);
+  });
+
   it("el mástil las muestra activas y la tablatura, en la misma columna", () => {
     const E = escenaDelMastil({
       acorde: acorde("9:m"),
@@ -168,6 +236,8 @@ describe("dobles cuerdas en la tocada", () => {
     };
     const leida = leerFrase(JSON.parse(JSON.stringify(f)))!;
     expect(eventosDeFrase(leida)[0].jn).toBe(1);
+    const conBend = leerFrase({ ...f, notas: notasDeFrase([dosBends]) })!;
+    expect(eventosDeFrase(conBend)[0].jd).toBe(1);
     const vieja = leerFrase({
       ...f,
       notas: notas.map((n) => ({ ...n, jn: undefined })),

@@ -8,6 +8,7 @@ import { conSwing, hz, type MotorAudio, type Reloj } from "@/audio";
 import {
   GENEROS,
   PATRONES,
+  unaPorCuerda,
   type Acorde,
   type GeneroId,
   type Riff,
@@ -55,8 +56,8 @@ export interface NotaQueSuena {
   q5?: number;
   /** Que la técnica se puede tocar (lo marca el generador). */
   ok?: number;
-  /** Las que suenan con ella, en otras cuerdas. */
-  j?: readonly { m: number }[];
+  /** Las que suenan con ella, en otras cuerdas (b: a dónde llega su bend). */
+  j?: readonly { m: number; b?: number }[];
 }
 
 /** El volumen de cada cuerda cuando suenan n juntas: parejo con una sola. */
@@ -197,21 +198,11 @@ export class SonidoDeLaApp {
       this.d.motor.ligada(l, k, t, sp, W, vib, to);
       return;
     }
-    // la púa baja de la cuerda más grave a la de la melodía
-    const e = l[k];
+    // la púa baja de la cuerda más grave a la más aguda
     const v = volumenDeJuntas(j.length + 1);
-    const cuerdas = [...j.map((n) => n.m).sort((a, b) => a - b), e.n.m];
-    cuerdas.forEach((m, i) =>
-      this.d.motor.ligada(
-        [{ ...e, n: { m }, m }],
-        0,
-        t + i * PUA,
-        sp,
-        W,
-        vib,
-        to,
-        v,
-      ),
+    const cuerdas = unaPorCuerda(l[k]).sort((a, b) => a.n.m - b.n.m);
+    cuerdas.forEach((e, i) =>
+      this.d.motor.ligada([e], 0, t + i * PUA, sp, W, vib, to, v),
     );
   }
 
